@@ -3,6 +3,7 @@
 
 {% block customCSS %}
 <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/empleados.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}">
 {% endblock %}
 
 {% block body %}
@@ -28,10 +29,10 @@
             <div class="row g-3 mb-4">
                <div class="col-md-6">
                  <label class="form-label fw-medium"><i class="bi bi-person me-1"></i>Nombre Completo del Empleado</label>
-                 <input type="text" name="nombre_empleado" class="form-control" 
-                        placeholder="Ej: Juan Carlos Pérez González" required 
-                        pattern="^[A-ZñÑa-záéíóúÁÉÍÓÚ\s]{3,45}$" 
-                        title="Solo letras y espacios, mínimo 3, máximo 45 caracteres.">
+<input type="text" name="nombre_empleado" class="form-control custom-placeholder" 
+                         placeholder="Ej: Juan Carlos Pérez González" required 
+                         pattern="^[A-ZñÑa-záéíóúÁÉÍÓÚ\s]{3,45}$" 
+                         title="Solo letras y espacios, mínimo 3, máximo 45 caracteres.">
                  <div class="invalid-feedback">Nombre inválido. Use solo letras (mín. 3, máx. 45).</div>
                </div>
               
@@ -53,17 +54,17 @@
               
               <div class="col-md-6">
                 <label class="form-label fw-medium"><i class="bi bi-calendar-event me-1"></i>Fecha de Ingreso</label>
-                <input type="date" name="fecha_ingreso" class="form-control" 
-                       placeholder="YYYY-MM-DD" required>
+<input type="date" name="fecha_ingreso" class="form-control custom-placeholder" 
+                        placeholder="YYYY-MM-DD" required>
                 <div class="invalid-feedback">La fecha de ingreso es obligatoria.</div>
               </div>
               
                <div class="col-md-6">
                  <label class="form-label fw-medium"><i class="bi bi-building me-1"></i>Gerencia Asignada</label>
-                  <input type="text" name="gerencia_asignada" class="form-control" 
-                         placeholder="Ej: Gerencia de Infraestructura y Mantenimiento" required
-                         pattern="^[A-ZñÑa-záéíóúÁÉÍÓÚ\s]{5,45}$" 
-                         title="Solo letras y espacios, mínimo 5, máximo 45 caracteres.">
+<input type="text" name="gerencia_asignada" class="form-control custom-placeholder" 
+                          placeholder="Ej: Gerencia de Infraestructura y Mantenimiento" required
+                          pattern="^[A-ZñÑa-záéíóúÁÉÍÓÚ\s]{5,45}$" 
+                          title="Solo letras y espacios, mínimo 5, máximo 45 caracteres.">
                  <div class="invalid-feedback">Ingrese solo letras (mín. 5 caracteres).</div>
                </div>
             </div>
@@ -74,46 +75,46 @@
             <div class="row g-3 mb-4">
               <div class="col-md-4">
                 <label class="form-label fw-medium"><i class="bi bi-card-text me-1"></i>Cédula de Identidad</label>
-                <input type="text" name="cedula_empleado" class="form-control" 
-                       placeholder="Ej: 12345678" required 
-                       pattern="^\d{7,8}$"
-                       minlength="7" maxlength="8">
+<input type="text" name="cedula_empleado" class="form-control custom-placeholder" 
+                        placeholder="Ej: 12345678" required 
+                        pattern="^\d{7,8}$"
+                        minlength="7" maxlength="8">
                 <div class="invalid-feedback">Cédula obligatoria (7-8 dígitos).</div>
               </div>
               
               <div class="col-md-4">
                 <label class="form-label fw-medium"><i class="bi bi-telephone me-1"></i>Teléfono</label>
-                <input type="tel" name="telefono" class="form-control" 
-                       placeholder="Ej: 04141234567" maxlength="11"
-                       pattern="^\d{10,11}$"
-                       inputmode="numeric"
-                       title="Solo números, 10 u 11 dígitos. Ej: 04141234567">
+<input type="tel" name="telefono" class="form-control custom-placeholder" 
+                        placeholder="Ej: 04141234567" maxlength="11"
+                        pattern="^\d{10,11}$"
+                        inputmode="numeric"
+                        title="Solo números, 10 u 11 dígitos. Ej: 04141234567">
                 <div class="invalid-feedback">Ingrese solo números (10 u 11 dígitos). Ej: 04141234567</div>
               </div>
               
               <div class="col-md-4">
                 <label class="form-label fw-medium"><i class="bi bi-envelope me-1"></i>Correo Electrónico</label>
-                <input type="email" name="correo" class="form-control" 
-                       placeholder="Ej: empleado@invilara.gob.ve">
+<input type="email" name="correo" class="form-control custom-placeholder" 
+                        placeholder="Ej: empleado@invilara.gob.ve">
                 <div class="invalid-feedback">Correo inválido (opcional).</div>
               </div>
               
               <div class="col-md-12">
                 <label class="form-label fw-medium"><i class="bi bi-geo-alt me-1"></i>Dirección</label>
-                <input type="text" name="direccion" class="form-control" 
-                       placeholder="Ej: Calle Principal, Casa #123, Sector Centro">
+<input type="text" name="direccion" class="form-control custom-placeholder" 
+                        placeholder="Ej: Calle Principal, Casa #123, Sector Centro">
               </div>
               
               <div class="col-md-6">
                 <label class="form-label fw-medium"><i class="bi bi-map me-1"></i>Parroquia</label>
-                <input type="text" name="parroquia" class="form-control" 
-                       placeholder="Ej: Concepción">
+<input type="text" name="parroquia" class="form-control custom-placeholder" 
+                        placeholder="Ej: Concepción">
               </div>
               
               <div class="col-md-6">
                 <label class="form-label fw-medium"><i class="bi bi-pin-map me-1"></i>Municipio</label>
-                <input type="text" name="municipio" class="form-control" 
-                       placeholder="Ej: Iribarren">
+<input type="text" name="municipio" class="form-control custom-placeholder" 
+                        placeholder="Ej: Iribarren">
               </div>
             </div>
 
@@ -137,6 +138,7 @@
 <script src="{{ url_for('static', filename='js/tour/empleados/tour.js') }}"></script>
 <script src="{{ url_for('static', filename='js/libs/sweetalert2.all.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script src="{{ url_for('static', filename='js/empleados/empleados_validation.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -146,6 +148,11 @@ document.addEventListener('DOMContentLoaded', function() {
   ValidacionesComunes.initSelects(form);
   ValidacionesComunes.initBotonesSubmit(form, { textoGuardando: 'Registrando...' });
   ValidacionesComunes.initSelects(form, { selector: 'select[name="cargo"]' });
+  
+  // Inicializar validaciones regex
+  if (window.ValidacionesRegex) {
+    ValidacionesRegex.initFormulario(form);
+  }
 });
 </script>
 {% endblock %}

@@ -1,6 +1,10 @@
 {% extends 'base_cpanel.html' %}
 {% block title %}Editar Maquinaria{% endblock %}
 
+{% block customCSS %}
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}" />
+{% endblock %}
+
 {% block body %}
 <div class="container-xxl flex-grow-1 container-p-y">
     <h4 class="fw-bold py-3 mb-4 text-primary">MODIFICAR MAQUINARIA</h4>
@@ -15,12 +19,12 @@
                 <div class="row">
                     <div class="col-md-8 mb-3">
                         <label class="form-label fw-bold">Nombre de la Maquinaria</label>
-                        <input type="text" name="nombre_maquinaria" class="form-control" value="{{ maquinaria.nombre_maquinaria }}" required>
+                        <input type="text" name="nombre_maquinaria" class="form-control custom-placeholder" value="{{ maquinaria.nombre_maquinaria }}" required>
                     </div>
                     
                     <div class="col-md-4 mb-3">
                         <label class="form-label fw-bold">Tipo de Maquinaria</label>
-                        <select name="tipo_maquinaria" id="tipo_maquinaria" class="form-select" required>
+                        <select name="tipo_maquinaria" id="tipo_maquinaria" class="form-select custom-placeholder" required>
                             <option value="Pesada" {{ 'selected' if maquinaria.tipo_maquinaria == 'Pesada' }}>Pesada</option>
                             <option value="Liviana" {{ 'selected' if maquinaria.tipo_maquinaria == 'Liviana' }}>Liviana</option>
                             <option value="Herramienta" {{ 'selected' if maquinaria.tipo_maquinaria == 'Herramienta' }}>Herramienta</option>
@@ -45,11 +49,17 @@
 
 {% block customJS %}
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('formActualizarMaquinaria');
     ValidacionesComunes.initSelects(form);
     ValidacionesComunes.initBotonesSubmit(form, { textoGuardando: 'Actualizando...' });
+    
+    // Inicializar validaciones regex
+    if (window.ValidacionesRegex) {
+      ValidacionesRegex.initFormulario(form);
+    }
   });
 </script>
 {% endblock %}

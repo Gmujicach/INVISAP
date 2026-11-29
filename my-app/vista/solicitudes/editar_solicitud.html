@@ -1,6 +1,10 @@
 {% extends 'base_cpanel.html' %}
 {% block title %}INVISAP | Editar Solicitud{% endblock %}
 
+{% block customCSS %}
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}">
+{% endblock %}
+
 {% block body %}
 <div class="card shadow-sm" style="border-radius: 8px !important; max-width: 800px; margin: auto;">
   <div class="card-body">
@@ -14,7 +18,7 @@
 
       <div class="mb-3">
         <label for="estatus_solicitud" class="form-label fw-semibold">Estatus de la solicitud</label>
-        <select class="form-select" name="estatus_solicitud" required>
+        <select class="form-select custom-placeholder" name="estatus_solicitud" required>
           <option value="Pendiente" {% if solicitud.estatus_solicitud == 'Pendiente' %}selected{% endif %}>Pendiente</option>
           <option value="En Proceso" {% if solicitud.estatus_solicitud == 'En Proceso' %}selected{% endif %}>En Proceso</option>
           <option value="Completada" {% if solicitud.estatus_solicitud == 'Completada' %}selected{% endif %}>Completada</option>
@@ -23,7 +27,7 @@
 
       <div class="mb-4">
         <label for="problematica" class="form-label fw-semibold">Problemática</label>
-        <textarea class="form-control" name="problematica" rows="4" required>{{ solicitud.problematica }}</textarea>
+        <textarea class="form-control custom-placeholder" name="problematica" rows="4" required>{{ solicitud.problematica }}</textarea>
       </div>
 
       <div class="text-center">
@@ -37,14 +41,20 @@
 
 {% block customJS %}
 <script src="{{ url_for('static', filename='js/tour/solicitudes/tour.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/solicitudes/solicitud_ajax.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/solicitudes/solicitud_ajax.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   const form = document.getElementById('formEditarSolicitud');
   if (form) {
     ValidacionesComunes.initSelects(form);
     ValidacionesComunes.initBotonesSubmit(form);
+    
+    // Inicializar validaciones regex
+    if (window.ValidacionesRegex) {
+      ValidacionesRegex.initFormulario(form);
+    }
   }
 });
 </script>

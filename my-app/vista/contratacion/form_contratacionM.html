@@ -61,7 +61,7 @@
 
             <div class="mb-4">
               <label class="form-label fw-semibold text-muted">Descripción de la Contratación</label>
-              <textarea class="form-control shadow-sm" id="descripcion" rows="3" name="descripcion" maxlength="100" required>{{ contratacion.descripcion }}</textarea>
+              <textarea class="form-control shadow-sm custom-placeholder" id="descripcion" rows="3" name="descripcion" maxlength="100" required>{{ contratacion.descripcion }}</textarea>
               <div class="d-flex justify-content-between mt-1">
                 <small id="descripcionFeedback" class="text-danger d-none">Descripción minima de 5 caracteres.</small>
                 <small id="descripcionContador" class="text-muted ms-auto">{{ contratacion.descripcion|length }} / 100 caracteres</small>
@@ -84,7 +84,7 @@
                         <option value="USD">USD</option>
                         <option value="EUR">EUR</option>
                     </select>
-                    <input type="text" id="monto_display" class="form-control" placeholder="0,00" maxlength="16" required>
+                    <input type="text" id="monto_display" class="form-control custom-placeholder" placeholder="0,00" maxlength="16" required>
                     <input type="hidden" id="monto" name="monto" value="{{ contratacion.monto }}">
                 </div>
               </div>
@@ -121,22 +121,22 @@
               </div>
               <div class="col-md-4">
                 <label class="form-label fw-bold text-secondary">Observación</label>
-                <input type="text" class="form-control shadow-sm" id="observacion" name="observacion" value="{{ contratacion.observacion if contratacion.observacion else '' }}" maxlength="100" />
+                <input type="text" class="form-control shadow-sm custom-placeholder" id="observacion" name="observacion" value="{{ contratacion.observacion if contratacion.observacion else '' }}" maxlength="100" />
               </div>
             </div>
 
             <div class="row mb-4">
               <div class="col-md-4">
                 <label class="form-label fw-bold text-secondary">Inicio Procedimiento</label>
-                <input type="date" class="form-control shadow-sm" id="fecha_inicio_procedimiento" name="fecha_inicio_procedimiento" value="{{ contratacion.fecha_inicio_procedimiento }}" required />
+                <input type="date" class="form-control shadow-sm custom-placeholder" id="fecha_inicio_procedimiento" name="fecha_inicio_procedimiento" value="{{ contratacion.fecha_inicio_procedimiento }}" required />
               </div>
               <div class="col-md-4">
                 <label class="form-label fw-bold text-secondary">Fecha Adjudicación</label>
-                <input type="date" class="form-control shadow-sm" id="fecha_adjudicacion" name="fecha_adjudicacion" value="{{ contratacion.fecha_adjudicacion }}" required />
+                <input type="date" class="form-control shadow-sm custom-placeholder" id="fecha_adjudicacion" name="fecha_adjudicacion" value="{{ contratacion.fecha_adjudicacion }}" required />
               </div>
               <div class="col-md-4">
                 <label class="form-label fw-bold text-secondary">Fecha de Registro</label>
-                <input type="date" class="form-control shadow-sm" id="fecha_registro" name="fecha_registro" value="{{ contratacion.fecha_registro }}" required />
+                <input type="date" class="form-control shadow-sm custom-placeholder" id="fecha_registro" name="fecha_registro" value="{{ contratacion.fecha_registro }}" required />
               </div>
             </div>
 
@@ -199,6 +199,7 @@
 
 {% block customJS %}
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script src="{{ url_for('static', filename='js/tour/contratacion/tour.js') }}"></script>
 <script src="{{ url_for('static', filename ='js/contratacion/contratacion.js') }}"></script>
 <script>
@@ -206,6 +207,11 @@
   if (formContratacion) {
     ValidacionesComunes.initSelects(formContratacion);
     ValidacionesComunes.initBotonesSubmit(formContratacion, { textoGuardando: 'Guardando...' });
+    
+    // Inicializar validaciones regex
+    if (window.ValidacionesRegex) {
+      ValidacionesRegex.initFormulario(formContratacion);
+    }
   }
 </script>
 {% endblock %}

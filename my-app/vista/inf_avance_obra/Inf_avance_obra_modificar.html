@@ -3,6 +3,7 @@
 
 {% block customCSS %}
 <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/informe_avance.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}" />
 <style>
   .page-shell {
     background: linear-gradient(135deg, #f6fcf8 0%, #ffffff 100%);
@@ -122,7 +123,7 @@
   }
   body.dark-mode .empty-stage {
     color: #8c8ea3;
-    border-color: #444564;
+    border-color: #444564.
   }
   body.dark-mode .page-shell {
     background: linear-gradient(135deg, #1e1e2d 0%, #2b2c40 100%);
@@ -149,10 +150,6 @@
     background: #059b1f !important;
     border-color: #059b1f !important;
     color: #ffffff !important;
-  }
-  .form-control::placeholder, textarea::placeholder {
-    color: #cca025;
-    opacity: 1;
   }
 </style>
 {% endblock %}
@@ -187,7 +184,7 @@
           <div class="row g-3">
             <div class="col-md-6">
               <label class="form-label required">Tipo de informe</label>
-              <select class="form-select" name="tipo_informe" required>
+              <select class="form-select custom-placeholder" name="tipo_informe" required>
                 <option value="Ficha Inspeccion Tecnica" {% if informe.tipo_informe == 'Ficha Inspeccion Tecnica' %}selected{% endif %}>Ficha Inspección Técnica</option>
                 <option value="Menor" {% if informe.tipo_informe == 'Menor' %}selected{% endif %}>Informe Menor</option>
                 <option value="Mayor" {% if informe.tipo_informe == 'Mayor' %}selected{% endif %}>Informe Mayor</option>
@@ -196,7 +193,7 @@
             </div>
             <div class="col-md-6">
               <label class="form-label required">Estado</label>
-              <select class="form-select" name="estado" required>
+              <select class="form-select custom-placeholder" name="estado" required>
                 <option value="Aprobado" {% if informe.estado == 'Aprobado' %}selected{% endif %}>Aprobado</option>
                 <option value="En Ejecucion" {% if informe.estado == 'En Ejecucion' %}selected{% endif %}>En Ejecución</option>
                 <option value="Culminado" {% if informe.estado == 'Culminado' %}selected{% endif %}>Culminado</option>
@@ -205,18 +202,18 @@
             </div>
             <div class="col-md-8">
               <label class="form-label required">Población beneficiada</label>
-              <input type="text" class="form-control" name="poblacion_beneficiada" value="{{ informe.poblacion_beneficiada or '' }}" placeholder="Ej: Comunidad La Salle, Sector El Cuji" required maxlength="45" />
+              <input type="text" class="form-control custom-placeholder" name="poblacion_beneficiada" value="{{ informe.poblacion_beneficiada or '' }}" placeholder="Ej: Comunidad La Salle, Sector El Cuji" required maxlength="45" />
             </div>
             <div class="col-md-4">
               <label class="form-label">% de Avance</label>
               <div class="input-group">
-                <input type="number" class="form-control" name="porcentaje_avance" value="{{ informe.porcentaje_avance or 0 }}" min="0" max="100" placeholder="0-100" />
+                <input type="number" class="form-control custom-placeholder" name="porcentaje_avance" value="{{ informe.porcentaje_avance or 0 }}" min="0" max="100" placeholder="0-100" />
                 <span class="input-group-text">%</span>
               </div>
             </div>
             <div class="col-12">
               <label class="form-label">Observaciones</label>
-              <textarea class="form-control" name="observaciones" rows="10" maxlength="2000" placeholder="Describa las observaciones técnicas o recomendaciones del informe (máx. 2000 caracteres)">{{ informe.observaciones or '' }}</textarea>
+              <textarea class="form-control custom-placeholder" name="observaciones" rows="10" maxlength="2000" placeholder="Describa las observaciones técnicas o recomendaciones del informe (máx. 2000 caracteres)">{{ informe.observaciones or '' }}</textarea>
               <small class="form-text text-muted">
                 <span id="contador_observaciones_editar">0 / 2000</span>
               </small>
@@ -428,13 +425,19 @@
 {% block customJS %}
 <script src="{{ url_for('static', filename='js/tour/inf_avance_obra/tour.js') }}"></script>
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/inf_avance_obra/informe_avance.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
+<script src="{{ url_for('static', filename='js/inf_avance_obra/informe_avance.js') }}"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     var formEditarInforme = document.getElementById('formEditarInforme');
     if (formEditarInforme) {
       ValidacionesComunes.initSelects(formEditarInforme);
       ValidacionesComunes.initBotonesSubmit(formEditarInforme, { textoGuardando: 'Guardando...' });
+      
+      // Inicializar validaciones regex
+      if (window.ValidacionesRegex) {
+        ValidacionesRegex.initFormulario(formEditarInforme);
+      }
     }
   });
 </script>

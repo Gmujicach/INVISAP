@@ -21,61 +21,61 @@
       <div class="row g-3">
         <div class="col-md-6">
           <label class="form-label">Título de la Obra</label>
-          <input type="text" name="titulo_obra" value="{{ obra.titulo_obra }}" class="form-control" maxlength="45" required>
+          <input type="text" name="titulo_obra" value="{{ obra.titulo_obra }}" class="form-control custom-placeholder" maxlength="45" required>
         </div>
         <div class="col-md-6">
           <label class="form-label">Ubicación de la Obra</label>
-          <input type="text" name="ubicacion_obra" value="{{ obra.ubicacion_obra }}" class="form-control" maxlength="80" required>
+          <input type="text" name="ubicacion_obra" value="{{ obra.ubicacion_obra }}" class="form-control custom-placeholder" maxlength="80" required>
         </div>
 
         <div class="col-md-4">
           <label class="form-label">Período Ejecución (Días/Meses)</label>
-          <input type="text" name="periodo_ejecucion" value="{{ obra.periodo_ejecucion }}" class="form-control" maxlength="10" placeholder="Ej. 2 meses" required>
+          <input type="text" name="periodo_ejecucion" value="{{ obra.periodo_ejecucion }}" class="form-control custom-placeholder" maxlength="10" placeholder="Ej. 2 meses" required>
         </div>
         <div class="col-md-4">
           <label class="form-label">Fecha de Inicio</label>
-          <input type="date" name="fecha_inicio" value="{{ obra.fecha_inicio }}" class="form-control" required>
+          <input type="date" name="fecha_inicio" value="{{ obra.fecha_inicio }}" class="form-control custom-placeholder" required>
         </div>
         <div class="col-md-4">
           <label class="form-label">Fecha de Fin</label>
-          <input type="date" name="fecha_fin" value="{{ obra.fecha_fin }}" class="form-control" required>
+          <input type="date" name="fecha_fin" value="{{ obra.fecha_fin }}" class="form-control custom-placeholder" required>
         </div>
 
         <div class="col-md-4">
           <label class="form-label">Mediciones Obra</label>
-          <input type="text" name="mediciones_obra" value="{{ obra.mediciones_obra }}" class="form-control" maxlength="45" required>
+          <input type="text" name="mediciones_obra" value="{{ obra.mediciones_obra }}" class="form-control custom-placeholder" maxlength="45" required>
         </div>
         <div class="col-md-4">
           <label class="form-label">Valuaciones</label>
-          <input type="text" name="valuaciones" value="{{ obra.valuaciones }}" class="form-control" maxlength="100" required>
+          <input type="text" name="valuaciones" value="{{ obra.valuaciones }}" class="form-control custom-placeholder" maxlength="100" required>
         </div>
         <div class="col-md-4">
           <label class="form-label">Avance Obra (%)</label>
-          <input type="number" name="porcentaje_avance_obra" value="{{ obra.porcentaje_avance_obra }}" class="form-control" min="0" max="100" required>
+          <input type="number" name="porcentaje_avance_obra" value="{{ obra.porcentaje_avance_obra }}" class="form-control custom-placeholder" min="0" max="100" required>
         </div>
 
         <div class="col-md-4">
           <label class="form-label">Número Contrato</label>
-          <input type="text" name="numero_contrato" value="{{ obra.numero_contrato }}" class="form-control" maxlength="20" required>
+          <input type="text" name="numero_contrato" value="{{ obra.numero_contrato }}" class="form-control custom-placeholder" maxlength="20" required>
         </div>
         <div class="col-md-4">
           <label class="form-label">Modificaciones Contrato</label>
-          <input type="text" name="modificaciones_contrato" value="{{ obra.modificaciones_contrato }}" class="form-control" maxlength="100" required>
+          <input type="text" name="modificaciones_contrato" value="{{ obra.modificaciones_contrato }}" class="form-control custom-placeholder" maxlength="100" required>
         </div>
         <div class="col-md-4">
           <label class="form-label">Certificaciones Ejecutadas</label>
-          <input type="number" name="certificaciones_obras_ejecutadas" value="{{ obra.certificaciones_obras_ejecutadas }}" class="form-control" required>
+          <input type="number" name="certificaciones_obras_ejecutadas" value="{{ obra.certificaciones_obras_ejecutadas }}" class="form-control custom-placeholder" required>
         </div>
 
         <div class="col-md-4">
           <label class="form-label">Contratación</label>
-          <select name="contratacion_id_contratacion" id="edit_contratacion_id_contratacion" class="form-select" required>
+          <select name="contratacion_id_contratacion" id="edit_contratacion_id_contratacion" class="form-select custom-placeholder" required>
             <option value="">Seleccione una contratación</option>
           </select>
         </div>
         <div class="col-md-4">
           <label class="form-label">Código de Proyecto</label>
-          <select name="gestionar_proyectos_codigo_proyecto" id="edit_gestionar_proyectos_codigo_proyecto" class="form-select" required>
+          <select name="gestionar_proyectos_codigo_proyecto" id="edit_gestionar_proyectos_codigo_proyecto" class="form-select custom-placeholder" required>
             <option value="">Seleccione un proyecto</option>
           </select>
         </div>

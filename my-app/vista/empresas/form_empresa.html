@@ -28,14 +28,14 @@
                   <option value="G">G</option> 
                   <option value="E">E</option> 
                 </select> 
-                <input type="text" class="form-control" id="numero_rif" placeholder="123456780" maxlength="9" required /> 
+                <input type="text" class="form-control custom-placeholder" id="numero_rif" placeholder="123456780" maxlength="9" required /> 
                 <input type="hidden" name="rif" id="rif_final" value="{{ datos_form.rif if datos_form else '' }}">
               </div> 
             </div> 
 
             <div class="col-md-4"> 
               <label for="nombre_empresa" class="form-label">Nombre de la Empresa</label> 
-              <input type="text" class="form-control bg-white" name="nombre_empresa" id="nombre_empresa" placeholder="Ingresa Nombre de Empresa" minlength="3" required value="{{ datos_form.nombre_empresa if datos_form else '' }}" />
+              <input type="text" class="form-control bg-white custom-placeholder" name="nombre_empresa" id="nombre_empresa" placeholder="Ingresa Nombre de Empresa" minlength="3" required value="{{ datos_form.nombre_empresa if datos_form else '' }}" />
             </div> 
 
             <div class="col-md-4"> 
@@ -49,7 +49,7 @@
                   <option value="0426">0426</option> 
                   <option value="0422">0422</option> 
                 </select> 
-                <input type="text" class="form-control" id="numero_telefono" placeholder="1234567" minlength="7" maxlength="7" required /> 
+                <input type="text" class="form-control custom-placeholder" id="numero_telefono" placeholder="1234567" minlength="7" maxlength="7" required /> 
                 <input type="hidden" name="telefono" id="telefono_final" value="{{ datos_form.telefono if datos_form else '' }}"> 
               </div> 
             </div> 
@@ -58,7 +58,7 @@
           <div class="row mt-3">
             <div class="col-md-12"> 
               <label for="domicilio_fiscal" class="form-label">Domicilio Fiscal</label> 
-              <input type="text" class="form-control bg-white" name="domicilio_fiscal" placeholder="Domicilio Fiscal de la Empresa" minlength="3" maxlength="100" required value="{{ datos_form.domicilio_fiscal if datos_form else '' }}" />
+              <input type="text" class="form-control bg-white custom-placeholder" name="domicilio_fiscal" placeholder="Domicilio Fiscal de la Empresa" minlength="3" maxlength="100" required value="{{ datos_form.domicilio_fiscal if datos_form else '' }}" />
             </div> 
           </div>
 
@@ -79,6 +79,7 @@
 <script src="{{ url_for('static', filename ='js/file.js') }}"></script>
 <script src="{{ url_for('static', filename ='js/empresas/empresa.js') }}"></script>
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   const form = document.getElementById('formRegistroEmpresa');
@@ -86,6 +87,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
   ValidacionesComunes.initSelects(form);
   ValidacionesComunes.initBotonesSubmit(form, { textoGuardando: 'Registrando...' });
+  
+  // Inicializar validaciones regex
+  if (window.ValidacionesRegex) {
+    ValidacionesRegex.initFormulario(form);
+  }
 
   form.addEventListener('submit', function() {
     const tipoRif = document.getElementById('tipo_rif');

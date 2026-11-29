@@ -1,6 +1,10 @@
 {% extends 'base_cpanel.html' %}
 {% block title %}Registrar Usuarios{% endblock %}
 
+{% block customCSS %}
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}">
+{% endblock %}
+
 {% block body %}
 <div class="row justify-content-center">
   <div class="col-md-9">
@@ -15,21 +19,21 @@
               <label for="nombre" class="form-label">Nombre y Apellido</label>
               <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-person"></i></span>
-                <input type="text" id="nombre" name="nombre" class="form-control" placeholder="Ej: Juan Pérez" required>
+                <input type="text" id="nombre" name="nombre" class="form-control custom-placeholder" placeholder="Ej: Juan Pérez" required>
               </div>
             </div>
             <div class="col-md-6 mb-3">
               <label for="cedula_usuario" class="form-label">Cédula</label>
               <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-card-text"></i></span>
-                <input type="text" id="cedula_usuario" name="cedula_usuario" class="form-control" placeholder="Ej: 12345678" required maxlength="10">
+                <input type="text" id="cedula_usuario" name="cedula_usuario" class="form-control custom-placeholder" placeholder="Ej: 12345678" required maxlength="10">
               </div>
             </div>
             <div class="col-md-6 mb-3">
               <label for="correo" class="form-label">Correo Electrónico</label>
               <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-                <input type="email" id="correo" name="correo" class="form-control" placeholder="correo@ejemplo.com" required>
+                <input type="email" id="correo" name="correo" class="form-control custom-placeholder" placeholder="correo@ejemplo.com" required>
               </div>
             </div>
             <div class="col-md-6 mb-3">
@@ -96,12 +100,18 @@
 {% block customJS %}
 <script src="{{ url_for('static', filename='js/tour/usuarios/tour.js') }}"></script>
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('formRegisterUser');
     if (form) {
       ValidacionesComunes.initSelects(form);
       ValidacionesComunes.initBotonesSubmit(form, { textoGuardando: 'Registrando...' });
+      
+      // Inicializar validaciones regex
+      if (window.ValidacionesRegex) {
+        ValidacionesRegex.initFormulario(form);
+      }
     }
 
     const rolSelect = document.getElementById('rol');

@@ -48,7 +48,7 @@
                 <label for="fecha_p" class="form-label fw-bold text-secondary">Fecha de Planificación</label>
                 <div class="input-group shadow-sm">
                   <span class="input-group-text bg-light"><i class="bx bx-calendar"></i></span>
-                  <input type="date" id="fecha_p" name="fecha_p" class="form-control" value="{{ proyecto.fecha_planificacion.strftime('%Y-%m-%d') if proyecto.fecha_planificacion else '' }}">
+                  <input type="date" id="fecha_p" name="fecha_p" class="form-control custom-placeholder" value="{{ proyecto.fecha_planificacion.strftime('%Y-%m-%d') if proyecto.fecha_planificacion else '' }}">
                 </div>
               </div>
               <div class="col-md-6">
@@ -60,7 +60,7 @@
 
 <div class="mb-4">
               <label for="observaciones" class="form-label fw-bold text-secondary">Descripción Técnica</label>
-              <textarea class="form-control shadow-sm" name="observaciones" id="observaciones" rows="4" maxlength="2500" required>{{ proyecto.descripcion_tecnica or '' }}</textarea>
+              <textarea class="form-control shadow-sm custom-placeholder" name="observaciones" id="observaciones" rows="4" maxlength="2500" required>{{ proyecto.descripcion_tecnica or '' }}</textarea>
               <small class="text-muted"><span id="count_observaciones">0</span>/2500</small>
             </div>
 
@@ -107,7 +107,7 @@
                     <option value="BS" {{ 'selected' if (proyecto.estimacion_costo or '').upper().startswith('BS') else '' }}>BS</option>
                     <option value="USD" {{ 'selected' if (proyecto.estimacion_costo or '').upper().startswith('USD') else '' }}>USD</option>
                   </select>
-                  <input type="text" class="form-control border-start-0 bg-light shadow-sm" name="estimacion_p" id="estimacion_p" maxlength="45" value="{{ proyecto.estimacion_costo if proyecto.estimacion_costo else '' }}" placeholder="Ej: 50.000,00" />
+                  <input type="text" class="form-control border-start-0 bg-light shadow-sm custom-placeholder" name="estimacion_p" id="estimacion_p" maxlength="45" value="{{ proyecto.estimacion_costo if proyecto.estimacion_costo else '' }}" placeholder="Ej: 50.000,00" />
                 </div>
               </div>
               <div class="col-md-6">
@@ -166,8 +166,9 @@
 
 {% block customJS %}
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script src="{{ url_for('static', filename='js/tour/proyectos/tour.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/proyectos/proyecto.js') }}"></script>
+<script src="{{ url_for('static', filename='js/proyectos/proyecto.js') }}"></script>
 <script src="{{ url_for('static', filename='js/empleados/empleados.js') }}"></script>
 
 <script>
@@ -314,6 +315,11 @@
   if (formEditarProyecto) {
     ValidacionesComunes.initSelects(formEditarProyecto);
     ValidacionesComunes.initBotonesSubmit(formEditarProyecto, { textoGuardando: 'Guardando...' });
+    
+    // Inicializar validaciones regex
+    if (window.ValidacionesRegex) {
+      ValidacionesRegex.initFormulario(formEditarProyecto);
+    }
   }
 
   const proyectistaActual = "{{ proyecto.proyecto_has_empleado if proyecto.proyecto_has_empleado is not none else '' }}";

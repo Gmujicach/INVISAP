@@ -187,12 +187,12 @@
                 <span class="input-group-text bg-white border-end-0 text-muted">
                   <i class="bx bx-calendar fs-5"></i>
                 </span>
-                <input type="date" class="form-control border-start-0 ps-0" name="fecha_p" id="fecha_p" />
+                <input type="date" class="form-control border-start-0 ps-0 custom-placeholder" name="fecha_p" id="fecha_p" />
               </div>
             </div>
             <div class="col-md-12">
               <label for="observaciones" class="form-label fw-semibold text-secondary">Descripción Técnica</label>
-              <textarea class="form-control shadow-sm" name="observaciones" id="observaciones" rows="4" maxlength="2500" placeholder="Descripción técnica del proyecto..." required></textarea>
+              <textarea class="form-control shadow-sm custom-placeholder" name="observaciones" id="observaciones" rows="4" maxlength="2500" placeholder="Descripción técnica del proyecto..." required></textarea>
               <small class="text-muted"><span id="count_observaciones">0</span>/2500</small>
             </div>
           </div>
@@ -211,7 +211,7 @@
                     <option value="kg">kg</option>
                     <option value="lt">lt</option>
                   </select>
-                  <input type="text" class="form-control computos_opcion" name="computos_opcion_0" placeholder="Ej: asfalto" list="opciones_computos_list" required />
+                  <input type="text" class="form-control computos_opcion custom-placeholder" name="computos_opcion_0" placeholder="Ej: asfalto" list="opciones_computos_list" required />
                   <input type="number" class="form-control computos_costo" name="computos_costo_0" placeholder="Cantidad" style="max-width: 140px;" min="0" step="0.01" required />
                   <button type="button" class="btn btn-outline-danger btn-eliminar-computo" style="display: none;">
                     <i class="bx bx-trash"></i>
@@ -235,7 +235,7 @@
                   <option value="BS" selected>BS</option>
                   <option value="USD">USD</option>
                 </select>
-                <input type="text" class="form-control border-start-0 bg-light shadow-sm" name="estimacion_p" id="estimacion_p" maxlength="45" placeholder="Ej: 50.000,00" />
+                <input type="text" class="form-control border-start-0 bg-light shadow-sm custom-placeholder" name="estimacion_p" id="estimacion_p" maxlength="45" placeholder="Ej: 50.000,00" />
               </div>
             </div>
             <div class="col-md-6">
@@ -269,7 +269,7 @@
               </div>
               <div class="col-md-6">
                 <label for="Codigo_p" class="form-label fw-semibold text-secondary">Código del Proyecto</label>
-                <input type="text" class="form-control shadow-sm" name="Codigo_p" id="Codigo_p" maxlength="15" placeholder="Ej: PRY-001" required />
+                <input type="text" class="form-control shadow-sm custom-placeholder" name="Codigo_p" id="Codigo_p" maxlength="15" placeholder="Ej: PRY-001" required />
               </div>
             </div>
         </div>
@@ -382,6 +382,7 @@
 
 {% block customJS %}
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script src="{{ url_for('static', filename='js/tour/proyectos/tour.js') }}"></script>
 <script src="{{ url_for('static', filename='js/proyectos/proyectoregister.js') }}"></script>
 <script src="{{ url_for('static', filename='js/libs/sweetalert2.all.min.js') }}"></script>
@@ -535,6 +536,11 @@
   if (formRegistrarProyecto) {
     ValidacionesComunes.initSelects(formRegistrarProyecto);
     ValidacionesComunes.initBotonesSubmit(formRegistrarProyecto, { textoGuardando: 'Registrando...' });
+    
+    // Inicializar validaciones regex
+    if (window.ValidacionesRegex) {
+      ValidacionesRegex.initFormulario(formRegistrarProyecto);
+    }
   }
 </script>
 

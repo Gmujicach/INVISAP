@@ -3,12 +3,7 @@
 
 {% block customCSS %}
 <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/evidencia.css') }}">
-<style>
-    .custom-placeholder::placeholder, .custom-placeholder option:disabled {
-        color: #cca025 !important;
-        opacity: 1;
-    }
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}">
 {% endblock %}
 
 {% block body %}
@@ -49,6 +44,7 @@
 
 {% block customJS %}
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script src="{{ url_for('static', filename='js/tour/evidencia/tour.js') }}"></script>
 <script>window.evidenciaData = JSON.parse('{{ evidencia | tojson | safe }}');</script>
 <script src="{{ url_for('static', filename='js/libs/sweetalert2.min.js') }}"></script>
@@ -59,6 +55,11 @@
     if (formEvidenciasUpdate) {
       ValidacionesComunes.initSelects(formEvidenciasUpdate);
       ValidacionesComunes.initBotonesSubmit(formEvidenciasUpdate, { textoGuardando: 'Actualizando...' });
+      
+      // Inicializar validaciones regex
+      if (window.ValidacionesRegex) {
+        ValidacionesRegex.initFormulario(formEvidenciasUpdate);
+      }
     }
   });
 </script>

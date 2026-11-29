@@ -226,3 +226,115 @@ body.dark-mode .text-dark {
     min-width: 22px;
   }
 }
+
+/* ============================================
+   Validaciones Regex Frontend - INVILARA
+   Placeholders dorados (#cca025), bordes rojo/verde
+   ============================================ */
+:root {
+  --color-corporativo: #cca025;
+  --color-error: #dc3545;
+  --color-exito: #198754;
+}
+
+/* Placeholders en color corporativo dorado */
+input::placeholder,
+textarea::placeholder,
+select option:disabled,
+.form-control::placeholder,
+.form-select::placeholder {
+  color: var(--color-corporativo) !important;
+  opacity: 1;
+}
+
+/* Clase para forzar placeholder dorado */
+.custom-placeholder::placeholder,
+.custom-placeholder option:disabled {
+  color: var(--color-corporativo) !important;
+  opacity: 1;
+}
+
+/* Input válido - borde verde */
+.form-control.is-valid,
+.form-select.is-valid,
+.was-validated .form-control:valid,
+.was-validated .form-select:valid {
+  border-color: var(--color-exito) !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3e%3cpath fill='%23198754' d='M2.3 6.73L.6 4.53c-.4-1.04.46-1.4 1.1-.8l1.1 1.4 3.4-3.8c.6-.63 1.6-.27 1.2.7l-4 4.6c-.43.5-.8.4-1.1.1z'/%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat;
+  background-position: right calc(0.375em + 0.1875em) center;
+  background-size: calc(0.75em + 0.375em) calc(0.75em + 0.375em);
+}
+
+/* Input inválido - borde rojo */
+.form-control.is-invalid,
+.form-select.is-invalid,
+.was-validated .form-control:invalid,
+.was-validated .form-select:invalid {
+  border-color: var(--color-error) !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23dc3545'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23dc3545' stroke='none'/%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat;
+  background-position: right calc(0.375em + 0.1875em) center;
+  background-size: calc(0.75em + 0.375em) calc(0.75em + 0.375em);
+}
+
+/* Feedback de validación personalizado */
+.invalid-feedback-js {
+  display: none;
+  width: 100%;
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--color-error);
+}
+
+.form-hint-invilara {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--color-corporativo);
+}
+
+/* Estado de validación en proceso (async) */
+.form-control.is-validating,
+.form-select.is-validating {
+  border-color: var(--color-corporativo) !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3ccircle cx='12' cy='12' r='10' stroke='%23cca025' stroke-width='3' fill='none' stroke-dasharray='31.4 31.4' stroke-linecap='round'%3e%3canimateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='1s' repeatCount='indefinite'/%3e%3c/circle%3e%3c/svg%3e") !important;
+  background-size: 1rem 1rem;
+}
+
+/* Asegurar que los feedbacks se muestren correctamente */
+.was-validated .form-control:invalid ~ .invalid-feedback,
+.was-validated .form-control:invalid ~ .invalid-feedback-js,
+.was-validated .form-select:invalid ~ .invalid-feedback,
+.was-validated .form-select:invalid ~ .invalid-feedback-js,
+.form-control.is-invalid ~ .invalid-feedback,
+.form-control.is-invalid ~ .invalid-feedback-js,
+.form-select.is-invalid ~ .invalid-feedback,
+.form-select.is-invalid ~ .invalid-feedback-js {
+  display: block;
+}
+
+.was-validated .form-control:valid ~ .valid-feedback,
+.form-control.is-valid ~ .valid-feedback,
+.form-select.is-valid ~ .valid-feedback {
+  display: block;
+}
+
+/* Focus states mejorados */
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--color-corporativo) !important;
+  box-shadow: 0 0 0 0.2rem rgba(204, 160, 37, 0.25) !important;
+}
+
+/* Dark mode support */
+body.dark-mode .form-control::placeholder,
+body.dark-mode .form-select::placeholder,
+body.dark-mode textarea::placeholder {
+  color: var(--color-corporativo) !important;
+  opacity: 0.8;
+}
+body.dark-mode .form-hint-invilara {
+  color: var(--color-corporativo) !important;
+}

@@ -1,6 +1,10 @@
 {% extends 'base_cpanel.html' %}
 {% block title %}Modificar Usuario{% endblock %}
 
+{% block customCSS %}
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}">
+{% endblock %}
+
 {% block body %}
 <div class="row justify-content-center">
   <div class="col-md-8">
@@ -17,26 +21,26 @@
               <label for="nombre" class="form-label">Nombre y Apellido</label>
               <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-person"></i></span>
-                <input type="text" id="nombre" name="nombre" class="form-control" value="{{ usuario.nombre }}" required>
+                <input type="text" id="nombre" name="nombre" class="form-control custom-placeholder" value="{{ usuario.nombre }}" required>
               </div>
             </div>
             <div class="col-md-6 mb-3">
               <label for="cedula_usuario" class="form-label">Cédula</label>
               <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-card-text"></i></span>
-                <input type="text" id="cedula_usuario" name="cedula_usuario" class="form-control" value="{{ usuario.cedula_usuario }}" required maxlength="10">
+                <input type="text" id="cedula_usuario" name="cedula_usuario" class="form-control custom-placeholder" value="{{ usuario.cedula_usuario }}" required maxlength="10">
               </div>
             </div>
             <div class="col-md-6 mb-3">
               <label for="correo" class="form-label">Correo Electrónico</label>
               <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-                <input type="email" id="correo" name="correo" class="form-control" value="{{ usuario.correo }}" required>
+                <input type="email" id="correo" name="correo" class="form-control custom-placeholder" value="{{ usuario.correo }}" required>
               </div>
             </div>
             <div class="col-md-6 mb-3">
               <label for="rol" class="form-label">Rol</label>
-              <select id="rol" name="rol" class="form-control" required {% if usuario.rol == 'Super Usuario' %}disabled{% endif %}>
+              <select id="rol" name="rol" class="form-control custom-placeholder" required {% if usuario.rol == 'Super Usuario' %}disabled{% endif %}>
                 <option value="">Cargando...</option>
               </select>
               {% if usuario.rol == 'Super Usuario' %}
@@ -156,6 +160,7 @@
 {% block customJS %}
 <script src="{{ url_for('static', filename='js/tour/usuarios/tour.js') }}"></script>
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script>
   const urlVerificarPassword = "{{ url_for('user_bp.verify_password') }}";
 
@@ -178,6 +183,11 @@
 
     if (!esSuperUsuario && form) {
       ValidacionesComunes.initSelects(form);
+    }
+    
+    // Inicializar validaciones regex
+    if (window.ValidacionesRegex && form) {
+      ValidacionesRegex.initFormulario(form);
     }
 
     const rolSelect = document.getElementById('rol');

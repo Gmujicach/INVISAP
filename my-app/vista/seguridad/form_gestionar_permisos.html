@@ -3,6 +3,7 @@
 
 {% block customCSS %}
 <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/seguridad.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}">
 {% endblock %}
 
 {% block body %}
@@ -48,7 +49,7 @@
       <div class="seguridad-filter-card">
         <div class="row g-3 align-items-center">
           <div class="col-md-6">
-            <input type="text" id="buscarRol" class="form-control form-control-sm" placeholder="🔍 Buscar rol..." />
+            <input type="text" id="buscarRol" class="form-control form-control-sm custom-placeholder" placeholder="🔍 Buscar rol..." />
           </div>
           <div class="col-md-6 text-end">
             <span class="badge bg-secondary me-2" id="contadorRoles">0 roles</span>
@@ -81,7 +82,7 @@
       <div class="seguridad-filter-card">
         <div class="row g-3 align-items-center">
           <div class="col-md-6">
-            <input type="text" id="buscarModulo" class="form-control form-control-sm" placeholder="🔍 Buscar módulo..." />
+            <input type="text" id="buscarModulo" class="form-control form-control-sm custom-placeholder" placeholder="🔍 Buscar módulo..." />
           </div>
           <div class="col-md-6 text-end">
             <span class="badge bg-secondary me-2" id="contadorModulos">0 módulos</span>
@@ -174,12 +175,12 @@
           <input type="hidden" id="id_rol" value="">
           <div class="mb-3">
             <label class="form-label fw-semibold">Nombre del Rol</label>
-            <input type="text" class="form-control" id="nombre_rol" maxlength="20" placeholder="Ej: Supervisor" required>
+            <input type="text" class="form-control custom-placeholder" id="nombre_rol" maxlength="20" placeholder="Ej: Supervisor" required>
             <div class="invalid-feedback">Solo letras y espacios (3-20 caracteres).</div>
           </div>
           <div class="mb-3">
             <label class="form-label fw-semibold">Descripción</label>
-            <input type="text" class="form-control" id="descripcion_rol" maxlength="255" placeholder="Ej: Supervisión de campo">
+            <input type="text" class="form-control custom-placeholder" id="descripcion_rol" maxlength="255" placeholder="Ej: Supervisión de campo">
           </div>
           <div class="mb-3 form-check">
             <input type="checkbox" class="form-check-input" id="estado_rol" checked>
@@ -257,19 +258,19 @@
           <div class="row g-3">
             <div class="col-md-6">
               <label class="form-label fw-semibold">Clave (nombre)</label>
-              <input type="text" class="form-control" id="nombre_modulo" maxlength="40"
+              <input type="text" class="form-control custom-placeholder" id="nombre_modulo" maxlength="40"
                      placeholder="Ej: solicitudes" required>
               <div class="form-text text-muted" style="font-size:0.78rem;">Minúsculas, números y guion bajo. Debe coincidir con <code>tiene_permiso('clave')</code>.</div>
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold">URL del menú</label>
-              <input type="text" class="form-control" id="url_modulo" maxlength="120"
+              <input type="text" class="form-control custom-placeholder" id="url_modulo" maxlength="120"
                      placeholder="Ej: /usuarios, /solicitudes" required>
               <div class="form-text text-muted">La URL se define al crear el módulo y no puede modificarse después.</div>
             </div>
             <div class="col-md-4">
               <label class="form-label fw-semibold">Tipo</label>
-              <select class="form-select" id="tipo_modulo">
+              <select class="form-select custom-placeholder" id="tipo_modulo">
                 <option value="CRUD">CRUD</option>
                 <option value="Transaccional">Transaccional</option>
                 <option value="Enlace">Enlace</option>
@@ -293,12 +294,12 @@
             </div>
             <div class="col-md-4">
               <label class="form-label fw-semibold">Orden</label>
-              <input type="number" class="form-control" id="orden_modulo" value="0" min="0" placeholder="0">
+              <input type="number" class="form-control custom-placeholder" id="orden_modulo" value="0" min="0" placeholder="0">
             </div>
             <div class="col-12">
               <label class="form-label fw-semibold">Descripción</label>
-              <textarea class="form-control" id="descripcion_modulo" rows="2" maxlength="255"
-                        placeholder="Qué hace el módulo..."></textarea>
+<textarea class="form-control custom-placeholder" id="descripcion_modulo" rows="2" maxlength="255"
+                      placeholder="Qué hace el módulo..."></textarea>
             </div>
             <div class="col-12 form-check">
               <input type="checkbox" class="form-check-input" id="estado_modulo" checked>
@@ -352,17 +353,28 @@
 <script src="{{ url_for('static', filename='js/tour/seguridad/tour.js') }}"></script>
 <script src="{{ url_for('static', filename='js/seguridad/seguridad.js') }}"></script>
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script>
   (function () {
     var formRol = document.getElementById('formRol');
     if (formRol) {
       ValidacionesComunes.initSelects(formRol);
       ValidacionesComunes.initBotonesSubmit(formRol, { textoGuardando: 'Guardando...' });
+      
+      // Inicializar validaciones regex
+      if (window.ValidacionesRegex) {
+        ValidacionesRegex.initFormulario(formRol);
+      }
     }
     var formModulo = document.getElementById('formModulo');
     if (formModulo) {
       ValidacionesComunes.initSelects(formModulo);
       ValidacionesComunes.initBotonesSubmit(formModulo, { textoGuardando: 'Guardando...' });
+      
+      // Inicializar validaciones regex
+      if (window.ValidacionesRegex) {
+        ValidacionesRegex.initFormulario(formModulo);
+      }
     }
 
     var selectRol = document.getElementById('selectRol');

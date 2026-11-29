@@ -3,6 +3,7 @@
 
 {% block customCSS %}
 <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/empleados.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}">
 {% endblock %}
 
 {% block body %}
@@ -31,11 +32,11 @@
             <div class="row g-3 mb-4">
                <div class="col-md-6">
                  <label class="form-label fw-medium"><i class="bi bi-person me-1"></i>Nombre Completo</label>
-                 <input type="text" name="nombre_empleado" class="form-control" 
-                        value="{{ empleado.nombre_empleado }}" 
-                        placeholder="Nombre completo del empleado" required
-                        pattern="^[A-ZñÑa-záéíóúÁÉÍÓÚ\s]{3,45}$"
-                        title="Solo letras y espacios, mínimo 3, máximo 45 caracteres.">
+<input type="text" name="nombre_empleado" class="form-control custom-placeholder" 
+                         value="{{ empleado.nombre_empleado }}" 
+                         placeholder="Nombre completo del empleado" required
+                         pattern="^[A-ZñÑa-záéíóúÁÉÍÓÚ\s]{3,45}$"
+                         title="Solo letras y espacios, mínimo 3, máximo 45 caracteres.">
                  <div class="invalid-feedback">Nombre inválido. Use solo letras (mín. 3, máx. 45).</div>
                </div>
               
@@ -51,18 +52,18 @@
               
               <div class="col-md-6">
                 <label class="form-label fw-medium"><i class="bi bi-calendar-event me-1"></i>Fecha de Ingreso</label>
-                <input type="date" name="fecha_ingreso" class="form-control" 
-                       value="{{ empleado.fecha_ingreso.strftime('%Y-%m-%d') if empleado.fecha_ingreso else '' }}" required>
+<input type="date" name="fecha_ingreso" class="form-control custom-placeholder" 
+                        value="{{ empleado.fecha_ingreso.strftime('%Y-%m-%d') if empleado.fecha_ingreso else '' }}" required>
                 <div class="invalid-feedback">La fecha de ingreso es obligatoria.</div>
               </div>
               
                <div class="col-md-6">
                  <label class="form-label fw-medium"><i class="bi bi-building me-1"></i>Gerencia Asignada</label>
-                  <input type="text" name="gerencia_asignada" class="form-control" 
-                         value="{{ empleado.gerencia_asignada }}" 
-                         placeholder="Gerencia asignada" required
-                         pattern="^[A-ZñÑa-záéíóúÁÉÍÓÚ\s]{5,45}$"
-                         title="Solo letras y espacios, mínimo 5, máximo 45 caracteres.">
+<input type="text" name="gerencia_asignada" class="form-control custom-placeholder" 
+                          value="{{ empleado.gerencia_asignada }}" 
+                          placeholder="Gerencia asignada" required
+                          pattern="^[A-ZñÑa-záéíóúÁÉÍÓÚ\s]{5,45}$"
+                          title="Solo letras y espacios, mínimo 5, máximo 45 caracteres.">
                  <div class="invalid-feedback">Ingrese solo letras (mín. 5 caracteres).</div>
                </div>
             </div>
@@ -87,6 +88,7 @@
 <script src="{{ url_for('static', filename='js/tour/empleados/tour.js') }}"></script>
 <script src="{{ url_for('static', filename='js/libs/sweetalert2.all.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script src="{{ url_for('static', filename='js/empleados/empleados_validation.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -95,6 +97,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
   ValidacionesComunes.initSelects(form);
   ValidacionesComunes.initBotonesSubmit(form, { textoGuardando: 'Actualizando...' });
+  
+  // Inicializar validaciones regex
+  if (window.ValidacionesRegex) {
+    ValidacionesRegex.initFormulario(form);
+  }
 });
 </script>
 {% endblock %}

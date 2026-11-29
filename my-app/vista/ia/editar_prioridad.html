@@ -3,6 +3,7 @@
 
 {% block customCSS %}
 <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/prioridad.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}">
 <style>
   .edit-prioridad-card {
     border-radius: 16px;
@@ -134,7 +135,7 @@
                 <label for="edit_tipo_obra" class="form-label fw-semibold">
                   <i class="bi bi-building me-1"></i>Tipo de Obra
                 </label>
-                <select id="edit_tipo_obra" name="tipo_obra" class="form-select" required>
+                <select id="edit_tipo_obra" name="tipo_obra" class="form-select custom-placeholder" required>
                   <option value="Obra Mayor" {% if detalle.tipo_obra == 'Obra Mayor' %}selected{% endif %}>
                     Obra Mayor (meses · maquinaria pesada)
                   </option>
@@ -149,7 +150,7 @@
                 <label for="edit_gravedad_sugerida" class="form-label fw-semibold">
                   <i class="bi bi-activity me-1"></i>Gravedad
                 </label>
-                <select id="edit_gravedad_sugerida" name="gravedad_sugerida" class="form-select" required>
+                <select id="edit_gravedad_sugerida" name="gravedad_sugerida" class="form-select custom-placeholder" required>
                   <option value="Alta" {% if detalle.gravedad_sugerida == 'Alta' %}selected{% endif %}>Alta</option>
                   <option value="Baja" {% if detalle.gravedad_sugerida == 'Baja' %}selected{% endif %}>Baja</option>
                 </select>
@@ -160,7 +161,7 @@
                 <label for="edit_prioridad" class="form-label fw-semibold">
                   <i class="bi bi-bar-chart-fill me-1"></i>Prioridad (0 = crítica, 1 = baja)
                 </label>
-                <input type="number" class="form-control" id="edit_prioridad" name="rango_prioridad"
+                <input type="number" class="form-control custom-placeholder" id="edit_prioridad" name="rango_prioridad"
                        min="0" max="1" step="0.001" value="{{ '%.3f'|format(detalle.rango_prioridad|float) }}" required>
                 <div class="form-text">0.000 = máxima prioridad · 1.000 = mínima prioridad.</div>
               </div>
@@ -180,8 +181,8 @@
                 <label for="edit_justificacion" class="form-label fw-semibold">
                   <i class="bi bi-chat-left-text me-1"></i>Justificación del cambio
                 </label>
-                <textarea class="form-control" id="edit_justificacion" name="justificacion"
-                          rows="3" maxlength="150" required>{{ detalle.justificacion_cambio or '' }}</textarea>
+<textarea class="form-control custom-placeholder" id="edit_justificacion" name="justificacion"
+                      rows="3" maxlength="150" required>{{ detalle.justificacion_cambio or '' }}</textarea>
                 <div class="form-text">
                   <span id="contadorChars">0</span> / 150 caracteres.
                 </div>
@@ -325,6 +326,8 @@
 {% endblock %}
 
 {% block customJS %}
+<script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
     const ta = document.getElementById('edit_justificacion');
@@ -332,8 +335,12 @@
     const actualizar = () => { cont.textContent = ta.value.length; };
     ta.addEventListener('input', actualizar);
     actualizar();
-
+    
+    // Inicializar validaciones regex
     const form = document.getElementById('formEditarPrioridad');
+    if (form && window.ValidacionesRegex) {
+      ValidacionesRegex.initFormulario(form);
+    }
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = document.getElementById('btnGuardarEdicion');

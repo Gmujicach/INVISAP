@@ -3,6 +3,7 @@
 
 {% block customCSS %}
 <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/publicaciones.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}">
 {% endblock %}
 
 {% block body %}
@@ -23,7 +24,7 @@
                             <label for="titulo_publicacion" class="form-label">Título de la Publicación</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-card-text"></i></span>
-                                <input type="text" name="titulo_publicacion" id="titulo_publicacion" class="form-control" placeholder="Título impactante y descriptivo" required>
+                                <input type="text" name="titulo_publicacion" id="titulo_publicacion" class="form-control custom-placeholder" placeholder="Título impactante y descriptivo" required>
                             </div>
                         </div>
 
@@ -32,14 +33,14 @@
                                 <label for="nombre_responsable" class="form-label">Responsable</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
-                                    <input type="text" name="nombre_responsable" id="nombre_responsable" class="form-control" value="{{ session.get('nombre', 'Administrador') }}" placeholder="Nombre del responsable" required>
+                                    <input type="text" name="nombre_responsable" id="nombre_responsable" class="form-control custom-placeholder" value="{{ session.get('nombre', 'Administrador') }}" placeholder="Nombre del responsable" required>
                                 </div>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label for="fecha_publicacion" class="form-label">Fecha de Emisión</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-calendar-event"></i></span>
-                                    <input type="date" name="fecha_publicacion" id="fecha_publicacion" class="form-control" required>
+                                    <input type="date" name="fecha_publicacion" id="fecha_publicacion" class="form-control custom-placeholder" required>
                                 </div>
                             </div>
                         </div>
@@ -72,7 +73,7 @@
 
                         <div class="mb-4">
                             <label for="cuerpo_publicacion" class="form-label">Contenido de la Publicación</label>
-                            <textarea name="cuerpo_publicacion" id="cuerpo_publicacion" class="form-control" rows="8" placeholder="Escriba los detalles del avance de obra o noticia institucional..." required></textarea>
+                            <textarea name="cuerpo_publicacion" id="cuerpo_publicacion" class="form-control custom-placeholder" rows="8" placeholder="Escriba los detalles del avance de obra o noticia institucional..." required></textarea>
                         </div>
 
                         <div class="d-flex justify-content-end gap-2 border-top pt-3 publication-actions">
@@ -154,12 +155,18 @@
 </script>
 <script src="{{ url_for('static', filename='js/publicaciones/publicaciones.js') }}"></script>
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('formRegistrarPublicacion');
     if (form && typeof ValidacionesComunes !== 'undefined') {
       ValidacionesComunes.initSelects(form);
       ValidacionesComunes.initBotonesSubmit(form, { textoGuardando: 'Registrando...' });
+      
+      // Inicializar validaciones regex
+      if (window.ValidacionesRegex) {
+        ValidacionesRegex.initFormulario(form);
+      }
     }
   });
 </script>

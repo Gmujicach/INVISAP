@@ -3,11 +3,8 @@
 
 {% block customCSS %}
 <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/informe_avance.css') }}" />
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}" />
 <style>
-  .form-control::placeholder, textarea::placeholder {
-    color: #cca025;
-    opacity: 1;
-  }
   /* Fix nested modal z-index stacking */
   .modal.show {
     z-index: 1055;
@@ -249,7 +246,7 @@
           <div class="row mb-3">
             <div class="col-md-6">
               <label for="tipo_informe" class="form-label required">Tipo de Informe</label>
-              <select class="form-select shadow-sm" name="tipo_informe" id="tipo_informe" required>
+              <select class="form-select shadow-sm custom-placeholder" name="tipo_informe" id="tipo_informe" required>
                 <option value="" selected disabled>Seleccione el tipo de informe...</option>
                 <option value="Ficha Inspeccion Tecnica">Ficha Inspección Técnica</option>
                 <option value="Menor">Informe Menor</option>
@@ -263,7 +260,7 @@
 
             <div class="col-md-6">
               <label for="estado" class="form-label required">Estado de la Obra</label>
-              <select class="form-select shadow-sm" name="estado" id="estado" required>
+              <select class="form-select shadow-sm custom-placeholder" name="estado" id="estado" required>
                 <option value="" selected disabled>Seleccione el estado actual...</option>
                 <option value="Aprobado">✓ Aprobado</option>
                 <option value="En Ejecucion">En Ejecución</option>
@@ -279,7 +276,7 @@
           <div class="row mb-3">
             <div class="col-md-8">
               <label for="poblacion_beneficiada" class="form-label required">Población Beneficiada</label>
-              <input type="text" class="form-control shadow-sm" name="poblacion_beneficiada" 
+              <input type="text" class="form-control shadow-sm custom-placeholder" name="poblacion_beneficiada" 
                      id="poblacion_beneficiada" maxlength="45" 
                      placeholder="Ej: Comunidad La Salle, Sector El Cuji" 
                      required />
@@ -291,7 +288,7 @@
             <div class="col-md-4">
               <label for="porcentaje_avance" class="form-label">% de Avance</label>
               <div class="input-group shadow-sm">
-                <input type="number" class="form-control" name="porcentaje_avance" 
+                <input type="number" class="form-control custom-placeholder" name="porcentaje_avance" 
                        id="porcentaje_avance" min="0" max="100" value="0"
                        placeholder="0-100" />
                 <span class="input-group-text">%</span>
@@ -317,7 +314,7 @@
                   Inspector Responsable
                 </label>
                 <div class="input-group">
-                  <input type="text" class="form-control shadow-sm" id="inspector_nombre_display"
+                  <input type="text" class="form-control shadow-sm custom-placeholder" id="inspector_nombre_display"
                          placeholder="Haga clic en el botón para seleccionar un inspector..." readonly required />
                   <input type="hidden" name="gerente_responsable_id" id="gerente_responsable_id" required />
                   <button class="btn btn-outline-primary d-flex align-items-center" type="button" onclick="abrirModalHijo('modalSeleccionarInspector')">
@@ -344,9 +341,9 @@
               <label for="observaciones" class="form-label">
                 Observaciones del Inspector
               </label>
-              <textarea class="form-control shadow-sm" name="observaciones" id="observaciones" 
-                        rows="10" maxlength="2000" 
-                        placeholder="Describa las observaciones técnicas captadas en campo (máx. 2000 caracteres)"></textarea>
+<textarea class="form-control shadow-sm custom-placeholder" name="observaciones" id="observaciones" 
+                      rows="10" maxlength="2000" 
+                      placeholder="Describa las observaciones técnicas captadas en campo (máx. 2000 caracteres)"></textarea>
               <small class="form-text text-muted">
                 <i class="bx bx-info-circle"></i> Campo opcional para detalles técnicos adicionales
                 <span id="contador_observaciones" class="float-end">0 / 2000</span>
@@ -596,6 +593,7 @@
 {% block customJS %}
 <script src="{{ url_for('static', filename='js/tour/inf_avance_obra/tour.js') }}"></script>
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script src="{{ url_for('static', filename='js/inf_avance_obra/informe_avance.js') }}"></script>
 
 <script>
@@ -604,6 +602,11 @@
     if (formInformeAvance) {
       ValidacionesComunes.initSelects(formInformeAvance);
       ValidacionesComunes.initBotonesSubmit(formInformeAvance, { textoGuardando: 'Registrando...' });
+      
+      // Inicializar validaciones regex
+      if (window.ValidacionesRegex) {
+        ValidacionesRegex.initFormulario(formInformeAvance);
+      }
     }
   });
 </script>

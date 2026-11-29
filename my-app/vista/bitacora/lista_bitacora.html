@@ -4,6 +4,7 @@
 {% block customCSS %} 
 <!-- Importación del archivo CSS externo -->
 <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/bitacora.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}">
 {% endblock %} 
 
 {% block body %} 
@@ -61,13 +62,13 @@
       <label class="form-label fw-semibold text-secondary" style="font-size:0.8rem; text-transform:uppercase;">
         <i class="bi bi-person me-1"></i>Usuario
       </label>
-      <input type="text" name="usuario" class="form-control form-control-sm" placeholder="Buscar por usuario..." value="{{ filtro_usuario }}" maxlength="15" />
+      <input type="text" name="usuario" class="form-control form-control-sm custom-placeholder" placeholder="Buscar por usuario..." value="{{ filtro_usuario }}" maxlength="15" />
     </div>
     <div class="col-md-3">
       <label class="form-label fw-semibold text-secondary" style="font-size:0.8rem; text-transform:uppercase;">
         <i class="bi bi-grid me-1"></i>Módulo
       </label>
-      <select name="modulo" class="form-select form-select-sm">
+      <select name="modulo" class="form-select form-select-sm custom-placeholder">
         <option value="">Todos los módulos</option>
         {% for m in ['Solicitudes','Empresas','Usuarios','Empleados','Proyectos','Contrataciones','Obras','Publicaciones','Maquinaria','Gerencias','Respaldos','Roles y Permisos','Login'] %}
           <option value="{{ m }}" {% if filtro_modulo == m %}selected{% endif %}>{{ m }}</option>
@@ -78,7 +79,7 @@
       <label class="form-label fw-semibold text-secondary" style="font-size:0.8rem; text-transform:uppercase;">
         <i class="bi bi-lightning me-1"></i>Acción
       </label>
-      <select name="accion" class="form-select form-select-sm">
+      <select name="accion" class="form-select form-select-sm custom-placeholder">
         <option value="">Todas las acciones</option>
         {% for a in ['CREAR','EDITAR','ELIMINAR','VER','LOGIN','LOGOUT'] %}
           <option value="{{ a }}" {% if filtro_accion == a %}selected{% endif %}>{{ a }}</option>
@@ -113,7 +114,7 @@
       </span>
     </div>
     <div class="d-flex align-items-center gap-2 flex-wrap">
-      <input type="search" id="buscarBitacora" class="form-control form-control-sm w-auto" placeholder="Búsqueda rápida..." style="min-width:200px;" oninput="buscarBitacora(this.value)" />
+      <input type="search" id="buscarBitacora" class="form-control form-control-sm w-auto custom-placeholder" placeholder="Búsqueda rápida..." style="min-width:200px;" oninput="buscarBitacora(this.value)" />
     </div>
   </div>
 
@@ -291,12 +292,18 @@
 <script src="{{ url_for('static', filename='js/bitacora/bitacora.js') }}"></script>
 <script src="{{ url_for('static', filename='js/bitacora/bitacora-ajax.js') }}"></script>
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script>
   (function () {
     var form = document.getElementById('formFiltrosBitacora');
     if (form) {
       ValidacionesComunes.initSelects(form);
       ValidacionesComunes.initBotonesSubmit(form, { textoGuardando: 'Filtrando...' });
+      
+      // Inicializar validaciones regex
+      if (window.ValidacionesRegex) {
+        ValidacionesRegex.initFormulario(form);
+      }
     }
   })();
 </script>

@@ -3,12 +3,7 @@
 
 {% block customCSS %}
 <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/inspeccion.css') }}">
-<style>
-    .custom-placeholder::placeholder, .custom-placeholder option:disabled {
-        color: #cca025 !important;
-        opacity: 1;
-    }
-</style>
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}">
 {% endblock %}
 
 {% block body %}
@@ -43,7 +38,7 @@
                                 <label class="form-label fw-medium">
                                     <i class="bi bi-calendar-event me-1"></i>Fecha de Inspeccion
                                 </label>
-                                <input type="date" name="fecha_inspeccion" class="form-control"
+                                <input type="date" name="fecha_inspeccion" class="form-control custom-placeholder"
                                        value="{{ inspeccion.fecha_inspeccion }}" required>
                                 <div class="invalid-feedback">Fecha obligatoria.</div>
                             </div>
@@ -111,7 +106,7 @@
                                 <label class="form-label fw-medium">
                                     <i class="bi bi-text-paragraph me-1"></i>Observaciones
                                 </label>
-                                <textarea name="observaciones" class="form-control" rows="4"
+                                <textarea name="observaciones" class="form-control custom-placeholder" rows="4"
                                           placeholder="Describa las observaciones de la inspeccion..."
                                           required minlength="5" maxlength="255">{{ inspeccion.observaciones }}</textarea>
                                 <div class="invalid-feedback">Observaciones obligatorias (5-255 caracteres).</div>
@@ -135,8 +130,8 @@
 {% endblock %}
 
 {% block customJS %}
-<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/inspeccion.css') }}">
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script src="{{ url_for('static', filename='js/tour/inspeccion/tour.js') }}"></script>
 <script src="{{ url_for('static', filename='js/libs/sweetalert2.all.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/inspeccion/inspecciones.js') }}"></script>
@@ -158,6 +153,11 @@
     if (formInspeccionUpdate) {
       ValidacionesComunes.initSelects(formInspeccionUpdate);
       ValidacionesComunes.initBotonesSubmit(formInspeccionUpdate, { textoGuardando: 'Actualizando...' });
+      
+      // Inicializar validaciones regex
+      if (window.ValidacionesRegex) {
+        ValidacionesRegex.initFormulario(formInspeccionUpdate);
+      }
     }
   });
 </script>

@@ -1,7 +1,8 @@
 {% extends 'base_cpanel.html' %}
 {% block title %}INVISAP | Editar Publicación{% endblock %}
 
-{% block custom_css %}
+{% block customCSS %}
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}">
 <style>
     .card-publication {
         border-radius: 15px;
@@ -35,7 +36,7 @@
                             <label for="titulo_publicacion" class="form-label">Título de la Publicación</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-card-text"></i></span>
-                                <input type="text" name="titulo_publicacion" id="titulo_publicacion" class="form-control" value="{{ publicacion.titulo_publicacion }}" required>
+                                <input type="text" name="titulo_publicacion" id="titulo_publicacion" class="form-control custom-placeholder" value="{{ publicacion.titulo_publicacion }}" required>
                             </div>
                         </div>
 
@@ -44,14 +45,14 @@
                                 <label for="nombre_responsable" class="form-label">Responsable</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light"><i class="bi bi-person-badge"></i></span>
-                                    <input type="text" name="nombre_responsable" id="nombre_responsable" class="form-control" value="{{ publicacion.nombre_responsable }}" required>
+                                    <input type="text" name="nombre_responsable" id="nombre_responsable" class="form-control custom-placeholder" value="{{ publicacion.nombre_responsable }}" required>
                                 </div>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label for="fecha_publicacion" class="form-label">Fecha de Emisión</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light"><i class="bi bi-calendar-event"></i></span>
-                                    <input type="date" name="fecha_publicacion" id="fecha_publicacion" class="form-control" value="{{ publicacion.fecha_publicacion }}" required>
+                                    <input type="date" name="fecha_publicacion" id="fecha_publicacion" class="form-control custom-placeholder" value="{{ publicacion.fecha_publicacion }}" required>
                                 </div>
                             </div>
                         </div>
@@ -60,7 +61,7 @@
                             <label for="informe_avance_obra_id_informe" class="form-label">Vincular Informe (Fotos de Obra)</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-images"></i></span>
-                                <select name="informe_avance_obra_id_informe" id="informe_avance_obra_id_informe" class="form-select">
+                                <select name="informe_avance_obra_id_informe" id="informe_avance_obra_id_informe" class="form-select custom-placeholder">
                                     <option value="">-- Sin informes vinculados --</option>
                                     {% for informe in informes %}
                                         <option value="{{ informe.id_informe }}" {% if publicacion.id_informe == informe.id_informe|string %}selected{% endif %}>Informe #{{ informe.id_informe }} - {{ informe.nombre_proyecto }}</option>
@@ -71,7 +72,7 @@
 
                         <div class="mb-4">
                             <label for="cuerpo_publicacion" class="form-label">Contenido de la Publicación</label>
-                            <textarea name="cuerpo_publicacion" id="cuerpo_publicacion" class="form-control" rows="8" required>{{ publicacion.cuerpo_publicacion }}</textarea>
+                            <textarea name="cuerpo_publicacion" id="cuerpo_publicacion" class="form-control custom-placeholder" rows="8" required>{{ publicacion.cuerpo_publicacion }}</textarea>
                         </div>
 
                         <div class="d-flex justify-content-end gap-2 border-top pt-3">
@@ -88,12 +89,18 @@
 </div>
 {% block customJS %}
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('formEditarPublicacion');
     if (form) {
       ValidacionesComunes.initSelects(form);
       ValidacionesComunes.initBotonesSubmit(form, { textoGuardando: 'Actualizando...' });
+      
+      // Inicializar validaciones regex
+      if (window.ValidacionesRegex) {
+        ValidacionesRegex.initFormulario(form);
+      }
     }
   });
 </script>

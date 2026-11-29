@@ -285,7 +285,7 @@
             <div class="row mb-3">
                 <div class="col-md-12">
                     <label class="form-label fw-semibold text-secondary">Descripción de la Contratación</label>
-                    <textarea class="form-control shadow-sm" id="descripcion" name="descripcion" rows="5" maxlength="100" required></textarea>
+                    <textarea class="form-control shadow-sm custom-placeholder" id="descripcion" name="descripcion" rows="5" maxlength="100" required></textarea>
                     <div class="d-flex justify-content-between mt-1">
                         <small id="descripcionFeedback" class="text-danger d-none">Descripción minima de 5 caracteres.</small>
                         <small id="descripcionContador" class="text-muted ms-auto">0 / 100 caracteres</small>
@@ -296,7 +296,7 @@
             <div class="row mb-3">
                 <div class="col-md-4">
                     <label class="form-label fw-semibold text-secondary">Número Contrato</label>
-                    <input type="text" id="numero_contrato" name="numero_contrato" class="form-control shadow-sm" minlength="3" maxlength="12" required>
+                    <input type="text" id="numero_contrato" name="numero_contrato" class="form-control shadow-sm custom-placeholder" minlength="3" maxlength="12" required>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold text-secondary">Monto</label>
@@ -306,7 +306,7 @@
                             <option value="USD">USD</option>
                             <option value="EUR">EUR</option>
                         </select>
-                        <input type="text" id="monto_display" class="form-control" placeholder="0,00" maxlength="16" required>
+                        <input type="text" id="monto_display" class="form-control custom-placeholder" placeholder="0,00" maxlength="16" required>
                         <input type="hidden" id="monto" name="monto">
                     </div>
                 </div>
@@ -343,22 +343,22 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold text-secondary">Observación</label>
-                    <input type="text" id="observacion" name="observacion" class="form-control shadow-sm" maxlength="100" required>
+                    <input type="text" id="observacion" name="observacion" class="form-control shadow-sm custom-placeholder" maxlength="100" required>
                 </div>
             </div> 
             
             <div class="row mb-3">
                 <div class="col-md-4">
                     <label class="form-label fw-semibold text-secondary">Inicio Procedimiento</label>
-                    <input type="date" id="fecha_inicio_procedimiento" name="fecha_inicio_procedimiento" class="form-control shadow-sm" required>
+                    <input type="date" id="fecha_inicio_procedimiento" name="fecha_inicio_procedimiento" class="form-control shadow-sm custom-placeholder" required>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold text-secondary">Fecha Adjudicación</label>
-                    <input type="date" id="fecha_adjudicacion" name="fecha_adjudicacion" class="form-control shadow-sm" required>
+                    <input type="date" id="fecha_adjudicacion" name="fecha_adjudicacion" class="form-control shadow-sm custom-placeholder" required>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold text-secondary">Fecha Registro</label>
-                    <input type="date" id="fecha_registro" name="fecha_registro" class="form-control shadow-sm" required>
+                    <input type="date" id="fecha_registro" name="fecha_registro" class="form-control shadow-sm custom-placeholder" required>
                 </div>
             </div>
 
@@ -448,6 +448,7 @@
 <script src="{{ url_for('static', filename='assets/vendor/datatables/js/jquery.dataTables.min.js') }}"></script>
 <script src="{{ url_for('static', filename='assets/vendor/datatables/js/dataTables.bootstrap5.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script src="{{ url_for('static', filename='js/tour/contratacion/tour.js') }}"></script>
 <script src="{{ url_for('static', filename ='js/contratacion/contratacion.js') }}"></script>
 <script>
@@ -455,6 +456,11 @@
   if (formContratacion) {
     ValidacionesComunes.initSelects(formContratacion);
     ValidacionesComunes.initBotonesSubmit(formContratacion, { textoGuardando: 'Registrando...' });
+    
+    // Inicializar validaciones regex
+    if (window.ValidacionesRegex) {
+      ValidacionesRegex.initFormulario(formContratacion);
+    }
   }
 
   /* --- Ver detalle de la contratación (estándar: botón "ver") --- */

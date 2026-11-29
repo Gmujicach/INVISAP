@@ -4,6 +4,7 @@
 {% block customCSS %}
 <link rel="stylesheet" href="{{ url_for('static', filename='assets/vendor/fonts/public-sans-local.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/gravedad.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}">
 {% endblock %}
 
 {% block body %}
@@ -72,7 +73,7 @@
             <label for="buscarGravedad" class="form-label gravedad-search-label">Buscar en el listado</label>
             <div class="input-group gravedad-search">
               <span class="input-group-text gravedad-search-icon"><i class="bi bi-search" aria-hidden="true"></i></span>
-              <input type="search" id="buscarGravedad" class="form-control gravedad-search-input" placeholder="Nivel o porcentaje…" aria-controls="cuerpoTabla tarjetasGravedad" autocomplete="off">
+              <input type="search" id="buscarGravedad" class="form-control gravedad-search-input custom-placeholder" placeholder="Nivel o porcentaje…" aria-controls="cuerpoTabla tarjetasGravedad" autocomplete="off">
             </div>
           </div>
           <button type="button" id="btnActualizarGravedad" class="btn d-inline-flex align-items-center justify-content-center gap-2 gravedad-secondary">
@@ -116,7 +117,7 @@
           <fieldset id="camposGravedad">
             <div class="mb-3">
               <label for="criticidad" class="form-label fw-semibold">Criticidad (porcentaje)</label>
-              <input type="number" class="form-control" id="criticidad" placeholder="Número entero de 0 a 100" min="0" max="100" step="1" required aria-describedby="criticidadError criticidadFeedback">
+              <input type="number" class="form-control custom-placeholder" id="criticidad" placeholder="Número entero de 0 a 100" min="0" max="100" step="1" required aria-describedby="criticidadError criticidadFeedback">
               <div id="criticidadError" class="invalid-feedback">Ingrese un número entero entre 0 y 100.</div>
               <div id="criticidadFeedback" class="form-text gravedad-help">100 = máxima criticidad, 0 = mínima.</div>
             </div>
@@ -161,5 +162,18 @@
 
 {% block customJS %}
 <script src="{{ url_for('static', filename='js/ia/gravedad.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script src="{{ url_for('static', filename='js/tour/ia/tour.js') }}"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const formGravedad = document.getElementById('formGravedad');
+    if (formGravedad) {
+      // Inicializar validaciones regex
+      if (window.ValidacionesRegex) {
+        ValidacionesRegex.initFormulario(formGravedad);
+      }
+    }
+  });
+</script>
 {% endblock %}

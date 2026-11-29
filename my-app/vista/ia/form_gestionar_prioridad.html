@@ -3,6 +3,7 @@
 
 {% block customCSS %}
 <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/prioridad.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='assets/css/file.css') }}">
 {% endblock %}
 
 {% block body %}
@@ -71,14 +72,14 @@
         <label class="form-label fw-semibold text-secondary" style="font-size:0.75rem; text-transform:uppercase; letter-spacing:.5px;">
           <i class="bi bi-search me-1"></i>Búsqueda
         </label>
-        <input type="text" id="buscarPrioridad" class="form-control form-control-sm"
+        <input type="text" id="buscarPrioridad" class="form-control form-control-sm custom-placeholder"
                placeholder="Buscar por descripción, dirección, ubicación o fecha (YYYY-MM-DD)..." />
       </div>
       <div class="col-md-3">
         <label class="form-label fw-semibold text-secondary" style="font-size:0.75rem; text-transform:uppercase; letter-spacing:.5px;">
           <i class="bi bi-funnel me-1"></i>Riesgo
         </label>
-        <select id="filtroRiesgo" class="form-select form-select-sm">
+        <select id="filtroRiesgo" class="form-select form-select-sm custom-placeholder">
           <option value="ALL">Todos los riesgos</option>
           <option value="ALTA">Alta</option>
           <option value="BAJA">Baja</option>
@@ -88,7 +89,7 @@
         <label class="form-label fw-semibold text-secondary" style="font-size:0.75rem; text-transform:uppercase; letter-spacing:.5px;">
           <i class="bi bi-list-ol me-1"></i>Por página
         </label>
-        <select id="perPage" class="form-select form-select-sm">
+        <select id="perPage" class="form-select form-select-sm custom-placeholder">
           <option value="6">6</option>
           <option value="9" selected>9</option>
           <option value="15">15</option>
@@ -99,7 +100,7 @@
         <label class="form-label fw-semibold text-secondary" style="font-size:0.75rem; text-transform:uppercase; letter-spacing:.5px;">
           <i class="bi bi-sort-down me-1"></i>Orden
         </label>
-        <select id="ordenPrioridad" class="form-select form-select-sm">
+        <select id="ordenPrioridad" class="form-select form-select-sm custom-placeholder">
           <option value="rango_asc">Prioridad (crítica primero)</option>
           <option value="rango_desc">Prioridad (baja primero)</option>
           <option value="fecha_desc">Más recientes</option>
@@ -221,6 +222,7 @@
 
 {% block customJS %}
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script src="{{ url_for('static', filename='js/tour/ia/tour.js') }}"></script>
 <script>
   const PER_PAGE_DEFAULT = 9;
