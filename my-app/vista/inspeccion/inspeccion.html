@@ -26,7 +26,7 @@
                                 <label class="form-label fw-medium">
                                     <i class="bi bi-person me-1"></i>Nombre del Inspector
                                 </label>
-                                <select name="inspector" class="form-select" required>
+                                <select name="inspector" class="form-select" required data-validar-url-template="/api/validar-existencia?tabla=empleados&amp;id=:value">
                                     <option value="" disabled selected>Seleccione inspector...</option>
                                 </select>
                                 <div class="invalid-feedback">Seleccione un inspector.</div>
@@ -62,7 +62,7 @@
                                 <label class="form-label fw-medium">
                                     <i class="bi bi-building me-1"></i>Obra
                                 </label>
-                                <select name="obra_id_obra" class="form-select" required>
+                                <select name="obra_id_obra" class="form-select" required data-validar-url-template="/api/validar-existencia?tabla=obra&amp;id=:value">
                                     <option value="" disabled selected>Seleccione obra...</option>
                                 </select>
                                 <div class="invalid-feedback">Seleccione una obra.</div>

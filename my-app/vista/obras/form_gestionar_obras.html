@@ -166,13 +166,13 @@
 
             <div class="col-md-6">
               <label class="form-label">Contratación</label>
-              <select name="contratacion_id_contratacion" id="contratacion_id_contratacion" class="form-select" required>
+              <select name="contratacion_id_contratacion" id="contratacion_id_contratacion" class="form-select" required data-validar-url-template="/api/validar-existencia?tabla=contratacion&amp;id=:value">
                 <option value="" disabled selected>Seleccione una contratación…</option>
               </select>
             </div>
             <div class="col-md-6">
               <label class="form-label">Código de Proyecto</label>
-              <select name="gestionar_proyectos_codigo_proyecto" id="gestionar_proyectos_codigo_proyecto" class="form-select" required>
+              <select name="gestionar_proyectos_codigo_proyecto" id="gestionar_proyectos_codigo_proyecto" class="form-select" required data-validar-url-template="/api/validar-existencia?tabla=proyecto&amp;id=:value">
                 <option value="" disabled selected>Seleccione un proyecto…</option>
               </select>
             </div>

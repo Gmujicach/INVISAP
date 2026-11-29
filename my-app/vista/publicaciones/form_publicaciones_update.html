@@ -61,7 +61,7 @@
                             <label for="informe_avance_obra_id_informe" class="form-label">Vincular Informe (Fotos de Obra)</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-images"></i></span>
-                                <select name="informe_avance_obra_id_informe" id="informe_avance_obra_id_informe" class="form-select custom-placeholder">
+                                <select name="informe_avance_obra_id_informe" id="informe_avance_obra_id_informe" class="form-select custom-placeholder" data-validar-url-template="/api/publicaciones/validar-informe/:value">
                                     <option value="">-- Sin informes vinculados --</option>
                                     {% for informe in informes %}
                                         <option value="{{ informe.id_informe }}" {% if publicacion.id_informe == informe.id_informe|string %}selected{% endif %}>Informe #{{ informe.id_informe }} - {{ informe.nombre_proyecto }}</option>

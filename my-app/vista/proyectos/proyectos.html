@@ -242,7 +242,7 @@
               <label class="form-label fw-semibold text-secondary">Maquinaria Requerida</label>
               <div id="maquinaria_container">
                 <div class="maquinaria_item input-group shadow-sm mb-2" data-index="0">
-                  <select class="form-select maquinaria_select" name="maquinaria_0" required>
+                  <select class="form-select maquinaria_select" name="maquinaria_0" required data-validar-url-template="/api/validar-existencia?tabla=maquinaria&amp;id=:value">
                     <option value="" selected disabled>Seleccione maquinaria...</option>
                     {% for maquinaria in maquinarias %}
                       <option value="{{ maquinaria.id_maquinaria }}">{{ maquinaria.nombre_maquinaria|upper }}</option>
@@ -262,7 +262,7 @@
             <div class="row mb-3">
               <div class="col-md-6">
                 <label for="proyectista_p" class="form-label fw-semibold text-secondary">Proyectista Asignado</label>
-                <select class="form-select shadow-sm" name="proyectista_p" id="proyectista_p">
+                <select class="form-select shadow-sm" name="proyectista_p" id="proyectista_p" data-validar-url-template="/api/validar-existencia?tabla=empleados&amp;id=:value">
                   <option value="" selected disabled>Cargando proyectistas...</option>
                 </select>
                 <small class="text-muted">Empleados con cargo "Proyectista" del módulo de personal.</small>
@@ -487,7 +487,7 @@
       div.className = 'maquinaria_item input-group shadow-sm mb-2';
       div.setAttribute('data-index', index);
       div.innerHTML = `
-        <select class="form-select maquinaria_select" name="maquinaria_${index}" required>
+        <select class="form-select maquinaria_select" name="maquinaria_${index}" required data-validar-url-template="/api/validar-existencia?tabla=maquinaria&amp;id=:value">
           <option value="" selected disabled>Seleccione maquinaria...</option>
           {% for maquinaria in maquinarias %}
             <option value="{{ maquinaria.id_maquinaria }}">{{ maquinaria.nombre_maquinaria|upper }}</option>
@@ -507,6 +507,9 @@
         const nuevoItem = crearItem(nuevoIndex);
         container.appendChild(nuevoItem);
         actualizarIndices();
+        if (window.ValidacionesRegex) {
+          ValidacionesRegex.Validadores.initSelectAsync(nuevoItem);
+        }
         nuevoItem.querySelector('.maquinaria_select').focus();
       });
     }

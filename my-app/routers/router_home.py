@@ -3,6 +3,7 @@ from flask import Blueprint, render_template, request, flash, redirect, url_for,
 from mysql.connector.errors import Error
 from flask import jsonify
 from conexion.conexionBD import ConexionBD
+from models.base_model import BaseModel
 import time
 
 
@@ -541,10 +542,31 @@ def formRegistrarProyecto():
 def api_validar_codigo_proyecto(codigo):
     if 'conectado' not in session:
         return jsonify({'error': 'No autorizado'}), 401
-    
+
     modelo = ProyectoModel()
     resultado = modelo.validar_codigo(codigo)
     return jsonify(resultado)
+
+@home_bp.route('/api/validar-existencia', methods=['GET'])
+def api_validar_existencia():
+    """Valida en vivo (change de selects) que un registro exista y esté activo.
+
+    Uso: /api/validar-existencia?tabla=obra&id=<valor>
+    Lista blanca de tablas en BaseModel._TABLAS_EXISTENCIA (evita inyección).
+    """
+    if 'conectado' not in session:
+        return jsonify({'valido': False, 'mensaje': 'Sesión no válida'}), 401
+
+    tabla = request.args.get('tabla', '')
+    valor = request.args.get('id') or request.args.get('valor', '')
+    if not tabla or not valor:
+        return jsonify({'valido': False, 'mensaje': 'Parámetros incompletos'}), 400
+
+    valido = BaseModel.existe_activo(tabla, valor)
+    return jsonify({
+        'valido': bool(valido),
+        'mensaje': '' if valido else 'Registro no encontrado o inactivo.'
+    })
 
 @home_bp.route('/api/proyecto/detalle/<string:codigo>', methods=['GET'])
 def api_detalle_proyecto(codigo):
@@ -684,14 +706,22 @@ def viewEditarMaquinaria(id_maquinaria):
 
 @home_bp.route('/actualizar-maquinaria', methods=['POST'])
 def formActualizarMaquinaria():
+    es_ajax = request.headers.get('X-Requested-With') == 'XMLHttpRequest'
     if 'conectado' in session:
         id_maquinaria = request.form.get('id_maquinaria')
-        if actualizar_maquinaria_controller(id_maquinaria, request.form):
+        ok = actualizar_maquinaria_controller(id_maquinaria, request.form)
+        if es_ajax:
+            if ok:
+                return jsonify({'success': True, 'message': 'Maquinaria actualizada con éxito.'})
+            return jsonify({'success': False, 'message': 'Error al intentar actualizar la maquinaria.'})
+        if ok:
             flash('Maquinaria actualizada con éxito.', 'success')
         else:
             flash('Error al intentar actualizar la maquinaria.', 'error')
         return redirect(url_for('home_bp.viewFormMaquinaria'))
     else:
+        if es_ajax:
+            return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
         flash('Primero debes iniciar sesión.', 'error')
         return redirect(url_for('login_bp.inicio'))
 
