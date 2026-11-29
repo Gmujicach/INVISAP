@@ -9,7 +9,7 @@ import re
 from controllers.funciones_solicitud import obtener_dashboard_datos
 
 # Importar el servicio de email
-from app import mail
+from flask import current_app
 from services.email_service import EmailService
 
 login_bp = Blueprint('login_bp', __name__)
@@ -22,9 +22,6 @@ class _LoginRouterDatabase(ConexionBD):
 
 # Contexto de autenticación inyectado con la estrategia de base de datos
 auth_context = AuthContext(DatabaseLoginStrategy())
-
-# Inicializar servicio de email
-email_service = EmailService(mail)
 
 # Regex para validación de contraseña (Prof. Escalona)
 PASSWORD_REGEX = r'^(?=.*[A-Za-zÁÉÍÓÚáéíóúÑñ])(?=.*[^A-Za-z0-9ÁÉÍÓÚáéíóúÑñ]).{8,12}$'
@@ -236,7 +233,7 @@ def enviarOTP():
             
             if user:
                 # Enviar OTP
-                success, otp_code, message = email_service.send_otp_email(
+                success, otp_code, message = get_email_service().send_otp_email(
                     correo, 
                     user['nombre']
                 )
@@ -285,7 +282,7 @@ def verificarOTP():
             return render_template(f'{PATH_URL_LOGIN}/auth_verify_otp.html')
         
         # Verificar OTP
-        valid, message = email_service.verify_otp(correo, otp_ingresado)
+        valid, message = get_email_service().verify_otp(correo, otp_ingresado)
         
         if valid:
             # OTP válido - permitir cambio de contraseña

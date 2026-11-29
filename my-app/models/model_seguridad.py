@@ -1,56 +1,14 @@
 """
 model_seguridad.py — Modelos POO para la gestión dinámica de
-Roles y Permisos en la base de datos `invilara_seguridad`.
+Roles, Módulos y Permisos en la base de datos `invilara_seguridad`.
 
-Tablas: modulos, roles, roles_permisos.
-Patrón: igual que model_gravedad (encapsulamiento + conexión que se abre/cierra por consulta).
-Conexión: ConexionBD.obtener_conexion_seguridad() (BD de seguridad).
+Tablas: modulos, roles, roles_permisos, usuarios_permisos.
+Patrón: Encapsulamiento estricto + herencia de BaseModel → ConexionBD.
+Conexión: self.obtener_conexion_seguridad() heredada de BaseModel.
 """
+
 import re
 from models.base_model import BaseModel
-
-
-class _SeguridadDatabase(BaseModel):
-    """Acceso heredado a la base de datos para operaciones del módulo."""
-
-
-def asegurar_tabla_permisos_usuario():
-    """Crea la tabla de excepciones al actualizar una instalación existente."""
-    con = cursor = None
-    try:
-        con = _SeguridadDatabase.obtener_conexion_seguridad()
-        cursor = con.cursor()
-        cursor.execute("""CREATE TABLE IF NOT EXISTS usuarios_permisos (
-            id_usuario_permiso INT NOT NULL AUTO_INCREMENT,
-            id_usuario INT NOT NULL,
-            id_modulo INT NOT NULL,
-            puede_ver TINYINT(1) NOT NULL DEFAULT 0,
-            puede_crear TINYINT(1) NOT NULL DEFAULT 0,
-            puede_editar TINYINT(1) NOT NULL DEFAULT 0,
-            puede_eliminar TINYINT(1) NOT NULL DEFAULT 0,
-            estado TINYINT(1) NOT NULL DEFAULT 1,
-            PRIMARY KEY (id_usuario_permiso),
-            UNIQUE KEY uk_usuario_modulo (id_usuario, id_modulo),
-            CONSTRAINT fk_usuarios_permisos_modulo FOREIGN KEY (id_modulo)
-              REFERENCES modulos (id_modulo) ON DELETE CASCADE ON UPDATE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""")
-        cursor.execute("""INSERT INTO modulos
-            (nombre, descripcion, url, tipo, icono, orden, estado)
-            SELECT 'roles_permisos', 'Administración de roles, módulos y permisos.',
-                   '/gestionar-permisos', 'CRUD', 'bi-shield-lock-fill', 19, 1
-            WHERE NOT EXISTS (SELECT 1 FROM modulos WHERE nombre = 'roles_permisos')""")
-        cursor.execute("""INSERT IGNORE INTO roles_permisos
-            (id_rol, id_modulo, puede_ver, puede_crear, puede_editar, puede_eliminar, estado)
-            SELECT r.id_rol, m.id_modulo, 1, 1, 1, 1, 1
-            FROM roles r CROSS JOIN modulos m
-            WHERE r.nombre IN ('Super Usuario', 'Administrador')
-              AND m.nombre = 'roles_permisos'""")
-        con.commit()
-    except Exception as e:
-        print(f"[seguridad] No se pudo asegurar usuarios_permisos: {e}")
-    finally:
-        if cursor: cursor.close()
-        if con: con.close()
 
 
 class ModuloModel(BaseModel):
@@ -62,6 +20,7 @@ class ModuloModel(BaseModel):
 
     def __init__(self, nombre=None, descripcion=None, url=None,
                  tipo='CRUD', icono=None, orden=0, estado=1, id_modulo=None):
+        # --- Atributos PRIVADOS para encapsulamiento (POO) ---
         self.__id_modulo = id_modulo
         self.__nombre = nombre
         self.__descripcion = descripcion
@@ -70,110 +29,214 @@ class ModuloModel(BaseModel):
         self.__icono = icono
         self.__orden = orden
         self.__estado = estado
+        self.__asegurar_tabla_modulos()
 
-    # ---- Validaciones ----
+    # ========== GETTERS Y SETTERS (Encapsulamiento) ==========
+
+    def get_id_modulo(self):
+        return self.__id_modulo
+
+    def set_id_modulo(self, valor):
+        if valor is not None and (not isinstance(valor, int) or valor <= 0):
+            raise ValueError("ID de módulo debe ser un entero positivo.")
+        self.__id_modulo = valor
+
+    def get_nombre(self):
+        return self.__nombre
+
+    def set_nombre(self, valor):
+        if not self._validar_nombre(valor):
+            raise ValueError("El nombre (clave) del módulo es inválido. Use minúsculas, números y guion bajo (2-40).")
+        self.__nombre = str(valor).strip()
+
+    def get_descripcion(self):
+        return self.__descripcion
+
+    def set_descripcion(self, valor):
+        if valor and not self._RE_TEXTO.match(str(valor).strip()):
+            raise ValueError("La descripción contiene caracteres no permitidos.")
+        self.__descripcion = self._limpiar_texto(valor or '', 255)
+
+    def get_url(self):
+        return self.__url
+
+    def set_url(self, valor):
+        if not valor or not str(valor).strip().startswith('/'):
+            raise ValueError("La URL del módulo es obligatoria y debe iniciar con '/'.")
+        self.__url = str(valor).strip()
+
+    def get_tipo(self):
+        return self.__tipo
+
+    def set_tipo(self, valor):
+        if valor not in self._TIPOS_VALIDOS:
+            raise ValueError("El tipo debe ser CRUD, Transaccional o Enlace.")
+        self.__tipo = valor
+
+    def get_icono(self):
+        return self.__icono
+
+    def set_icono(self, valor):
+        self.__icono = str(valor).strip() if valor else None
+
+    def get_orden(self):
+        return self.__orden
+
+    def set_orden(self, valor):
+        try:
+            self.__orden = int(valor) if valor is not None else 0
+        except (TypeError, ValueError):
+            self.__orden = 0
+
+    def get_estado(self):
+        return self.__estado
+
+    def set_estado(self, valor):
+        if valor not in (0, 1):
+            raise ValueError("Estado debe ser 0 (inactivo) o 1 (activo).")
+        self.__estado = valor
+
+    # ========== MÉTODOS PRIVADOS DE VALIDACIÓN ==========
+
+    def _validar_nombre(self, nombre):
+        return bool(self._RE_NOMBRE.match(str(nombre or '').strip()))
+
     def _validar(self):
-        if not self.__nombre or not ModuloModel._RE_NOMBRE.match(self.__nombre):
+        if not self._validar_nombre(self.__nombre):
             raise ValueError("El nombre (clave) del módulo es inválido. Use minúsculas, números y guion bajo (2-40).")
         if not self.__url or not self.__url.strip().startswith('/'):
             raise ValueError("La URL del módulo es obligatoria y debe iniciar con '/'.")
-        if self.__tipo not in ModuloModel._TIPOS_VALIDOS:
+        if self.__tipo not in self._TIPOS_VALIDOS:
             raise ValueError("El tipo debe ser CRUD, Transaccional o Enlace.")
-        if self.__descripcion and not ModuloModel._RE_TEXTO.match(self.__descripcion):
+        if self.__descripcion and not self._RE_TEXTO.match(self.__descripcion):
             raise ValueError("La descripción contiene caracteres no permitidos.")
 
-    # ---- Persistencia ----
-    def registrar(self):
-        self._validar()
-        con = cursor = None
+    # ========== MÉTODOS PRIVADOS DE BASE DE DATOS ==========
+
+    def __asegurar_tabla_modulos(self):
         try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor()
-            sql = """INSERT INTO modulos (nombre, descripcion, url, tipo, icono, orden, estado)
-                     VALUES (%s, %s, %s, %s, %s, %s, %s)"""
-            cursor.execute(sql, (self.__nombre, self.__descripcion, self.__url,
-                                 self.__tipo, self.__icono, self.__orden, self.__estado))
-            con.commit()
-            return cursor.lastrowid
+            conexion = self.obtener_conexion_seguridad()
+            if conexion:
+                cursor = conexion.cursor()
+                cursor.execute("SHOW COLUMNS FROM modulos LIKE 'estado'")
+                if not cursor.fetchone():
+                    cursor.execute("ALTER TABLE modulos ADD COLUMN estado TINYINT NOT NULL DEFAULT 1")
+                    conexion.commit()
+                cursor.close()
+                conexion.close()
+        except Exception as e:
+            print(f"[DB] No se pudo asegurar tabla modulos: {e}")
+
+    def __ejecutar_consulta(self, sql, valores=None, un_solo_registro=False, dictionary=True):
+        conexion = None
+        cursor = None
+        try:
+            conexion = self.obtener_conexion_seguridad()
+            if not conexion:
+                return None if un_solo_registro else []
+            cursor = conexion.cursor(dictionary=dictionary)
+            if valores:
+                cursor.execute(sql, valores)
+            else:
+                cursor.execute(sql)
+            return cursor.fetchone() if un_solo_registro else cursor.fetchall()
+        except Exception as e:
+            print(f"[ModuloModel] Error en consulta: {e}")
+            return None if un_solo_registro else []
         finally:
-            if cursor: cursor.close()
-            if con: con.close()
+            if cursor:
+                cursor.close()
+            if conexion:
+                conexion.close()
+
+    def __ejecutar_modificacion(self, sql, valores, retornar_rowcount=False):
+        conexion = None
+        cursor = None
+        try:
+            conexion = self.obtener_conexion_seguridad()
+            if not conexion:
+                return 0 if retornar_rowcount else False
+            cursor = conexion.cursor()
+            cursor.execute(sql, valores)
+            conexion.commit()
+            if retornar_rowcount:
+                return cursor.rowcount > 0
+            return True
+        except Exception as e:
+            print(f"[ModuloModel] Error en modificación: {e}")
+            return 0 if retornar_rowcount else False
+        finally:
+            if cursor:
+                cursor.close()
+            if conexion:
+                conexion.close()
+
+    def __registrar_modulo_db(self):
+        self._validar()
+        sql = """INSERT INTO modulos (nombre, descripcion, url, tipo, icono, orden, estado)
+                 VALUES (%s, %s, %s, %s, %s, %s, %s)"""
+        valores = (self.__nombre, self.__descripcion, self.__url,
+                   self.__tipo, self.__icono, self.__orden, self.__estado)
+        return self.__ejecutar_modificacion(sql, valores)
+
+    def __actualizar_modulo_db(self):
+        self._validar()
+        sql = """UPDATE modulos
+                 SET nombre = %s, descripcion = %s, url = %s, tipo = %s,
+                     icono = %s, orden = %s, estado = %s
+                 WHERE id_modulo = %s"""
+        valores = (self.__nombre, self.__descripcion, self.__url,
+                   self.__tipo, self.__icono, self.__orden,
+                   self.__estado, self.__id_modulo)
+        return self.__ejecutar_modificacion(sql, valores, retornar_rowcount=True)
+
+    def __eliminar_modulo_db(self):
+        sql = "UPDATE modulos SET estado = 0 WHERE id_modulo = %s"
+        return self.__ejecutar_modificacion(sql, (self.__id_modulo,), retornar_rowcount=True)
+
+    def __consultar_activos_db(self):
+        sql = ("SELECT id_modulo, nombre, descripcion, url, tipo, icono, orden, estado "
+               "FROM modulos WHERE estado = 1 ORDER BY orden ASC, id_modulo ASC")
+        return self.__ejecutar_consulta(sql)
+
+    def __obtener_por_id_db(self, id_modulo):
+        sql = ("SELECT id_modulo, nombre, descripcion, url, tipo, icono, orden, estado "
+               "FROM modulos WHERE id_modulo = %s")
+        return self.__ejecutar_consulta(sql, (id_modulo,), un_solo_registro=True)
+
+    def __validar_nombre_existente_db(self, excluir_id=None):
+        if excluir_id:
+            sql = "SELECT 1 FROM modulos WHERE nombre = %s AND id_modulo <> %s AND estado = 1 LIMIT 1"
+            return self.__ejecutar_consulta(sql, (self.__nombre, excluir_id), un_solo_registro=True) is not None
+        else:
+            sql = "SELECT 1 FROM modulos WHERE nombre = %s AND estado = 1 LIMIT 1"
+            return self.__ejecutar_consulta(sql, (self.__nombre,), un_solo_registro=True) is not None
+
+    # ========== MÉTODOS PÚBLICOS (Fachada) ==========
+
+    def registrar(self):
+        """Método público para registrar un módulo."""
+        return self.__registrar_modulo_db()
 
     def consultar_activos(self):
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor(dictionary=True)
-            cursor.execute(
-                "SELECT id_modulo, nombre, descripcion, url, tipo, icono, orden, estado "
-                "FROM modulos WHERE estado = 1 ORDER BY orden ASC, id_modulo ASC")
-            return cursor.fetchall()
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+        """Método público para consultar módulos activos."""
+        return self.__consultar_activos_db()
 
     def obtener_por_id(self, id_modulo):
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor(dictionary=True)
-            cursor.execute(
-                "SELECT id_modulo, nombre, descripcion, url, tipo, icono, orden, estado "
-                "FROM modulos WHERE id_modulo = %s", (id_modulo,))
-            return cursor.fetchone()
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+        """Método público para obtener módulo por ID."""
+        return self.__obtener_por_id_db(id_modulo)
 
     def actualizar(self):
-        self._validar()
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor()
-            sql = """UPDATE modulos
-                     SET nombre = %s, descripcion = %s, url = %s, tipo = %s,
-                         icono = %s, orden = %s, estado = %s
-                     WHERE id_modulo = %s"""
-            cursor.execute(sql, (self.__nombre, self.__descripcion, self.__url,
-                                 self.__tipo, self.__icono, self.__orden,
-                                 self.__estado, self.__id_modulo))
-            con.commit()
-            return cursor.rowcount > 0
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+        """Método público para actualizar un módulo."""
+        return self.__actualizar_modulo_db()
 
     def eliminar(self):
-        """Borrado lógico (estado = 0)."""
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor()
-            cursor.execute("UPDATE modulos SET estado = 0 WHERE id_modulo = %s", (self.__id_modulo,))
-            con.commit()
-            return cursor.rowcount > 0
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+        """Método público para borrado lógico de un módulo."""
+        return self.__eliminar_modulo_db()
 
     def validar_nombre_existente(self, excluir_id=None):
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor(dictionary=True)
-            if excluir_id:
-                cursor.execute(
-                    "SELECT 1 FROM modulos WHERE nombre = %s AND id_modulo <> %s AND estado = 1 LIMIT 1",
-                    (self.__nombre, excluir_id))
-            else:
-                cursor.execute(
-                    "SELECT 1 FROM modulos WHERE nombre = %s AND estado = 1 LIMIT 1",
-                    (self.__nombre,))
-            return cursor.fetchone() is not None
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+        """Método público para validar si el nombre ya existe."""
+        return self.__validar_nombre_existente_db(excluir_id)
 
 
 class RolModel(BaseModel):
@@ -182,260 +245,334 @@ class RolModel(BaseModel):
     _RE_NOMBRE = re.compile(r'^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]{3,20}$')
 
     def __init__(self, nombre=None, descripcion=None, estado=1, id_rol=None):
+        # --- Atributos PRIVADOS para encapsulamiento (POO) ---
         self.__id_rol = id_rol
         self.__nombre = nombre
         self.__descripcion = descripcion
         self.__estado = estado
+        self.__asegurar_tabla_roles()
+
+    # ========== GETTERS Y SETTERS (Encapsulamiento) ==========
+
+    def get_id_rol(self):
+        return self.__id_rol
+
+    def set_id_rol(self, valor):
+        if valor is not None and (not isinstance(valor, int) or valor <= 0):
+            raise ValueError("ID de rol debe ser un entero positivo.")
+        self.__id_rol = valor
+
+    def get_nombre(self):
+        return self.__nombre
+
+    def set_nombre(self, valor):
+        if not self._validar_nombre(valor):
+            raise ValueError("El nombre del rol es inválido (3-20 letras/espacios).")
+        self.__nombre = str(valor).strip()
+
+    def get_descripcion(self):
+        return self.__descripcion
+
+    def set_descripcion(self, valor):
+        self.__descripcion = str(valor).strip() if valor else None
+
+    def get_estado(self):
+        return self.__estado
+
+    def set_estado(self, valor):
+        if valor not in (0, 1):
+            raise ValueError("Estado debe ser 0 (inactivo) o 1 (activo).")
+        self.__estado = valor
+
+    # ========== MÉTODOS PRIVADOS DE VALIDACIÓN ==========
+
+    def _validar_nombre(self, nombre):
+        return bool(self._RE_NOMBRE.match(str(nombre or '').strip()))
 
     def _validar(self):
-        if not self.__nombre or not RolModel._RE_NOMBRE.match(self.__nombre.strip()):
+        if not self._validar_nombre(self.__nombre):
             raise ValueError("El nombre del rol es inválido (3-20 letras/espacios).")
 
-    def registrar(self):
-        self._validar()
-        con = cursor = None
+    # ========== MÉTODOS PRIVADOS DE BASE DE DATOS ==========
+
+    def __asegurar_tabla_roles(self):
         try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor()
-            cursor.execute(
-                "INSERT INTO roles (nombre, descripcion, estado) VALUES (%s, %s, %s)",
-                (self.__nombre.strip(), self.__descripcion, self.__estado))
-            con.commit()
-            return cursor.lastrowid
+            conexion = self.obtener_conexion_seguridad()
+            if conexion:
+                cursor = conexion.cursor()
+                cursor.execute("SHOW COLUMNS FROM roles LIKE 'estado'")
+                if not cursor.fetchone():
+                    cursor.execute("ALTER TABLE roles ADD COLUMN estado TINYINT NOT NULL DEFAULT 1")
+                    conexion.commit()
+                cursor.close()
+                conexion.close()
+        except Exception as e:
+            print(f"[DB] No se pudo asegurar tabla roles: {e}")
+
+    def __ejecutar_consulta(self, sql, valores=None, un_solo_registro=False, dictionary=True):
+        conexion = None
+        cursor = None
+        try:
+            conexion = self.obtener_conexion_seguridad()
+            if not conexion:
+                return None if un_solo_registro else []
+            cursor = conexion.cursor(dictionary=dictionary)
+            if valores:
+                cursor.execute(sql, valores)
+            else:
+                cursor.execute(sql)
+            return cursor.fetchone() if un_solo_registro else cursor.fetchall()
+        except Exception as e:
+            print(f"[RolModel] Error en consulta: {e}")
+            return None if un_solo_registro else []
         finally:
-            if cursor: cursor.close()
-            if con: con.close()
+            if cursor:
+                cursor.close()
+            if conexion:
+                conexion.close()
+
+    def __ejecutar_modificacion(self, sql, valores, retornar_rowcount=False):
+        conexion = None
+        cursor = None
+        try:
+            conexion = self.obtener_conexion_seguridad()
+            if not conexion:
+                return 0 if retornar_rowcount else False
+            cursor = conexion.cursor()
+            cursor.execute(sql, valores)
+            conexion.commit()
+            if retornar_rowcount:
+                return cursor.rowcount > 0
+            return True
+        except Exception as e:
+            print(f"[RolModel] Error en modificación: {e}")
+            return 0 if retornar_rowcount else False
+        finally:
+            if cursor:
+                cursor.close()
+            if conexion:
+                conexion.close()
+
+    def __registrar_rol_db(self):
+        self._validar()
+        sql = "INSERT INTO roles (nombre, descripcion, estado) VALUES (%s, %s, %s)"
+        valores = (self.__nombre, self.__descripcion, self.__estado)
+        return self.__ejecutar_modificacion(sql, valores)
+
+    def __actualizar_rol_db(self):
+        self._validar()
+        sql = "UPDATE roles SET nombre = %s, descripcion = %s, estado = %s WHERE id_rol = %s"
+        valores = (self.__nombre, self.__descripcion, self.__estado, self.__id_rol)
+        return self.__ejecutar_modificacion(sql, valores, retornar_rowcount=True)
+
+    def __eliminar_rol_db(self):
+        sql = "UPDATE roles SET estado = 0 WHERE id_rol = %s"
+        return self.__ejecutar_modificacion(sql, (self.__id_rol,), retornar_rowcount=True)
+
+    def __consultar_activos_db(self):
+        sql = "SELECT id_rol, nombre, descripcion, estado FROM roles WHERE estado = 1 ORDER BY id_rol ASC"
+        return self.__ejecutar_consulta(sql)
+
+    def __obtener_por_id_db(self, id_rol):
+        sql = "SELECT id_rol, nombre, descripcion, estado FROM roles WHERE id_rol = %s"
+        return self.__ejecutar_consulta(sql, (id_rol,), un_solo_registro=True)
+
+    def __validar_nombre_existente_db(self, excluir_id=None):
+        if excluir_id:
+            sql = "SELECT 1 FROM roles WHERE nombre = %s AND id_rol <> %s AND estado = 1 LIMIT 1"
+            return self.__ejecutar_consulta(sql, (self.__nombre, excluir_id), un_solo_registro=True) is not None
+        else:
+            sql = "SELECT 1 FROM roles WHERE nombre = %s AND estado = 1 LIMIT 1"
+            return self.__ejecutar_consulta(sql, (self.__nombre,), un_solo_registro=True) is not None
+
+    def __existe_super_usuario_activo_db(self, excluir_id=None):
+        if excluir_id:
+            sql = "SELECT id_rol FROM roles WHERE nombre = %s AND estado = 1 AND id_rol <> %s LIMIT 1"
+            return self.__ejecutar_consulta(sql, ("Super Usuario", excluir_id), un_solo_registro=True) is not None
+        else:
+            sql = "SELECT id_rol FROM roles WHERE nombre = %s AND estado = 1 LIMIT 1"
+            return self.__ejecutar_consulta(sql, ("Super Usuario",), un_solo_registro=True) is not None
+
+    def __obtener_super_usuario_id_db(self):
+        sql = "SELECT id_rol FROM roles WHERE nombre = %s AND estado = 1 LIMIT 1"
+        row = self.__ejecutar_consulta(sql, ("Super Usuario",), un_solo_registro=True)
+        return row['id_rol'] if row else None
+
+    def __obtener_usuarios_por_rol_db(self):
+        sql = """
+            SELECT id_usuarios, nombre, correo, cedula_usuario, rol, avatar, estado
+            FROM usuarios
+            WHERE rol = %s AND estado = 1
+            ORDER BY nombre ASC
+        """
+        return self.__ejecutar_consulta(sql, (self.__nombre,))
+
+    def __validar_no_eliminar_super_usuario_db(self):
+        sql = "SELECT nombre FROM roles WHERE id_rol = %s"
+        row = self.__ejecutar_consulta(sql, (self.__id_rol,), un_solo_registro=True)
+        return row and row.get('nombre', '').strip().lower() == 'super usuario'
+
+    # ========== MÉTODOS PÚBLICOS (Fachada) ==========
+
+    def registrar(self):
+        """Método público para registrar un rol."""
+        return self.__registrar_rol_db()
 
     def consultar_activos(self):
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor(dictionary=True)
-            cursor.execute(
-                "SELECT id_rol, nombre, descripcion, estado FROM roles "
-                "WHERE estado = 1 ORDER BY id_rol ASC")
-            return cursor.fetchall()
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+        """Método público para consultar roles activos."""
+        return self.__consultar_activos_db()
 
     def obtener_por_id(self, id_rol):
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor(dictionary=True)
-            cursor.execute(
-                "SELECT id_rol, nombre, descripcion, estado FROM roles WHERE id_rol = %s",
-                (id_rol,))
-            return cursor.fetchone()
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+        """Método público para obtener rol por ID."""
+        return self.__obtener_por_id_db(id_rol)
 
     def actualizar(self):
-        self._validar()
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor()
-            cursor.execute(
-                "UPDATE roles SET nombre = %s, descripcion = %s, estado = %s WHERE id_rol = %s",
-                (self.__nombre.strip(), self.__descripcion, self.__estado, self.__id_rol))
-            con.commit()
-            return cursor.rowcount > 0
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+        """Método público para actualizar un rol."""
+        return self.__actualizar_rol_db()
 
     def eliminar(self):
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor(dictionary=True)
-            cursor.execute("SELECT nombre FROM roles WHERE id_rol = %s", (self.__id_rol,))
-            rol = cursor.fetchone()
-            if rol and (rol.get('nombre') or '').strip().lower() == 'super usuario':
-                return False
-            cursor.close()
-            cursor = con.cursor()
-            cursor.execute("UPDATE roles SET estado = 0 WHERE id_rol = %s", (self.__id_rol,))
-            con.commit()
-            return cursor.rowcount > 0
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+        """Método público para borrado lógico de un rol (protege Super Usuario)."""
+        if self.__validar_no_eliminar_super_usuario_db():
+            return False
+        return self.__eliminar_rol_db()
 
     def validar_nombre_existente(self, excluir_id=None):
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor(dictionary=True)
-            if excluir_id:
-                cursor.execute(
-                    "SELECT 1 FROM roles WHERE nombre = %s AND id_rol <> %s AND estado = 1 LIMIT 1",
-                    (self.__nombre.strip(), excluir_id))
-            else:
-                cursor.execute(
-                    "SELECT 1 FROM roles WHERE nombre = %s AND estado = 1 LIMIT 1",
-                    (self.__nombre.strip(),))
-            return cursor.fetchone() is not None
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+        """Método público para validar si el nombre ya existe."""
+        return self.__validar_nombre_existente_db(excluir_id)
 
     def existe_super_usuario_activo(self, excluir_id=None):
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor(dictionary=True)
-            if excluir_id:
-                cursor.execute(
-                    "SELECT id_rol FROM roles WHERE nombre = %s AND estado = 1 AND id_rol <> %s LIMIT 1",
-                    ("Super Usuario", excluir_id))
-            else:
-                cursor.execute(
-                    "SELECT id_rol FROM roles WHERE nombre = %s AND estado = 1 LIMIT 1",
-                    ("Super Usuario",))
-            return cursor.fetchone() is not None
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+        """Método público para verificar si existe Super Usuario activo."""
+        return self.__existe_super_usuario_activo_db(excluir_id)
 
     def obtener_super_usuario_id(self):
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor(dictionary=True)
-            cursor.execute(
-                "SELECT id_rol FROM roles WHERE nombre = %s AND estado = 1 LIMIT 1",
-                ("Super Usuario",))
-            row = cursor.fetchone()
-            return row['id_rol'] if row else None
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+        """Método público para obtener ID del Super Usuario."""
+        return self.__obtener_super_usuario_id_db()
 
     def obtener_usuarios_por_rol(self):
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor(dictionary=True)
-            sql = """
-                SELECT id_usuarios, nombre, correo, cedula_usuario, rol, avatar, estado
-                FROM usuarios
-                WHERE rol = %s AND estado = 1
-                ORDER BY nombre ASC
-            """
-            cursor.execute(sql, (self.__nombre.strip(),))
-            return cursor.fetchall()
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+        """Método público para obtener usuarios por rol."""
+        return self.__obtener_usuarios_por_rol_db()
 
 
 class RolPermisoModel(BaseModel):
     """Asignación de permisos (CRUD granulares) de un rol sobre los módulos."""
 
-    def obtener_por_rol(self, id_rol):
-        """Retorna lista de {id_modulo, nombre, url, tipo, icono,
-        puede_ver, puede_crear, puede_editar, puede_eliminar}."""
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor(dictionary=True)
-            sql = """
-                SELECT m.id_modulo, m.nombre, m.url, m.tipo, m.icono,
-                       COALESCE(rp.puede_ver, 0)      AS puede_ver,
-                       COALESCE(rp.puede_crear, 0)    AS puede_crear,
-                       COALESCE(rp.puede_editar, 0)   AS puede_editar,
-                       COALESCE(rp.puede_eliminar, 0) AS puede_eliminar
-                FROM modulos m
-                LEFT JOIN roles_permisos rp
-                       ON rp.id_modulo = m.id_modulo AND rp.id_rol = %s AND rp.estado = 1
-                WHERE m.estado = 1
-                ORDER BY m.orden ASC, m.id_modulo ASC
-            """
-            cursor.execute(sql, (id_rol,))
-            return cursor.fetchall()
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+    def __init__(self):
+        # Este modelo no mantiene estado, solo provee operaciones de fachada
+        pass
 
-    def obtener_nombres_modulos_por_rol(self, nombre_rol):
-        """Retorna una lista de nombres de módulos que el rol puede ver."""
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor(dictionary=True)
-            sql = """
-                SELECT DISTINCT m.nombre
-                FROM roles_permisos rp
-                JOIN modulos m ON rp.id_modulo = m.id_modulo
-                JOIN roles r ON rp.id_rol = r.id_rol
-                WHERE r.nombre = %s
-                  AND rp.puede_ver = 1
-                  AND rp.estado = 1
-                  AND m.estado = 1
-            """
-            cursor.execute(sql, (nombre_rol,))
-            rows = cursor.fetchall()
-            return [row['nombre'] for row in rows]
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+    # ========== MÉTODOS PRIVADOS DE BASE DE DATOS ==========
 
-    def obtener_permiso(self, nombre_rol, id_usuario, nombre_modulo):
-        """Obtiene el permiso efectivo de un usuario sobre un módulo."""
-        con = cursor = None
+    def __ejecutar_consulta(self, sql, valores=None, un_solo_registro=False, dictionary=True):
+        conexion = None
+        cursor = None
         try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor(dictionary=True)
-            cursor.execute(
-                """SELECT rp.puede_ver, rp.puede_crear, rp.puede_editar, rp.puede_eliminar,
-                          up.puede_ver AS usuario_puede_ver, up.puede_crear AS usuario_puede_crear,
-                          up.puede_editar AS usuario_puede_editar, up.puede_eliminar AS usuario_puede_eliminar
-                     FROM modulos m
-                     LEFT JOIN roles r ON r.nombre = %s
-                     LEFT JOIN roles_permisos rp ON rp.id_rol = r.id_rol AND rp.id_modulo = m.id_modulo AND rp.estado = 1
-                     LEFT JOIN usuarios_permisos up ON up.id_usuario = %s AND up.id_modulo = m.id_modulo AND up.estado = 1
-                    WHERE m.nombre = %s AND m.estado = 1""",
-                (nombre_rol, id_usuario, nombre_modulo))
-            row = cursor.fetchone()
-            if not row:
-                return None
-            return {
-                accion: row[f'usuario_{accion}'] if row[f'usuario_{accion}'] is not None else row[accion]
-                for accion in ('puede_ver', 'puede_crear', 'puede_editar', 'puede_eliminar')
-            }
+            conexion = self.obtener_conexion_seguridad()
+            if not conexion:
+                return None if un_solo_registro else []
+            cursor = conexion.cursor(dictionary=dictionary)
+            if valores:
+                cursor.execute(sql, valores)
+            else:
+                cursor.execute(sql)
+            return cursor.fetchone() if un_solo_registro else cursor.fetchall()
+        except Exception as e:
+            print(f"[RolPermisoModel] Error en consulta: {e}")
+            return None if un_solo_registro else []
         finally:
-            if cursor: cursor.close()
-            if con: con.close()
+            if cursor:
+                cursor.close()
+            if conexion:
+                conexion.close()
 
-    def obtener_permisos_usuario(self, id_usuario):
-        """Retorna las excepciones de permisos asignadas directamente a un usuario."""
-        con = cursor = None
+    def __ejecutar_modificacion(self, sql, valores, retornar_rowcount=False):
+        conexion = None
+        cursor = None
         try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor(dictionary=True)
-            cursor.execute(
-                """SELECT m.nombre, up.id_modulo, up.puede_ver,
-                          up.puede_crear, up.puede_editar, up.puede_eliminar
-                     FROM usuarios_permisos up
-                     JOIN modulos m ON m.id_modulo = up.id_modulo
-                    WHERE up.id_usuario = %s AND up.estado = 1
-                      AND m.estado = 1""",
-                (id_usuario,))
-            return cursor.fetchall()
+            conexion = self.obtener_conexion_seguridad()
+            if not conexion:
+                return 0 if retornar_rowcount else False
+            cursor = conexion.cursor()
+            cursor.execute(sql, valores)
+            conexion.commit()
+            if retornar_rowcount:
+                return cursor.rowcount > 0
+            return True
+        except Exception as e:
+            print(f"[RolPermisoModel] Error en modificación: {e}")
+            return 0 if retornar_rowcount else False
         finally:
-            if cursor: cursor.close()
-            if con: con.close()
+            if cursor:
+                cursor.close()
+            if conexion:
+                conexion.close()
 
-    def guardar_permisos_usuario(self, id_usuario, permisos):
-        """Reemplaza las excepciones directas de un usuario en una transacción."""
-        con = cursor = None
+    def __obtener_por_rol_db(self, id_rol):
+        sql = """
+            SELECT m.id_modulo, m.nombre, m.url, m.tipo, m.icono,
+                   COALESCE(rp.puede_ver, 0)      AS puede_ver,
+                   COALESCE(rp.puede_crear, 0)    AS puede_crear,
+                   COALESCE(rp.puede_editar, 0)   AS puede_editar,
+                   COALESCE(rp.puede_eliminar, 0) AS puede_eliminar
+            FROM modulos m
+            LEFT JOIN roles_permisos rp
+                   ON rp.id_modulo = m.id_modulo AND rp.id_rol = %s AND rp.estado = 1
+            WHERE m.estado = 1
+            ORDER BY m.orden ASC, m.id_modulo ASC
+        """
+        return self.__ejecutar_consulta(sql, (id_rol,))
+
+    def __obtener_nombres_modulos_por_rol_db(self, nombre_rol):
+        sql = """
+            SELECT DISTINCT m.nombre
+            FROM roles_permisos rp
+            JOIN modulos m ON rp.id_modulo = m.id_modulo
+            JOIN roles r ON rp.id_rol = r.id_rol
+            WHERE r.nombre = %s
+              AND rp.puede_ver = 1
+              AND rp.estado = 1
+              AND m.estado = 1
+        """
+        rows = self.__ejecutar_consulta(sql, (nombre_rol,))
+        return [row['nombre'] for row in rows] if rows else []
+
+    def __obtener_permiso_db(self, nombre_rol, id_usuario, nombre_modulo):
+        sql = """
+            SELECT rp.puede_ver, rp.puede_crear, rp.puede_editar, rp.puede_eliminar,
+                   up.puede_ver AS usuario_puede_ver, up.puede_crear AS usuario_puede_crear,
+                   up.puede_editar AS usuario_puede_editar, up.puede_eliminar AS usuario_puede_eliminar
+            FROM modulos m
+            LEFT JOIN roles r ON r.nombre = %s
+            LEFT JOIN roles_permisos rp ON rp.id_rol = r.id_rol AND rp.id_modulo = m.id_modulo AND rp.estado = 1
+            LEFT JOIN usuarios_permisos up ON up.id_usuario = %s AND up.id_modulo = m.id_modulo AND up.estado = 1
+            WHERE m.nombre = %s AND m.estado = 1
+        """
+        row = self.__ejecutar_consulta(sql, (nombre_rol, id_usuario, nombre_modulo), un_solo_registro=True)
+        if not row:
+            return None
+        return {
+            accion: row[f'usuario_{accion}'] if row[f'usuario_{accion}'] is not None else row[accion]
+            for accion in ('puede_ver', 'puede_crear', 'puede_editar', 'puede_eliminar')
+        }
+
+    def __obtener_permisos_usuario_db(self, id_usuario):
+        sql = """
+            SELECT m.nombre, up.id_modulo, up.puede_ver,
+                   up.puede_crear, up.puede_editar, up.puede_eliminar
+            FROM usuarios_permisos up
+            JOIN modulos m ON m.id_modulo = up.id_modulo
+            WHERE up.id_usuario = %s AND up.estado = 1
+              AND m.estado = 1
+        """
+        return self.__ejecutar_consulta(sql, (id_usuario,))
+
+    def __guardar_permisos_usuario_db(self, id_usuario, permisos):
+        conexion = None
+        cursor = None
         try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor()
+            conexion = self.obtener_conexion_seguridad()
+            if not conexion:
+                return False
+            cursor = conexion.cursor()
             cursor.execute(
                 "UPDATE usuarios_permisos SET estado = 0 WHERE id_usuario = %s",
                 (id_usuario,))
@@ -444,25 +581,88 @@ class RolPermisoModel(BaseModel):
                     """INSERT INTO usuarios_permisos
                          (id_usuario, id_modulo, puede_ver, puede_crear,
                           puede_editar, puede_eliminar, estado)
-                                             VALUES (%s, %s, %s, %s, %s, %s, 1)
-                                             ON DUPLICATE KEY UPDATE
-                                                 puede_ver = VALUES(puede_ver), puede_crear = VALUES(puede_crear),
-                                                 puede_editar = VALUES(puede_editar), puede_eliminar = VALUES(puede_eliminar),
-                                                 estado = 1""",
+                                              VALUES (%s, %s, %s, %s, %s, %s, 1)
+                                              ON DUPLICATE KEY UPDATE
+                                                  puede_ver = VALUES(puede_ver), puede_crear = VALUES(puede_crear),
+                                                  puede_editar = VALUES(puede_editar), puede_eliminar = VALUES(puede_eliminar),
+                                                  estado = 1""",
                     (id_usuario, permiso.get('id_modulo'),
                      int(bool(permiso.get('puede_ver'))),
                      int(bool(permiso.get('puede_crear'))),
                      int(bool(permiso.get('puede_editar'))),
                      int(bool(permiso.get('puede_eliminar')))))
-            con.commit()
+            conexion.commit()
             return True
         except Exception as e:
-            if con: con.rollback()
-            print(f"[RolPermisoModel.guardar_permisos_usuario] Error: {e}")
+            if conexion:
+                conexion.rollback()
+            print(f"[RolPermisoModel] Error guardando permisos usuario: {e}")
             return False
         finally:
-            if cursor: cursor.close()
-            if con: con.close()
+            if cursor:
+                cursor.close()
+            if conexion:
+                conexion.close()
+
+    def __guardar_permisos_db(self, id_rol, permisos):
+        conexion = None
+        cursor = None
+        try:
+            conexion = self.obtener_conexion_seguridad()
+            if not conexion:
+                return False
+            cursor = conexion.cursor()
+            cursor.execute(
+                "UPDATE roles_permisos SET estado = 0 WHERE id_rol = %s", (id_rol,))
+            for p in permisos:
+                cursor.execute(
+                    """INSERT INTO roles_permisos
+                         (id_rol, id_modulo, puede_ver, puede_crear, puede_editar, puede_eliminar, estado)
+                                              VALUES (%s, %s, %s, %s, %s, %s, 1)
+                                              ON DUPLICATE KEY UPDATE
+                                                  puede_ver = VALUES(puede_ver), puede_crear = VALUES(puede_crear),
+                                                  puede_editar = VALUES(puede_editar), puede_eliminar = VALUES(puede_eliminar),
+                                                  estado = 1""",
+                    (id_rol, p.get('id_modulo'),
+                     int(bool(p.get('puede_ver'))),
+                     int(bool(p.get('puede_crear'))),
+                     int(bool(p.get('puede_editar'))),
+                     int(bool(p.get('puede_eliminar')))))
+            conexion.commit()
+            return True
+        except Exception as e:
+            if conexion:
+                conexion.rollback()
+            print(f"[RolPermisoModel] Error guardando permisos: {e}")
+            return False
+        finally:
+            if cursor:
+                cursor.close()
+            if conexion:
+                conexion.close()
+
+    # ========== MÉTODOS PÚBLICOS (Fachada) ==========
+
+    def obtener_por_rol(self, id_rol):
+        """Retorna lista de {id_modulo, nombre, url, tipo, icono,
+        puede_ver, puede_crear, puede_editar, puede_eliminar}."""
+        return self.__obtener_por_rol_db(id_rol)
+
+    def obtener_nombres_modulos_por_rol(self, nombre_rol):
+        """Retorna una lista de nombres de módulos que el rol puede ver."""
+        return self.__obtener_nombres_modulos_por_rol_db(nombre_rol)
+
+    def obtener_permiso(self, nombre_rol, id_usuario, nombre_modulo):
+        """Obtiene el permiso efectivo de un usuario sobre un módulo."""
+        return self.__obtener_permiso_db(nombre_rol, id_usuario, nombre_modulo)
+
+    def obtener_permisos_usuario(self, id_usuario):
+        """Retorna las excepciones de permisos asignadas directamente a un usuario."""
+        return self.__obtener_permisos_usuario_db(id_usuario)
+
+    def guardar_permisos_usuario(self, id_usuario, permisos):
+        """Reemplaza las excepciones directas de un usuario en una transacción."""
+        return self.__guardar_permisos_usuario_db(id_usuario, permisos)
 
     def guardar_permisos(self, id_rol, permisos):
         """
@@ -471,32 +671,4 @@ class RolPermisoModel(BaseModel):
                                   puede_editar, puede_eliminar}.
         Transacción atómica: se abre, se borra lo previo y se inserta todo.
         """
-        con = cursor = None
-        try:
-            con = self.obtener_conexion_seguridad()
-            cursor = con.cursor()
-            cursor.execute(
-                "UPDATE roles_permisos SET estado = 0 WHERE id_rol = %s", (id_rol,))
-            for p in permisos:
-                cursor.execute(
-                    """INSERT INTO roles_permisos
-                         (id_rol, id_modulo, puede_ver, puede_crear, puede_editar, puede_eliminar, estado)
-                                             VALUES (%s, %s, %s, %s, %s, %s, 1)
-                                             ON DUPLICATE KEY UPDATE
-                                                 puede_ver = VALUES(puede_ver), puede_crear = VALUES(puede_crear),
-                                                 puede_editar = VALUES(puede_editar), puede_eliminar = VALUES(puede_eliminar),
-                                                 estado = 1""",
-                    (id_rol, p.get('id_modulo'),
-                     int(bool(p.get('puede_ver'))),
-                     int(bool(p.get('puede_crear'))),
-                     int(bool(p.get('puede_editar'))),
-                     int(bool(p.get('puede_eliminar')))))
-            con.commit()
-            return True
-        except Exception as e:
-            if con: con.rollback()
-            print(f"[RolPermisoModel.guardar_permisos] Error: {e}")
-            return False
-        finally:
-            if cursor: cursor.close()
-            if con: con.close()
+        return self.__guardar_permisos_db(id_rol, permisos)
