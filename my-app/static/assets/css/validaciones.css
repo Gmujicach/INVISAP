@@ -1,0 +1,100 @@
+/* ============================================================
+   Validaciones Frontend - INVILARA / INVISAP
+   Estilos GLOBALES (cargados desde base_cpanel.html).
+   - Placeholders dorados corporativos (#cca025)  [Ley de Hick]
+   - Borde verde al escribir correctamente / rojo al error
+   - Mensajes de ayuda y feedback en tiempo real
+   ============================================================ */
+:root {
+  --color-corporativo: #cca025;
+  --color-error: #dc3545;
+  --color-exito: #198754;
+}
+
+/* Placeholders en color corporativo dorado */
+input::placeholder,
+textarea::placeholder,
+.form-control::placeholder,
+.form-select::placeholder,
+.custom-placeholder::placeholder,
+.custom-placeholder option:disabled,
+select option:disabled {
+  color: var(--color-corporativo) !important;
+  opacity: 1;
+}
+
+body.dark-mode input::placeholder,
+body.dark-mode textarea::placeholder,
+body.dark-mode .form-control::placeholder,
+body.dark-mode .form-select::placeholder {
+  color: var(--color-corporativo) !important;
+  opacity: 0.85;
+}
+
+/* Campo válido - borde verde */
+.form-control.is-valid,
+.form-select.is-valid,
+.was-validated .form-control:valid,
+.was-validated .form-select:valid {
+  border-color: var(--color-exito) !important;
+  box-shadow: 0 0 0 0.15rem rgba(25, 135, 84, 0.15) !important;
+}
+
+/* Campo inválido - borde rojo */
+.form-control.is-invalid,
+.form-select.is-invalid,
+.was-validated .form-control:invalid,
+.was-validated .form-select:invalid {
+  border-color: var(--color-error) !important;
+  box-shadow: 0 0 0 0.15rem rgba(220, 53, 69, 0.15) !important;
+}
+
+/* Estado "verificando" (validación asíncrona) */
+.form-control.is-validating,
+.form-select.is-validating {
+  border-color: var(--color-corporativo) !important;
+  box-shadow: 0 0 0 0.15rem rgba(204, 160, 37, 0.2) !important;
+}
+
+/* Mensaje de error en tiempo real (inyectado por validaciones_regex.js) */
+.invalid-feedback-js {
+  display: none;
+  width: 100%;
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--color-error);
+}
+
+/* Pista de ayuda dorada bajo el campo */
+.form-hint-invilara {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--color-corporativo);
+}
+
+/* Asegurar que los feedbacks se muestren al marcar el estado */
+.was-validated .form-control:invalid ~ .invalid-feedback,
+.was-validated .form-control:invalid ~ .invalid-feedback-js,
+.was-validated .form-select:invalid ~ .invalid-feedback,
+.was-validated .form-select:invalid ~ .invalid-feedback-js,
+.form-control.is-invalid ~ .invalid-feedback,
+.form-control.is-invalid ~ .invalid-feedback-js,
+.form-select.is-invalid ~ .invalid-feedback,
+.form-select.is-invalid ~ .invalid-feedback-js {
+  display: block;
+}
+
+.was-validated .form-control:valid ~ .valid-feedback,
+.form-control.is-valid ~ .valid-feedback,
+.form-select.is-valid ~ .valid-feedback {
+  display: block;
+}
+
+/* Foco con color corporativo */
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--color-corporativo) !important;
+  box-shadow: 0 0 0 0.2rem rgba(204, 160, 37, 0.25) !important;
+}

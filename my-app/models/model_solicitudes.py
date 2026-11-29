@@ -399,14 +399,24 @@ class SolicitudModel(BaseModel):
 
     @classmethod
     def actualizar_estatus(cls, id_solicitud: int, nuevo_estatus: str) -> bool:
-        """Actualiza el estatus de una solicitud específica."""
+        """Actualiza el estatus de una solicitud específica.
+
+        Valida el estatus contra el catálogo cerrado (defensa en servidor):
+        aunque el frontend sea manipulado, no se aceptan valores fuera de
+        ESTATUS_VALIDOS.
+        """
+        estatus = str(nuevo_estatus or '').strip()
+        if estatus not in cls.ESTATUS_VALIDOS:
+            print(f"[SEGURIDAD] Estatus rechazado por no estar en el catálogo: {nuevo_estatus!r}")
+            return False
+
         conn = cursor = None
         try:
             conn = cls.__con()
             if not conn: return False
             cursor = conn.cursor()
             sql = "UPDATE solicitudes SET estatus_solicitud = %s WHERE id_solicitudes = %s"
-            cursor.execute(sql, (nuevo_estatus, id_solicitud))
+            cursor.execute(sql, (estatus, id_solicitud))
             conn.commit()
             return cursor.rowcount > 0
         except Exception as e:

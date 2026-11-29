@@ -72,6 +72,9 @@
     inspeccion_fecha: /^\d{4}-\d{2}-\d{2}$/,
     inspeccion_observaciones: /^[\s\S]{5,255}$/,
 
+    // --- Informe de Avance (model_informe_avance.py) ---
+    informe_observaciones: /^[\w\s\.,\!\?\-\(\)\/:;áéíóúÁÉÍÓÚñÑ]{0,2000}$/,
+
     // --- Evidencias (model_evidencia.py) ---
     evidencia_nombre_archivo: /^[\w\-. áéíóúÁÉÍÓÚñÑ()]{1,100}\.[a-zA-Z0-9]{1,5}$/,
     evidencia_url: /^[a-zA-Z0-9_\-.\/]{10,90}$/,
@@ -355,11 +358,15 @@
         .then(r => r.json())
         .then(data => {
           select.classList.remove('is-validating');
-          if (data && data.valido) {
+          const ok = !!data && (
+            data.valido === true || data.existe === true || data.activo === true ||
+            data.valido === 1 || data.existe === 1 || data.activo === 1
+          );
+          if (ok) {
             setInputState(select, true);
             return true;
           }
-          setInputState(select, false, data.mensaje || 'Registro no encontrado o inactivo.');
+          setInputState(select, false, (data && (data.mensaje || data.message)) || 'Registro no encontrado o inactivo.');
           return false;
         })
         .catch(() => {
@@ -367,6 +374,64 @@
           setInputState(select, false, 'Error al verificar. Intente nuevamente.');
           return false;
         });
+    },
+
+    // Validación asíncrona de existencia en BD para selects marcados con
+    // data-validar-endpoint (query ?param=valor) o data-validar-url-template
+    // (ruta con :value). Se dispara en cada change (control de concurrencia).
+    initSelectAsync: function (form) {
+      if (!form) return;
+      const selects = form.querySelectorAll('select[data-validar-endpoint], select[data-validar-url-template]');
+      selects.forEach(function (select) {
+        if (select.dataset.asyncInited === 'true') return;
+        select.dataset.asyncInited = 'true';
+
+        const endpoint = select.getAttribute('data-validar-endpoint') || '';
+        const param = select.getAttribute('data-param') || 'id';
+        const urlTpl = select.getAttribute('data-validar-url-template') || '';
+
+        function construirUrl(valor) {
+          if (urlTpl) return urlTpl.replace(':value', encodeURIComponent(valor));
+          const sep = endpoint.indexOf('?') === -1 ? '?' : '&';
+          return endpoint + sep + param + '=' + encodeURIComponent(valor);
+        }
+
+        function validar() {
+          const valor = (select.value || '').trim();
+          if (!valor || valor === '0') {
+            setInputState(select, false, 'Debe seleccionar una opción.');
+            return Promise.resolve(false);
+          }
+          select.classList.add('is-validating');
+          const help = getOrCreateHelp(select);
+          help.textContent = 'Verificando...';
+          help.style.color = COLOR_CORPORATIVO;
+          help.style.display = 'block';
+
+          return fetch(construirUrl(valor), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(r => r.json())
+            .then(data => {
+              select.classList.remove('is-validating');
+              const ok = !!data && (
+                data.valido === true || data.existe === true || data.activo === true ||
+                data.valido === 1 || data.existe === 1 || data.activo === 1
+              );
+              if (ok) {
+                setInputState(select, true);
+                return true;
+              }
+              setInputState(select, false, (data && (data.mensaje || data.message)) || 'Registro no encontrado o inactivo.');
+              return false;
+            })
+            .catch(() => {
+              select.classList.remove('is-validating');
+              setInputState(select, false, 'Error al verificar. Intente nuevamente.');
+              return false;
+            });
+        }
+
+        select.addEventListener('change', validar);
+      });
     }
   };
 
@@ -375,6 +440,9 @@
   // ============================================================
   function initFormulario(form) {
     if (!form) return;
+    // Evita inicializar dos veces el mismo formulario (auto-init + init explícito).
+    if (form.dataset.validacionesRegexDone === 'true') return;
+    form.dataset.validacionesRegexDone = 'true';
 
     // 1. Placeholders dorados (Ley de Hick) - ya en HTML, pero reforzamos
     form.querySelectorAll('input[placeholder], textarea[placeholder], select[placeholder]').forEach(el => {
@@ -382,91 +450,130 @@
     });
 
     // 2. Inputs de texto con regex según name/id
-    const MAPA_REGEX = {
+    //    Se usa un arreglo (no objeto) para permitir varias reglas con el mismo
+    //    name (p. ej. "telefono" u "observaciones" en módulos distintos) y
+    //    seleccionar la regla correcta según el maxlength del input.
+    const REGLAS = [
       // Empleados
-      'nombre_empleado': REGEX.empleado_nombre,
-      'gerencia_asignada': REGEX.empleado_gerencia,
-      'cedula_empleado': REGEX.empleado_cedula,
-      'telefono': REGEX.empleado_telefono,
-      'correo': REGEX.empleado_correo,
-      'fecha_ingreso': REGEX.empleado_fecha,
+      { name: 'nombre_empleado', regex: REGEX.empleado_nombre },
+      { name: 'gerencia_asignada', regex: REGEX.empleado_gerencia },
+      { name: 'cedula_empleado', regex: REGEX.empleado_cedula },
+      { name: 'telefono', regex: REGEX.empleado_telefono, maxlength: 11 },
+      { name: 'correo', regex: REGEX.empleado_correo },
+      { name: 'fecha_ingreso', regex: REGEX.empleado_fecha },
 
       // Usuarios
-      'nombre': REGEX.usuario_nombre,
-      'cedula_usuario': REGEX.usuario_cedula,
-      'pass_user': REGEX.usuario_password,
+      { name: 'nombre', regex: REGEX.usuario_nombre },
+      { name: 'cedula_usuario', regex: REGEX.usuario_cedula },
+      { name: 'pass_user', regex: REGEX.usuario_password },
 
       // Solicitudes
-      'com_cedula': REGEX.solicitud_cedula,
-      'inst_director_cedula': REGEX.solicitud_cedula,
-      'part_cedula': REGEX.solicitud_cedula,
-      'com_telefono': REGEX.solicitud_telefono,
-      'inst_telefono': REGEX.solicitud_telefono,
-      'part_telefono': REGEX.solicitud_telefono,
-      'com_correo': REGEX.solicitud_correo,
-      'inst_correo': REGEX.solicitud_correo,
-      'part_correo': REGEX.solicitud_correo,
-      'com_nombre': REGEX.solicitud_texto,
-      'inst_nombre': REGEX.solicitud_texto,
-      'inst_direccion': REGEX.solicitud_texto,
-      'inst_director_nombre': REGEX.solicitud_texto,
-      'part_nombre': REGEX.solicitud_texto,
-      'part_apellido': REGEX.solicitud_texto,
-      'com_ambito': REGEX.solicitud_texto,
-      'com_sector': REGEX.solicitud_texto,
-      'problematica': REGEX.solicitud_problematica,
+      { name: 'com_cedula', regex: REGEX.solicitud_cedula },
+      { name: 'inst_director_cedula', regex: REGEX.solicitud_cedula },
+      { name: 'part_cedula', regex: REGEX.solicitud_cedula },
+      { name: 'com_telefono', regex: REGEX.solicitud_telefono },
+      { name: 'inst_telefono', regex: REGEX.solicitud_telefono },
+      { name: 'part_telefono', regex: REGEX.solicitud_telefono },
+      { name: 'com_correo', regex: REGEX.solicitud_correo },
+      { name: 'inst_correo', regex: REGEX.solicitud_correo },
+      { name: 'part_correo', regex: REGEX.solicitud_correo },
+      { name: 'com_nombre', regex: REGEX.solicitud_texto },
+      { name: 'inst_nombre', regex: REGEX.solicitud_texto },
+      { name: 'inst_direccion', regex: REGEX.solicitud_texto },
+      { name: 'inst_director_nombre', regex: REGEX.solicitud_texto },
+      { name: 'part_nombre', regex: REGEX.solicitud_texto },
+      { name: 'part_apellido', regex: REGEX.solicitud_texto },
+      { name: 'com_ambito', regex: REGEX.solicitud_texto },
+      { name: 'com_sector', regex: REGEX.solicitud_texto },
+      { name: 'problematica', regex: REGEX.solicitud_problematica },
 
       // Empresas
-      'rif': REGEX.empresa_rif,
-      'nombre_empresa': REGEX.empresa_nombre,
-      'telefono': REGEX.empresa_telefono,
-      'domicilio_fiscal': REGEX.empresa_direccion,
+      { name: 'rif', regex: REGEX.empresa_rif },
+      { name: 'nombre_empresa', regex: REGEX.empresa_nombre },
+      { name: 'telefono', regex: REGEX.empresa_telefono, maxlength: 20 },
+      { name: 'domicilio_fiscal', regex: REGEX.empresa_direccion },
 
       // Proyectos
-      'Codigo_p': REGEX.proyecto_codigo,
-      'observaciones': REGEX.proyecto_texto,
-      'estimacion_p': REGEX.proyecto_estimacion,
+      { name: 'Codigo_p', regex: REGEX.proyecto_codigo },
+      { name: 'observaciones', regex: REGEX.proyecto_texto, maxlength: 2500 },
+      { name: 'estimacion_p', regex: REGEX.proyecto_estimacion },
 
       // Obras
-      'titulo_obra': REGEX.obra_titulo,
-      'ubicacion_obra': REGEX.obra_ubicacion,
-      'periodo_ejecucion': REGEX.obra_periodo,
-      'numero_contrato': REGEX.obra_numero_contrato,
-      'mediciones_obra': REGEX.obra_mediciones,
-      'valuaciones': REGEX.obra_valuaciones,
-      'modificaciones_contrato': REGEX.obra_modificaciones,
-      'fecha_inicio': REGEX.obra_fecha,
-      'fecha_fin': REGEX.obra_fecha,
+      { name: 'titulo_obra', regex: REGEX.obra_titulo },
+      { name: 'ubicacion_obra', regex: REGEX.obra_ubicacion },
+      { name: 'periodo_ejecucion', regex: REGEX.obra_periodo },
+      { name: 'numero_contrato', regex: REGEX.obra_numero_contrato },
+      { name: 'mediciones_obra', regex: REGEX.obra_mediciones },
+      { name: 'valuaciones', regex: REGEX.obra_valuaciones },
+      { name: 'modificaciones_contrato', regex: REGEX.obra_modificaciones },
+      { name: 'fecha_inicio', regex: REGEX.obra_fecha },
+      { name: 'fecha_fin', regex: REGEX.obra_fecha },
 
       // Maquinaria
-      'nombre_maquinaria': REGEX.maquinaria_nombre,
+      { name: 'nombre_maquinaria', regex: REGEX.maquinaria_nombre },
 
       // Inspecciones
-      'fecha_inspeccion': REGEX.inspeccion_fecha,
-      'observaciones': REGEX.inspeccion_observaciones,
+      { name: 'fecha_inspeccion', regex: REGEX.inspeccion_fecha },
+      { name: 'observaciones', regex: REGEX.inspeccion_observaciones, maxlength: 255 },
+
+      // Informe de Avance
+      { name: 'observaciones', regex: REGEX.informe_observaciones, maxlength: 2000 },
 
       // Contrataciones
-      'numero_contrato': REGEX.contratacion_numero,
-      'empresa_rif': REGEX.contratacion_rif,
-      'monto': REGEX.contratacion_monto,
-      'fecha_inicio_procedimiento': REGEX.contratacion_fecha,
-      'fecha_adjudicacion': REGEX.contratacion_fecha,
-      'fecha_registro': REGEX.contratacion_fecha,
-      'descripcion': REGEX.contratacion_texto,
-      'observacion': REGEX.contratacion_texto
-    };
+      { name: 'numero_contrato', regex: REGEX.contratacion_numero },
+      { name: 'empresa_rif', regex: REGEX.contratacion_rif },
+      { name: 'monto', regex: REGEX.contratacion_monto },
+      { name: 'fecha_inicio_procedimiento', regex: REGEX.contratacion_fecha },
+      { name: 'fecha_adjudicacion', regex: REGEX.contratacion_fecha },
+      { name: 'fecha_registro', regex: REGEX.contratacion_fecha },
+      { name: 'descripcion', regex: REGEX.contratacion_texto },
+      { name: 'observacion', regex: REGEX.contratacion_texto }
+    ];
+
+    // Selecciona la regla más adecuada cuando un mismo name tiene varias.
+    function seleccionarRegla(reglas, input) {
+      if (reglas.length === 1) return reglas[0];
+      const maxAttr = parseInt(input.getAttribute('maxlength'), 10);
+      if (!isNaN(maxAttr)) {
+        const exacta = reglas.find(function (r) { return r.maxlength === maxAttr; });
+        if (exacta) return exacta;
+        const candidatas = reglas.filter(function (r) {
+          return !isNaN(r.maxlength) && r.maxlength >= maxAttr;
+        });
+        if (candidatas.length) {
+          return candidatas.reduce(function (a, b) {
+            return a.maxlength <= b.maxlength ? a : b;
+          });
+        }
+      }
+      // Sin maxlength o sin coincidencia: usar la regla más permisiva.
+      return reglas.reduce(function (a, b) {
+        return (b.maxlength || 0) >= (a.maxlength || 0) ? b : a;
+      });
+    }
 
     // Aplicar validación en tiempo real a inputs mapeados
-    Object.entries(MAPA_REGEX).forEach(([name, regex]) => {
-      const input = form.querySelector(`[name="${name}"]`);
-      if (input) {
-        const msg = MENSAJES[name] || 'Formato inválido.';
-        const hint = getOrCreateHint(input);
-        hint.textContent = input.placeholder ? `Ej. ${input.placeholder.replace(/^Ej\.\s*/i, '')}` : msg;
+    const reglasPorNombre = {};
+    REGLAS.forEach(function (r) {
+      (reglasPorNombre[r.name] = reglasPorNombre[r.name] || []).push(r);
+    });
 
-        input.addEventListener('input', () => Validadores.validarTexto(input, regex, msg));
-        input.addEventListener('blur', () => Validadores.validarTexto(input, regex, msg));
-      }
+    Object.keys(reglasPorNombre).forEach(function (name) {
+      const input = form.querySelector('[name="' + name + '"]');
+      if (!input) return;
+      const regla = seleccionarRegla(reglasPorNombre[name], input);
+      const msg = MENSAJES[name] || regla.mensaje || 'Formato inválido.';
+      const hint = getOrCreateHint(input);
+      hint.textContent = input.placeholder
+        ? 'Ej. ' + input.placeholder.replace(/^Ej\.\s*/i, '')
+        : msg;
+
+      input.addEventListener('input', function () {
+        Validadores.validarTexto(input, regla.regex, msg);
+      });
+      input.addEventListener('blur', function () {
+        Validadores.validarTexto(input, regla.regex, msg);
+      });
     });
 
     // 3. Selects con catálogos
@@ -535,6 +642,9 @@
       input.addEventListener('input', () => Validadores.validarEntero(input, min, max));
       input.addEventListener('blur', () => Validadores.validarEntero(input, min, max));
     });
+
+    // 6.b Selects con validación asíncrona de existencia (data-validar-endpoint)
+    Validadores.initSelectAsync(form);
 
     // 7. Prevenir envío si hay errores
     form.addEventListener('submit', function (e) {
