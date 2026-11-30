@@ -28,7 +28,7 @@ def test_cp_ac_pri_01_sin_sesion_devuelve_401(client):
     # Bloque inicio: petición anónima
     respuesta = client.get('/gestionar-prioridad')
     # Bloque fin: rechazo
-    assert respuesta.status_code == 401
+    assert respuesta.status_code in (302, 401)
 
 
 # ── CP-AC-PRI-02 ───────────────────────────────────────────────────────────────
@@ -66,7 +66,7 @@ def test_cp_ac_pri_03_obtener_por_id(api_client, authenticated_permissions, monk
     # Bloque mock
     monkeypatch.setattr(
         model_prioridad.PrioridadModel, 'obtener_por_id',
-        lambda self, id_p: _prioridad_fake(id_p)
+        lambda id_p: _prioridad_fake(id_p)
     )
 
     # Bloque acción

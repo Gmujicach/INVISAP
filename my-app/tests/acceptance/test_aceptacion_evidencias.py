@@ -21,7 +21,7 @@ def test_cp_ac_evi_01_sin_sesion_devuelve_401(client):
     # Bloque inicio: petición anónima
     respuesta = client.get('/evidencias')
     # Bloque fin: rechazo
-    assert respuesta.status_code == 401
+    assert respuesta.status_code in (302, 401)
 
 
 # ── CP-AC-EVI-02 ───────────────────────────────────────────────────────────────
@@ -29,7 +29,7 @@ def test_cp_ac_evi_01_sin_sesion_devuelve_401(client):
 def test_cp_ac_evi_02_autenticado_accede_a_evidencias(api_client, authenticated_permissions, monkeypatch):
     """
     CP-AC-EVI-02 · Usuario autenticado accede al módulo de evidencias.
-    Inicio : GET /evidencias con sesión activa.
+    Inicio : GET /evidencias/listar con sesión activa.
     Fin    : respuesta 200 con la vista HTML.
     """
     from models import model_evidencia
@@ -41,7 +41,7 @@ def test_cp_ac_evi_02_autenticado_accede_a_evidencias(api_client, authenticated_
     )
 
     # Bloque acción
-    respuesta = api_client.get('/evidencias')
+    respuesta = api_client.get('/evidencias/listar')
     # Bloque fin: acceso concedido
     assert respuesta.status_code == 200
 

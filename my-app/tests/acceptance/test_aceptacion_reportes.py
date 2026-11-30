@@ -21,7 +21,7 @@ def test_cp_ac_rep_01_reportes_sin_sesion_devuelve_401(client):
     # Bloque inicio: petición anónima
     respuesta = client.get('/reportes')
     # Bloque fin: rechazo
-    assert respuesta.status_code == 401
+    assert respuesta.status_code in (302, 401)
 
 
 # ── CP-AC-REP-02 ───────────────────────────────────────────────────────────────
@@ -43,19 +43,19 @@ def test_cp_ac_rep_02_api_dashboard_sin_sesion_devuelve_401(client):
 def test_cp_ac_rep_03_reportes_autenticado(api_client, authenticated_permissions, monkeypatch):
     """
     CP-AC-REP-03 · Usuario autenticado accede a la vista de reportes.
-    Inicio : GET /reportes con sesión activa.
+    Inicio : GET /reportes/reporte-estadistico con sesión activa.
     Fin    : respuesta 200 con la vista HTML.
     """
     from models import model_ReporteEstadistico
 
     # Bloque mock: estadísticas vacías para renderizado sin BD
     monkeypatch.setattr(
-        model_ReporteEstadistico.ReporteEstadisticoModel, 'obtener_resumen',
-        lambda self: {'total': 0, 'pendientes': 0, 'finalizadas': 0}
+        model_ReporteEstadistico.ReporteEstadisticoModel, 'obtener_estadisticas_solicitudes',
+        lambda self, filtros=None, agrupacion='dia': []
     )
 
     # Bloque acción
-    respuesta = api_client.get('/reportes')
+    respuesta = api_client.get('/reportes/reporte-estadistico')
     # Bloque fin: acceso concedido
     assert respuesta.status_code == 200
 
@@ -65,10 +65,10 @@ def test_cp_ac_rep_03_reportes_autenticado(api_client, authenticated_permissions
 def test_cp_ac_rep_04_export_excel_sin_sesion_devuelve_401(client):
     """
     CP-AC-REP-04 · El sistema rechaza la exportación Excel sin autenticación.
-    Inicio : GET /reportes/exportar-excel sin sesión (si existe la ruta).
+    Inicio : GET /reportes/reporte-excel sin sesión (si existe la ruta).
     Fin    : respuesta 401 o 404 (ruta no expuesta sin sesión).
     """
     # Bloque inicio: petición anónima
-    respuesta = client.get('/reportes/exportar-excel')
+    respuesta = client.get('/reportes/reporte-excel')
     # Bloque fin: acceso denegado o ruta no encontrada
-    assert respuesta.status_code in (401, 404)
+    assert respuesta.status_code in (302, 401, 404)

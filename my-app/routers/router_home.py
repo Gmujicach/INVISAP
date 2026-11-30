@@ -795,7 +795,7 @@ def api_restaurar_maquinaria(id_maquinaria):
 @contrataciones_bp.route('/form-contratacion', methods=['GET'])
 def viewFormContratacion():
     if 'conectado' in session:
-        return render_template('contrataciones/form_contratacion.html')
+        return render_template('contratacion/form_contratacion.html')
     return redirect(url_for('login_bp.inicio'))
 
 @contrataciones_bp.route('/contrataciones', methods=['GET'])

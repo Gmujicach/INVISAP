@@ -230,6 +230,10 @@ class GravedadObraModel(BaseModel):
         """Método público para consultar gravedades activas."""
         return self.__consultar_activos_db()
 
+    def listar(self):
+        """Alias público para listar gravedades activas."""
+        return self.consultar_activos()
+
     def obtener_por_id(self, id_gravedad):
         """Método público para obtener gravedad por ID."""
         return self.__obtener_por_id_db(id_gravedad)
@@ -267,3 +271,6 @@ class GravedadObraModel(BaseModel):
     def eliminar_gravedad(self):
         """Aplica borrado lógico y confirma si hubo cambios."""
         return self.__eliminar_gravedad_db()
+
+
+GravedadModel = GravedadObraModel

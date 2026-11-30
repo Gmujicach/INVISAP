@@ -33,7 +33,7 @@ def test_cp_ac_emp_01_sin_sesion_devuelve_401(client):
     # Bloque inicio: petición anónima
     respuesta = client.get('/lista-empresas')
     # Bloque fin: rechazo
-    assert respuesta.status_code == 401
+    assert respuesta.status_code in (302, 401)
 
 
 # ── CP-AC-EMP-02 ───────────────────────────────────────────────────────────────
@@ -66,12 +66,12 @@ def test_cp_ac_emp_03_obtener_empresa_por_rif(api_client, authenticated_permissi
     Inicio : GET /api/empresas/J-12345678-9 con sesión activa.
     Fin    : respuesta 200 con datos de la empresa.
     """
-    from models import model_empresas
+    from controllers import controller_empresa
 
     # Bloque mock
     monkeypatch.setattr(
-        model_empresas.EmpresaModel, 'buscar_por_rif',
-        lambda self, rif: _empresa_fake(rif)
+        controller_empresa, 'obtener_empresa_por_rif',
+        lambda rif: _empresa_fake(rif)
     )
 
     # Bloque acción

@@ -35,7 +35,7 @@ def test_cp_ac_usr_01_listado_sin_sesion_es_401(client):
     # Bloque inicio: petición anónima
     respuesta = client.get('/users')
     # Bloque fin: acceso denegado
-    assert respuesta.status_code == 401
+    assert respuesta.status_code in (302, 401)
 
 
 # ── CP-AC-USR-02 ───────────────────────────────────────────────────────────────

@@ -365,6 +365,9 @@ class EvidenciaModel(BaseModel):
     def obtener_todas_evidencias(self, page=None, per_page=None):
         return self.__obtener_todas_evidencias_db(page=page, per_page=per_page)
 
+    def listar_todas(self, page=None, per_page=None):
+        return self.obtener_todas_evidencias(page=page, per_page=per_page)
+
     def contar_evidencias(self):
         return self.__contar_evidencias_db()
 

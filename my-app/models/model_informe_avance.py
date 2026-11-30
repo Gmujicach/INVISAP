@@ -697,6 +697,9 @@ class InformeAvanceModel(BaseModel):
     def obtener_todos_informes(self):
         return self.__obtener_todos_informes_db()
 
+    def listar_todos(self):
+        return self.obtener_todos_informes()
+
     def obtener_informe_por_id(self, id_informe):
         try:
             id_val = int(id_informe)

@@ -22,7 +22,7 @@ def test_cp_ac_res_01_sin_sesion_devuelve_401(client):
     # Bloque inicio: petición anónima
     respuesta = client.get('/administrar-respaldos')
     # Bloque fin: rechazo
-    assert respuesta.status_code == 401
+    assert respuesta.status_code in (302, 401)
 
 
 # ── CP-AC-RES-02 ───────────────────────────────────────────────────────────────
@@ -36,7 +36,7 @@ def test_cp_ac_res_02_listado_sin_sesion_devuelve_401(client):
     # Bloque inicio: petición anónima
     respuesta = client.get('/respaldos')
     # Bloque fin: rechazo
-    assert respuesta.status_code == 401
+    assert respuesta.status_code in (302, 401)
 
 
 # ── CP-AC-RES-03 ───────────────────────────────────────────────────────────────
@@ -56,6 +56,6 @@ def test_cp_ac_res_03_autenticado_accede_a_respaldos(api_client, authenticated_p
     )
 
     # Bloque acción
-    respuesta = api_client.get('/administrar-respaldos')
+    respuesta = api_client.get('/administrar-respaldos', follow_redirects=True)
     # Bloque fin: acceso concedido
     assert respuesta.status_code == 200

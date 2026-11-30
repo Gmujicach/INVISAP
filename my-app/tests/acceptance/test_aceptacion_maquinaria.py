@@ -33,7 +33,7 @@ def test_cp_ac_maq_01_sin_sesion_devuelve_401(client):
     # Bloque inicio: petición anónima
     respuesta = client.get('/maquinaria')
     # Bloque fin: rechazo
-    assert respuesta.status_code == 401
+    assert respuesta.status_code in (302, 401)
 
 
 # ── CP-AC-MAQ-02 ───────────────────────────────────────────────────────────────

@@ -33,7 +33,7 @@ def test_cp_ac_pry_01_sin_sesion_devuelve_401(client):
     # Bloque inicio: petición anónima
     respuesta = client.get('/gestionar-proyectos')
     # Bloque fin: rechazo
-    assert respuesta.status_code == 401
+    assert respuesta.status_code in (302, 401)
 
 
 # ── CP-AC-PRY-02 ───────────────────────────────────────────────────────────────
@@ -48,8 +48,8 @@ def test_cp_ac_pry_02_validar_codigo_proyecto_disponible(api_client, authenticat
 
     # Bloque mock: código no existe → disponible
     monkeypatch.setattr(
-        model_proyecto.ProyectoModel, 'buscar_por_codigo',
-        lambda self, cod: None
+        model_proyecto.ProyectoModel, 'validar_codigo_proyecto',
+        lambda self, cod: {'disponible': True}
     )
 
     # Bloque acción
@@ -72,8 +72,8 @@ def test_cp_ac_pry_03_validar_codigo_proyecto_ocupado(api_client, authenticated_
 
     # Bloque mock: código ya registrado
     monkeypatch.setattr(
-        model_proyecto.ProyectoModel, 'buscar_por_codigo',
-        lambda self, cod: _proyecto_fake(cod)
+        model_proyecto.ProyectoModel, 'validar_codigo_proyecto',
+        lambda self, cod: {'disponible': False}
     )
 
     # Bloque acción
@@ -96,8 +96,12 @@ def test_cp_ac_pry_04_detalle_proyecto_existente(api_client, authenticated_permi
 
     # Bloque mock
     monkeypatch.setattr(
-        model_proyecto.ProyectoModel, 'buscar_por_codigo',
-        lambda self, cod: _proyecto_fake(cod)
+        model_proyecto.ProyectoModel, 'obtener_detalle',
+        lambda self, cod: {
+            'proyecto': _proyecto_fake(cod),
+            'solicitudes': [],
+            'maquinaria': [],
+        }
     )
 
     # Bloque acción

@@ -855,6 +855,10 @@ class PrioridadModel(BaseModel):
         """Método público para listar priorizadas con paginación y filtros."""
         return PrioridadModel.__listar_priorizadas_db(page, per_page, q, riesgo, orden)
 
+    def listar(self):
+        """Alias público para listar prioridades registradas."""
+        return PrioridadModel.listar_priorizadas()
+
     @staticmethod
     def obtener_datos_solicitud(id_solicitud):
         """Método público para obtener datos de una solicitud."""

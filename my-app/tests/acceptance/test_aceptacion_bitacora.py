@@ -22,7 +22,7 @@ def test_cp_ac_bit_01_sin_sesion_devuelve_401(client):
     # Bloque inicio: petición anónima
     respuesta = client.get('/bitacora')
     # Bloque fin: rechazo
-    assert respuesta.status_code == 401
+    assert respuesta.status_code in (302, 401)
 
 
 # ── CP-AC-BIT-02 ───────────────────────────────────────────────────────────────

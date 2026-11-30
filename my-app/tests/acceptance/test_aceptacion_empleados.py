@@ -35,7 +35,7 @@ def test_cp_ac_eml_01_sin_sesion_devuelve_401(client):
     # Bloque inicio: petición anónima
     respuesta = client.get('/empleados')
     # Bloque fin: rechazo
-    assert respuesta.status_code == 401
+    assert respuesta.status_code in (302, 401)
 
 
 # ── CP-AC-EML-02 ───────────────────────────────────────────────────────────────
@@ -82,12 +82,12 @@ def test_cp_ac_eml_04_vista_editar_empleado(api_client, authenticated_permission
     Inicio : GET /editar-empleado/1 con sesión activa.
     Fin    : respuesta 200 con la vista de edición.
     """
-    from models import model_empleados
+    from routers import router_home
 
     # Bloque mock
     monkeypatch.setattr(
-        model_empleados.EmpleadoModel, 'buscar_por_id',
-        lambda self, id_emp: _empleado_fake(id_emp)
+        router_home, 'buscarEmpleadoUnico',
+        lambda id_emp: _empleado_fake(id_emp)
     )
 
     # Bloque acción

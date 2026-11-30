@@ -34,7 +34,7 @@ def test_cp_ac_rol_01_sin_sesion_devuelve_401(client):
     # Bloque inicio: petición anónima
     respuesta = client.get('/gestionar-permisos')
     # Bloque fin: rechazo
-    assert respuesta.status_code == 401
+    assert respuesta.status_code in (302, 401)
 
 
 # ── CP-AC-ROL-02 ───────────────────────────────────────────────────────────────
@@ -46,8 +46,10 @@ def test_cp_ac_rol_02_listar_roles(api_client, authenticated_permissions, monkey
     Fin    : respuesta 200 con lista JSON de roles.
     """
     from controllers import controller_seguridad
+    from routers import router_home
 
     # Bloque mock
+    monkeypatch.setattr(router_home, 'verificar_permiso', lambda *args, **kwargs: True)
     monkeypatch.setattr(
         controller_seguridad, 'listar_roles_controller',
         lambda: (__import__('flask').jsonify([_rol_fake()]), 200)
@@ -68,8 +70,10 @@ def test_cp_ac_rol_03_listar_modulos(api_client, authenticated_permissions, monk
     Fin    : respuesta 200 con lista JSON de módulos.
     """
     from controllers import controller_seguridad
+    from routers import router_home
 
     # Bloque mock
+    monkeypatch.setattr(router_home, 'verificar_permiso', lambda *args, **kwargs: True)
     monkeypatch.setattr(
         controller_seguridad, 'listar_modulos_controller',
         lambda: (__import__('flask').jsonify([_modulo_fake()]), 200)
@@ -90,8 +94,10 @@ def test_cp_ac_rol_04_gestionar_permisos_autenticado(api_client, authenticated_p
     Fin    : respuesta 200 con la vista HTML.
     """
     from models.model_seguridad import ModuloModel, RolModel
+    from routers import router_home
 
     # Bloque mock: listas vacías para renderizado
+    monkeypatch.setattr(router_home, 'verificar_permiso', lambda *args, **kwargs: True)
     monkeypatch.setattr(ModuloModel, 'consultar_activos', lambda self: [])
     monkeypatch.setattr(RolModel, 'consultar_activos', lambda self: [_rol_fake()])
 
