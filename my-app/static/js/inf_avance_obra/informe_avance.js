@@ -113,8 +113,9 @@ async function actualizarInformeConFetch(form) {
         if (response.ok && result.status === 'success') {
             mostrarAlerta('success', result.message);
             setTimeout(() => {
+                recargarTablaInformes();
                 window.location.href = '/inf_avance_obra';
-            }, 1200);
+            }, 800);
         } else {
             mostrarAlerta('error', result.message || 'Error al actualizar el informe');
         }

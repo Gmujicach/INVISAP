@@ -392,10 +392,25 @@ class InformeAvanceModel(BaseModel):
 
             cur.execute("SELECT avance_id_avance FROM informe_avance_obra WHERE id_informe = %s", (self.__id_informe,))
             avance_row = cur.fetchone()
-            if avance_row and avance_row[0]:
-                obs = self._limpiar_texto(self.__observaciones or '', 2000) or 'Sin observaciones'
-                cur.execute("UPDATE avance SET descripcion = %s, porcentaje_avance = %s WHERE id_avance = %s",
-                    (obs, self.__porcentaje_avance, avance_row[0]))
+            avance_id = avance_row[0] if avance_row and avance_row[0] else None
+
+            obs = self._limpiar_texto(self.__observaciones or '', 2000) or 'Sin observaciones'
+
+            # Verifica que la fila de avance exista; si fue eliminada (integridad
+            # roto) se recrea y se revincula para que los cambios persistan.
+            if avance_id:
+                cur.execute("SELECT id_avance FROM avance WHERE id_avance = %s", (avance_id,))
+                if cur.fetchone() is None:
+                    avance_id = None
+
+            if avance_id:
+                cur.execute("UPDATE avance SET descripcion = %s, porcentaje_avance = %s, gerente = %s WHERE id_avance = %s",
+                    (obs, self.__porcentaje_avance, self.__gerente, avance_id))
+            else:
+                nuevo_avance_id = self.__crear_avance_db(self.__gerente, self.__porcentaje_avance, obs)
+                if nuevo_avance_id:
+                    cur.execute("UPDATE informe_avance_obra SET avance_id_avance = %s WHERE id_informe = %s",
+                        (nuevo_avance_id, self.__id_informe))
 
             conn.commit()
             return True
