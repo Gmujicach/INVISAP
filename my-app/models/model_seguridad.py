@@ -9,6 +9,7 @@ Conexión: self.obtener_conexion_seguridad() heredada de BaseModel.
 
 import re
 from models.base_model import BaseModel
+from conexion.conexionBD import connectionBD_invilara_seguridad
 
 
 class ModuloModel(BaseModel):
@@ -149,21 +150,28 @@ class ModuloModel(BaseModel):
             if conexion:
                 conexion.close()
 
-    def __ejecutar_modificacion(self, sql, valores, retornar_rowcount=False):
+    def __ejecutar_modificacion(self, sql, valores, retornar_rowcount=False,
+                                retornar_lastrowid=False):
         conexion = None
         cursor = None
         try:
             conexion = self.obtener_conexion_seguridad()
             if not conexion:
+                if retornar_lastrowid:
+                    return None
                 return 0 if retornar_rowcount else False
             cursor = conexion.cursor()
             cursor.execute(sql, valores)
             conexion.commit()
+            if retornar_lastrowid:
+                return cursor.lastrowid
             if retornar_rowcount:
                 return cursor.rowcount > 0
             return True
         except Exception as e:
             print(f"[ModuloModel] Error en modificación: {e}")
+            if retornar_lastrowid:
+                return None
             return 0 if retornar_rowcount else False
         finally:
             if cursor:
@@ -177,7 +185,7 @@ class ModuloModel(BaseModel):
                  VALUES (%s, %s, %s, %s, %s, %s, %s)"""
         valores = (self.__nombre, self.__descripcion, self.__url,
                    self.__tipo, self.__icono, self.__orden, self.__estado)
-        return self.__ejecutar_modificacion(sql, valores)
+        return self.__ejecutar_modificacion(sql, valores, retornar_lastrowid=True)
 
     def __actualizar_modulo_db(self):
         self._validar()
@@ -247,7 +255,7 @@ class RolModel(BaseModel):
     def __init__(self, nombre=None, descripcion=None, estado=1, id_rol=None):
         # --- Atributos PRIVADOS para encapsulamiento (POO) ---
         self.__id_rol = id_rol
-        self.__nombre = nombre
+        self.__nombre = str(nombre).strip() if nombre is not None else None
         self.__descripcion = descripcion
         self.__estado = estado
         self.__asegurar_tabla_roles()
@@ -331,21 +339,28 @@ class RolModel(BaseModel):
             if conexion:
                 conexion.close()
 
-    def __ejecutar_modificacion(self, sql, valores, retornar_rowcount=False):
+    def __ejecutar_modificacion(self, sql, valores, retornar_rowcount=False,
+                                retornar_lastrowid=False):
         conexion = None
         cursor = None
         try:
             conexion = self.obtener_conexion_seguridad()
             if not conexion:
+                if retornar_lastrowid:
+                    return None
                 return 0 if retornar_rowcount else False
             cursor = conexion.cursor()
             cursor.execute(sql, valores)
             conexion.commit()
+            if retornar_lastrowid:
+                return cursor.lastrowid
             if retornar_rowcount:
                 return cursor.rowcount > 0
             return True
         except Exception as e:
             print(f"[RolModel] Error en modificación: {e}")
+            if retornar_lastrowid:
+                return None
             return 0 if retornar_rowcount else False
         finally:
             if cursor:
@@ -357,7 +372,7 @@ class RolModel(BaseModel):
         self._validar()
         sql = "INSERT INTO roles (nombre, descripcion, estado) VALUES (%s, %s, %s)"
         valores = (self.__nombre, self.__descripcion, self.__estado)
-        return self.__ejecutar_modificacion(sql, valores)
+        return self.__ejecutar_modificacion(sql, valores, retornar_lastrowid=True)
 
     def __actualizar_rol_db(self):
         self._validar()
@@ -672,3 +687,73 @@ class RolPermisoModel(BaseModel):
         Transacción atómica: se abre, se borra lo previo y se inserta todo.
         """
         return self.__guardar_permisos_db(id_rol, permisos)
+
+
+class _SeguridadDatabase:
+    """Acceso a la base `invilara_seguridad` para tareas de esquema.
+
+    Aísla la obtención de conexión en un único punto (SRP) y permite
+    sustituirla en pruebas sin acoplar los modelos a la infraestructura.
+    """
+
+    @staticmethod
+    def obtener_conexion_seguridad():
+        """Devuelve una conexión segura o ``None`` si no está disponible."""
+        return connectionBD_invilara_seguridad()
+
+
+def asegurar_tabla_permisos_usuario():
+    """Garantiza el esquema base de permisos por usuario.
+
+    Crea la tabla ``usuarios_permisos`` si no existe y siembra el módulo de
+    seguridad y el permiso total del Super Usuario. Es idempotente y tolera
+    fallos de conexión o de DDL sin interrumpir el arranque de la aplicación.
+    """
+    conexion = _SeguridadDatabase.obtener_conexion_seguridad()
+    if not conexion:
+        return
+
+    cursor = None
+    try:
+        cursor = conexion.cursor()
+        cursor.execute(
+            """CREATE TABLE IF NOT EXISTS usuarios_permisos (
+                   id_usuario_permiso INT NOT NULL AUTO_INCREMENT,
+                   id_usuario INT NOT NULL,
+                   id_modulo INT NOT NULL,
+                   puede_ver TINYINT(1) NOT NULL DEFAULT 0,
+                   puede_crear TINYINT(1) NOT NULL DEFAULT 0,
+                   puede_editar TINYINT(1) NOT NULL DEFAULT 0,
+                   puede_eliminar TINYINT(1) NOT NULL DEFAULT 0,
+                   estado TINYINT(1) NOT NULL DEFAULT 1,
+                   PRIMARY KEY (id_usuario_permiso),
+                   UNIQUE KEY uk_usuario_modulo (id_usuario, id_modulo)
+               ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"""
+        )
+        cursor.execute(
+            """INSERT INTO modulos
+                   (id_modulo, nombre, descripcion, url, tipo, icono, orden, estado)
+               VALUES (19, 'roles_permisos',
+                       'Administración de roles, módulos y permisos.',
+                       '/gestionar-permisos', 'CRUD', 'bi-shield-lock-fill', 19, 1)
+               ON DUPLICATE KEY UPDATE nombre = VALUES(nombre)"""
+        )
+        cursor.execute(
+            """INSERT IGNORE INTO roles_permisos
+                   (id_rol, id_modulo, puede_ver, puede_crear,
+                    puede_editar, puede_eliminar, estado)
+               VALUES (1, 19, 1, 1, 1, 1, 1)"""
+        )
+        conexion.commit()
+    except Exception as e:
+        if conexion:
+            try:
+                conexion.rollback()
+            except Exception:
+                pass
+        print(f"[ModelSeguridad] No se pudo asegurar permisos de usuario: {e}")
+    finally:
+        if cursor:
+            cursor.close()
+        if conexion:
+            conexion.close()

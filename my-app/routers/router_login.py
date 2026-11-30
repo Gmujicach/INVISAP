@@ -5,12 +5,16 @@ from controllers.funciones_login import *
 from controllers.strategies import AuthContext, DatabaseLoginStrategy
 from services.bitacora_service import BitacoraService
 from models.model_seguridad import RolPermisoModel
+from app import get_limiter
+import logging
 import re
 from controllers.funciones_solicitud import obtener_dashboard_datos
 
 # Importar el servicio de email
 from flask import current_app
 from services.email_service import EmailService
+
+_logger = logging.getLogger('invisap.login')
 
 login_bp = Blueprint('login_bp', __name__)
 PATH_URL_LOGIN = "login"
@@ -164,13 +168,15 @@ def loginCliente():
                 session['name_surname'] = account['nombre']
                 session['email_user'] = account['correo']
                 session['rol'] = account.get('rol', 'Usuario')
+                # Activar expiración de sesión configurada en app.config
+                session.permanent = True
 
                 # Cachear permisos y perfil en sesión para evitar queries en cada request
                 try:
                     permisos = RolPermisoModel().obtener_nombres_modulos_por_rol(session['rol'])
                     session['permisos_cache'] = list(permisos) if permisos else []
                 except Exception as e:
-                    print(f"[login] Error cacheando permisos: {e}")
+                    _logger.warning('Error cacheando permisos: %s', e)
                     session['permisos_cache'] = []
 
                 try:
@@ -178,7 +184,7 @@ def loginCliente():
                     if perfil_data:
                         session['perfil_cache'] = perfil_data[0]
                 except Exception as e:
-                    print(f"[login] Error cacheando perfil: {e}")
+                    _logger.warning('Error cacheando perfil: %s', e)
                     session['perfil_cache'] = {}
 
                 flash('¡Inicio de sesión exitoso!', 'success')

@@ -148,7 +148,7 @@ class PrioridadModel(BaseModel):
 
     def __asegurar_tabla_prioridad(self):
         try:
-            conexion = self.obtener_conexion_estricta()
+            conexion = PrioridadModel.obtener_conexion_estricta()
             if conexion:
                 cursor = conexion.cursor()
                 cursor.execute("SHOW COLUMNS FROM prioridad LIKE 'estado'")
@@ -160,18 +160,16 @@ class PrioridadModel(BaseModel):
         except Exception as e:
             print(f"[DB] No se pudo asegurar tabla prioridad: {e}")
 
-    def __ejecutar_consulta(self, sql, valores=None, un_solo_registro=False, dictionary=True, buffered=False):
+    @staticmethod
+    def __ejecutar_consulta(sql, valores=None, un_solo_registro=False, dictionary=True, buffered=False):
         conexion = None
         cursor = None
         try:
-            conexion = self.obtener_conexion_estricta()
+            conexion = PrioridadModel.obtener_conexion_estricta()
             if not conexion:
                 return None if un_solo_registro else []
             cursor = conexion.cursor(dictionary=dictionary, buffered=buffered)
-            if valores:
-                cursor.execute(sql, valores)
-            else:
-                cursor.execute(sql)
+            cursor.execute(sql, valores or ())
             return cursor.fetchone() if un_solo_registro else cursor.fetchall()
         except Exception as e:
             print(f"[PrioridadModel] Error en consulta: {e}")
@@ -236,7 +234,8 @@ class PrioridadModel(BaseModel):
         sql = "UPDATE prioridad SET estado=0 WHERE id_gestion_prioridad=%s"
         return self.__ejecutar_modificacion(sql, (self.__id,), retornar_rowcount=True)
 
-    def __obtener_detalle_completo_db(self, id_prioridad):
+    @staticmethod
+    def __obtener_detalle_completo_db(id_prioridad):
         sql = """SELECT p.id_gestion_prioridad, p.rango_prioridad,
                       p.justificacion_cambio, p.tipo_obra, p.gravedad_sugerida,
                       p.origen, p.fecha_asignacion, p.responsable_ajuste,
@@ -286,15 +285,17 @@ class PrioridadModel(BaseModel):
                WHERE p.id_gestion_prioridad = %s
                GROUP BY p.id_gestion_prioridad
                LIMIT 1"""
-        return self.__ejecutar_consulta(sql, (id_prioridad,), un_solo_registro=True, dictionary=True, buffered=True)
+        return PrioridadModel.__ejecutar_consulta(sql, (id_prioridad,), un_solo_registro=True, dictionary=True, buffered=True)
 
-    def __obtener_por_id_db(self, id_prioridad):
+    @staticmethod
+    def __obtener_por_id_db(id_prioridad):
         sql = """SELECT id_gestion_prioridad, rango_prioridad, justificacion_cambio,
                       fecha_asignacion, responsable_ajuste, estado
                FROM prioridad WHERE id_gestion_prioridad=%s"""
-        return self.__ejecutar_consulta(sql, (id_prioridad,), un_solo_registro=True)
+        return PrioridadModel.__ejecutar_consulta(sql, (id_prioridad,), un_solo_registro=True)
 
-    def __listar_priorizadas_db(self, page=1, per_page=10, q='', riesgo='ALL', orden='rango_asc'):
+    @staticmethod
+    def __listar_priorizadas_db(page=1, per_page=10, q='', riesgo='ALL', orden='rango_asc'):
         where_clauses = ["p.estado = 1"]
         params = []
 
@@ -345,8 +346,6 @@ class PrioridadModel(BaseModel):
                    ON com.persona_id_persona = per.id_persona
             WHERE {where_sql}
         """
-        row = self.__ejecutar_consulta(count_sql, params, un_solo_registro=True)
-        total = row['total'] if row else 0
 
         offset = (max(1, page) - 1) * per_page
         sql = f"""
@@ -391,12 +390,32 @@ class PrioridadModel(BaseModel):
             ORDER BY {order_sql}
             LIMIT %s OFFSET %s
         """
-        filas = self.__ejecutar_consulta(sql, (*params, per_page, offset))
-        for f in filas:
-            f['rango_prioridad'] = float(f['rango_prioridad']) if f['rango_prioridad'] is not None else 0.0
-        return filas, total
 
-    def __obtener_datos_solicitud_db(self, id_solicitud):
+        conexion = PrioridadModel.obtener_conexion_estricta()
+        if not conexion:
+            return [], 0
+        cursor = None
+        try:
+            cursor = conexion.cursor(dictionary=True, buffered=True)
+            cursor.execute(count_sql, params)
+            row = cursor.fetchone()
+            total = row['total'] if row else 0
+            cursor.execute(sql, (*params, per_page, offset))
+            filas = cursor.fetchall()
+            for f in filas:
+                f['rango_prioridad'] = float(f['rango_prioridad']) if f['rango_prioridad'] is not None else 0.0
+            return filas, total
+        except Exception as e:
+            print(f"[PrioridadModel] Error listando priorizadas: {e}")
+            return [], 0
+        finally:
+            if cursor:
+                cursor.close()
+            if conexion:
+                conexion.close()
+
+    @staticmethod
+    def __obtener_datos_solicitud_db(id_solicitud):
         sql = """SELECT s.problematica       AS descripcion,
                       s.tipo_solicitud    AS tipo_solicitante,
                       p.municipio         AS municipio,
@@ -421,15 +440,17 @@ class PrioridadModel(BaseModel):
                       ON g.id_gravedad = ghp.gravedad_obra_id_gravedad
                      AND g.estado = 1
                WHERE s.id_solicitudes = %s AND s.estado = 1"""
-        return self.__ejecutar_consulta(sql, (id_solicitud,), un_solo_registro=True)
+        return PrioridadModel.__ejecutar_consulta(sql, (id_solicitud,), un_solo_registro=True)
 
-    def __obtener_gravedad_obra_db(self, gravedad_id):
+    @staticmethod
+    def __obtener_gravedad_obra_db(gravedad_id):
         sql = """SELECT id_gravedad, nivel_gravedad, criticidad
                  FROM gravedad_obra
                  WHERE id_gravedad = %s AND estado = 1"""
-        return self.__ejecutar_consulta(sql, (gravedad_id,), un_solo_registro=True)
+        return PrioridadModel.__ejecutar_consulta(sql, (gravedad_id,), un_solo_registro=True)
 
-    def __obtener_solicitudes_sin_priorizar_db(self):
+    @staticmethod
+    def __obtener_solicitudes_sin_priorizar_db():
         sql = """SELECT DISTINCT s.id_solicitudes       AS id,
                        s.fecha                  AS fecha,
                        s.problematica        AS descripcion,
@@ -462,9 +483,10 @@ class PrioridadModel(BaseModel):
                            OR pri.id_gestion_prioridad IS NULL
                            OR (pri.estado = 0 AND pri.origen = 'pendiente'))
                 ORDER BY s.fecha ASC"""
-        return self.__ejecutar_consulta(sql)
+        return PrioridadModel.__ejecutar_consulta(sql)
 
-    def __obtener_todas_solicitudes_db(self):
+    @staticmethod
+    def __obtener_todas_solicitudes_db():
         sql = """SELECT DISTINCT s.id_solicitudes       AS id,
                        s.fecha                  AS fecha,
                        s.problematica        AS descripcion,
@@ -491,12 +513,13 @@ class PrioridadModel(BaseModel):
                       AND g.estado = 1
                 WHERE s.estado = 1
                 ORDER BY s.fecha ASC"""
-        return self.__ejecutar_consulta(sql)
+        return PrioridadModel.__ejecutar_consulta(sql)
 
-    def __clasificar_nueva_solicitud_db(self, id_solicitud, responsable='IA'):
+    @staticmethod
+    def __clasificar_nueva_solicitud_db(id_solicitud, responsable='IA'):
         from services.ia_prioridad_service import clasificar_solicitud_ia
 
-        datos = self.__obtener_datos_solicitud_db(id_solicitud)
+        datos = PrioridadModel.obtener_datos_solicitud(id_solicitud)
         if not datos:
             return {"success": False, "message": "Solicitud no encontrada."}
 
@@ -511,7 +534,7 @@ class PrioridadModel(BaseModel):
             datos.get('tipo_solicitante'),
         )
 
-        calculo = self._calcular_puntaje_ponderado(
+        calculo = PrioridadModel._calcular_puntaje_ponderado(
             datos.get('tipo_solicitante'),
             resultado_ia.get('gravedad_valor'),
             resultado_ia.get('tipo_obra'),
@@ -521,7 +544,7 @@ class PrioridadModel(BaseModel):
         rango = calculo['rango_prioridad']
         justificacion = resultado_ia.get('justificacion', 'Clasificación automática por IA')
 
-        conexion = self.obtener_conexion_estricta()
+        conexion = PrioridadModel.obtener_conexion_estricta()
         if not conexion:
             return {"success": False, "message": "Error de conexión a la base de datos."}
 
@@ -597,10 +620,11 @@ class PrioridadModel(BaseModel):
             if conexion:
                 conexion.close()
 
-    def __procesar_solicitudes_pendientes_batch_db(self, responsable='IA'):
+    @staticmethod
+    def __procesar_solicitudes_pendientes_batch_db(responsable='IA'):
         import traceback
 
-        solicitudes = self.__obtener_solicitudes_sin_priorizar_db()
+        solicitudes = PrioridadModel.obtener_solicitudes_sin_priorizar()
         if not solicitudes:
             return {"success": True, "message": "No hay solicitudes pendientes.", "procesadas": 0}
 
@@ -610,7 +634,7 @@ class PrioridadModel(BaseModel):
 
         for solicitud in solicitudes:
             try:
-                resultado = self.__clasificar_nueva_solicitud_db(solicitud['id'], responsable)
+                resultado = PrioridadModel.clasificar_nueva_solicitud(solicitud['id'], responsable)
                 if resultado.get('success'):
                     procesadas += 1
                     datos = resultado['data']
@@ -643,10 +667,11 @@ class PrioridadModel(BaseModel):
             "detalle": resultados,
         }
 
-    def __procesar_todas_solicitudes_batch_db(self, responsable='IA'):
+    @staticmethod
+    def __procesar_todas_solicitudes_batch_db(responsable='IA'):
         import traceback
 
-        solicitudes = self.__obtener_todas_solicitudes_db()
+        solicitudes = PrioridadModel.obtener_todas_solicitudes()
         if not solicitudes:
             return {"success": True, "message": "No hay solicitudes para procesar.", "procesadas": 0}
 
@@ -656,7 +681,7 @@ class PrioridadModel(BaseModel):
 
         for solicitud in solicitudes:
             try:
-                resultado = self.__clasificar_nueva_solicitud_db(solicitud['id'], responsable)
+                resultado = PrioridadModel.clasificar_nueva_solicitud(solicitud['id'], responsable)
                 if resultado.get('success'):
                     procesadas += 1
                     resultados.append({
@@ -689,7 +714,8 @@ class PrioridadModel(BaseModel):
             "detalle": resultados,
         }
 
-    def __clasificar_solicitud_con_ia_db(self, id_solicitud, descripcion, gravedad_nivel=None,
+    @staticmethod
+    def __clasificar_solicitud_con_ia_db(id_solicitud, descripcion, gravedad_nivel=None,
                                          color_semaforo=None, municipio=None,
                                          parroquia=None, sector=None, ambito=None,
                                          responsable='IA'):
@@ -705,7 +731,7 @@ class PrioridadModel(BaseModel):
         gravedad_sugerida = resultado.get('gravedad_sugerida')
         origen = resultado.get('origen', 'ia')
 
-        conexion = self.obtener_conexion_estricta()
+        conexion = PrioridadModel.obtener_conexion_estricta()
         if not conexion:
             return {'success': False, 'message': 'Error de conexión a la base de datos.'}
 
@@ -746,7 +772,7 @@ class PrioridadModel(BaseModel):
                     "UPDATE solicitudes SET prioridad_id_gestion_prioridad=%s WHERE id_solicitudes=%s",
                     (id_prioridad, id_solicitud))
             conexion.commit()
-            return {'success': True, 'id_prioridad': id_prioridad, 'rango': rango, 'justificacion': justificacion}
+            return {'id_prioridad': id_prioridad, 'rango': rango, 'justificacion': justificacion}
         except Exception as e:
             conexion.rollback()
             print(f"[PrioridadModel] Error clasificando con IA: {e}")
@@ -814,52 +840,63 @@ class PrioridadModel(BaseModel):
         """Método público para borrado lógico de una prioridad."""
         return self.__eliminar_logico_db()
 
-    def obtener_detalle_completo(self, id_prioridad):
+    @staticmethod
+    def obtener_detalle_completo(id_prioridad):
         """Método público para obtener detalle completo de una prioridad."""
-        return self.__obtener_detalle_completo_db(id_prioridad)
+        return PrioridadModel.__obtener_detalle_completo_db(id_prioridad)
 
-    def obtener_por_id(self, id_prioridad):
+    @staticmethod
+    def obtener_por_id(id_prioridad):
         """Método público para obtener prioridad por ID."""
-        return self.__obtener_por_id_db(id_prioridad)
+        return PrioridadModel.__obtener_por_id_db(id_prioridad)
 
-    def listar_priorizadas(self, page=1, per_page=10, q='', riesgo='ALL', orden='rango_asc'):
+    @staticmethod
+    def listar_priorizadas(page=1, per_page=10, q='', riesgo='ALL', orden='rango_asc'):
         """Método público para listar priorizadas con paginación y filtros."""
-        return self.__listar_priorizadas_db(page, per_page, q, riesgo, orden)
+        return PrioridadModel.__listar_priorizadas_db(page, per_page, q, riesgo, orden)
 
-    def obtener_datos_solicitud(self, id_solicitud):
+    @staticmethod
+    def obtener_datos_solicitud(id_solicitud):
         """Método público para obtener datos de una solicitud."""
-        return self.__obtener_datos_solicitud_db(id_solicitud)
+        return PrioridadModel.__obtener_datos_solicitud_db(id_solicitud)
 
-    def obtener_gravedad_obra(self, gravedad_id):
+    @staticmethod
+    def obtener_gravedad_obra(gravedad_id):
         """Método público para obtener gravedad de obra."""
-        return self.__obtener_gravedad_obra_db(gravedad_id)
+        return PrioridadModel.__obtener_gravedad_obra_db(gravedad_id)
 
-    def obtener_solicitudes_sin_priorizar(self):
+    @staticmethod
+    def obtener_solicitudes_sin_priorizar():
         """Método público para obtener solicitudes sin priorizar."""
-        return self.__obtener_solicitudes_sin_priorizar_db()
+        return PrioridadModel.__obtener_solicitudes_sin_priorizar_db()
 
-    def obtener_todas_solicitudes(self):
+    @staticmethod
+    def obtener_todas_solicitudes():
         """Método público para obtener todas las solicitudes."""
-        return self.__obtener_todas_solicitudes_db()
+        return PrioridadModel.__obtener_todas_solicitudes_db()
 
-    def clasificar_nueva_solicitud(self, id_solicitud, responsable='IA'):
+    @staticmethod
+    def clasificar_nueva_solicitud(id_solicitud, responsable='IA'):
         """Método público para clasificar una nueva solicitud."""
-        return self.__clasificar_nueva_solicitud_db(id_solicitud, responsable)
+        return PrioridadModel.__clasificar_nueva_solicitud_db(id_solicitud, responsable)
 
-    def procesar_solicitudes_pendientes_batch(self, responsable='IA'):
+    @staticmethod
+    def procesar_solicitudes_pendientes_batch(responsable='IA'):
         """Método público para procesar solicitudes pendientes en lote."""
-        return self.__procesar_solicitudes_pendientes_batch_db(responsable)
+        return PrioridadModel.__procesar_solicitudes_pendientes_batch_db(responsable)
 
-    def procesar_todas_solicitudes_batch(self, responsable='IA'):
+    @staticmethod
+    def procesar_todas_solicitudes_batch(responsable='IA'):
         """Método público para procesar todas las solicitudes en lote."""
-        return self.__procesar_todas_solicitudes_batch_db(responsable)
+        return PrioridadModel.__procesar_todas_solicitudes_batch_db(responsable)
 
-    def clasificar_solicitud_con_ia(self, id_solicitud, descripcion, gravedad_nivel=None,
+    @staticmethod
+    def clasificar_solicitud_con_ia(id_solicitud, descripcion, gravedad_nivel=None,
                                     color_semaforo=None, municipio=None,
                                     parroquia=None, sector=None, ambito=None,
                                     responsable='IA'):
         """Método público para clasificar solicitud con IA."""
-        return self.__clasificar_solicitud_con_ia_db(
+        return PrioridadModel.__clasificar_solicitud_con_ia_db(
             id_solicitud, descripcion, gravedad_nivel, color_semaforo,
             municipio, parroquia, sector, ambito, responsable
         )

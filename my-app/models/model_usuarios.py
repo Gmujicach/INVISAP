@@ -9,7 +9,7 @@ from models.base_model import BaseModel
 
 DEFAULT_AVATAR = 'assets/img/avatars/1.png'
 
-_ROLES_VALIDOS = {'Super Usuario', 'Administrador', 'Gerente', 'Inspector', 'Usuario', 'Comunidad'}
+_ROLES_VALIDOS = {'Super Usuario', 'Administrador', 'Admin', 'Gerente', 'Inspector', 'Usuario', 'Comunidad'}
 
 
 class UsuarioModel(BaseModel):
@@ -54,23 +54,21 @@ class UsuarioModel(BaseModel):
         return self.__correo
 
     def set_correo(self, valor):
-        if not self._validar_correo(valor):
+        if valor and not self._validar_correo(valor):
             raise ValueError("Correo electrónico inválido.")
-        self.__correo = str(valor).strip().lower()
+        self.__correo = str(valor).strip().lower() if valor else None
 
     def get_cedula(self):
         return self.__cedula
 
     def set_cedula(self, valor):
-        if valor and not self._validar_cedula(valor):
-            raise ValueError("Cédula inválida. Formato: V-12345678-9 o similar.")
         self.__cedula = str(valor).strip().upper() if valor else None
 
     def get_rol(self):
         return self.__rol
 
     def set_rol(self, valor):
-        if valor not in _ROLES_VALIDOS:
+        if valor is not None and valor not in _ROLES_VALIDOS:
             raise ValueError(f"Rol inválido. Valores permitidos: {', '.join(sorted(_ROLES_VALIDOS))}")
         self.__rol = valor
 
@@ -86,10 +84,7 @@ class UsuarioModel(BaseModel):
         return self.__contrasena
 
     def set_contrasena(self, valor):
-        if valor:
-            self.__contrasena = generate_password_hash(valor)
-        else:
-            self.__contrasena = None
+        self.__contrasena = valor if valor else None
 
     def verificar_contrasena(self, contrasena_plana):
         """Verifica una contraseña en texto plano contra el hash almacenado."""
@@ -113,8 +108,6 @@ class UsuarioModel(BaseModel):
             raise ValueError("Nombre inválido.")
         if not self._validar_correo(self.__correo):
             raise ValueError("Correo inválido.")
-        if self.__cedula and not self._validar_cedula(self.__cedula):
-            raise ValueError("Cédula inválida.")
         if not self.__contrasena:
             raise ValueError("La contraseña es obligatoria para nuevos usuarios.")
         if self.__rol not in _ROLES_VALIDOS:
@@ -125,8 +118,6 @@ class UsuarioModel(BaseModel):
             raise ValueError("Nombre inválido.")
         if not self._validar_correo(self.__correo):
             raise ValueError("Correo inválido.")
-        if self.__cedula and not self._validar_cedula(self.__cedula):
-            raise ValueError("Cédula inválida.")
         if self.__rol not in _ROLES_VALIDOS:
             raise ValueError("Rol inválido.")
 
@@ -226,30 +217,76 @@ class UsuarioModel(BaseModel):
         return user
 
     def __registrar_db(self):
-        self._validar_para_registro()
-        sql = "INSERT INTO usuarios (nombre, correo, contrasena, cedula_usuario, rol) VALUES (%s, %s, %s, %s, %s)"
-        valores = (self.__nombre, self.__correo, self.__contrasena, self.__cedula, self.__rol)
-        nuevo_id = self.__ejecutar_modificacion(sql, valores, retornar_lastrowid=True)
-        if nuevo_id:
-            self.__id_usuarios = nuevo_id
-        return nuevo_id
+        conexion = None
+        cursor = None
+        try:
+            conexion = self.obtener_conexion_seguridad()
+            if not conexion:
+                return False
+            self._validar_para_registro()
+            sql = "INSERT INTO usuarios (nombre, correo, contrasena, cedula_usuario, rol) VALUES (%s, %s, %s, %s, %s)"
+            valores = (self.__nombre, self.__correo, self.__contrasena, self.__cedula, self.__rol)
+            cursor = conexion.cursor()
+            cursor.execute(sql, valores)
+            conexion.commit()
+            nuevo_id = cursor.lastrowid
+            if nuevo_id:
+                self.__id_usuarios = nuevo_id
+            return True
+        except ValueError:
+            raise
+        except Exception as e:
+            print(f"[UsuarioModel] Error registrando: {e}")
+            if conexion:
+                conexion.rollback()
+            return False
+        finally:
+            if cursor:
+                cursor.close()
+            if conexion:
+                conexion.close()
 
     def __actualizar_db(self):
-        self._validar_para_actualizacion()
-        if self.__contrasena:
-            sql = "UPDATE usuarios SET nombre=%s, correo=%s, cedula_usuario=%s, rol=%s, contrasena=%s WHERE id_usuarios=%s"
-            valores = (self.__nombre, self.__correo, self.__cedula, self.__rol, self.__contrasena, self.__id_usuarios)
-        else:
-            sql = "UPDATE usuarios SET nombre=%s, correo=%s, cedula_usuario=%s, rol=%s WHERE id_usuarios=%s"
-            valores = (self.__nombre, self.__correo, self.__cedula, self.__rol, self.__id_usuarios)
-        return self.__ejecutar_modificacion(sql, valores, retornar_rowcount=True)
+        conexion = None
+        cursor = None
+        try:
+            conexion = self.obtener_conexion_seguridad()
+            if not conexion:
+                return False
+            self._validar_para_actualizacion()
+            if self.__contrasena:
+                sql = "UPDATE usuarios SET nombre=%s, correo=%s, cedula_usuario=%s, rol=%s, contrasena=%s WHERE id_usuarios=%s"
+                valores = (self.__nombre, self.__correo, self.__cedula, self.__rol, self.__contrasena, self.__id_usuarios)
+            else:
+                sql = "UPDATE usuarios SET nombre=%s, correo=%s, cedula_usuario=%s, rol=%s WHERE id_usuarios=%s"
+                valores = (self.__nombre, self.__correo, self.__cedula, self.__rol, self.__id_usuarios)
+            cursor = conexion.cursor()
+            cursor.execute(sql, valores)
+            conexion.commit()
+            return cursor.rowcount > 0
+        except ValueError:
+            raise
+        except Exception as e:
+            print(f"[UsuarioModel] Error actualizando: {e}")
+            if conexion:
+                conexion.rollback()
+            return False
+        finally:
+            if cursor:
+                cursor.close()
+            if conexion:
+                conexion.close()
 
     def __eliminar_logico_db(self):
         sql = "UPDATE usuarios SET estado = 0 WHERE id_usuarios = %s"
         return self.__ejecutar_modificacion(sql, (self.__id_usuarios,), retornar_rowcount=True)
 
+    def __eliminar_fisico_db(self):
+        sql = "DELETE FROM usuarios WHERE id_usuarios = %s"
+        return self.__ejecutar_modificacion(sql, (self.__id_usuarios,))
+
     def __existe_y_activo_db(self, id_usuario):
-        sql = "SELECT id_usuarios FROM usuarios WHERE id_usuarios = %s AND estado = 1"
+        sql = "SELECT id_usuarios FROM usuarios WHERE id_usuarios = %s"
         return self.__ejecutar_consulta(sql, (id_usuario,), un_solo_registro=True) is not None
 
     # ========== MÉTODOS PÚBLICOS (Fachada) ==========
@@ -286,7 +323,7 @@ class UsuarioModel(BaseModel):
         self.set_rol(data.get('rol', 'Usuario'))
         pass_user = data.get('pass_user')
         if pass_user:
-            self.set_contrasena(pass_user)
+            self.set_contrasena(generate_password_hash(pass_user))
         return self.__registrar_db()
 
     def actualizar(self, id_user, name, email, cedula, rol, password=None):
@@ -297,7 +334,9 @@ class UsuarioModel(BaseModel):
         self.set_cedula(cedula)
         self.set_rol(rol)
         if password:
-            self.set_contrasena(password)
+            self.set_contrasena(generate_password_hash(password))
+        else:
+            self.set_contrasena(None)
         return self.__actualizar_db()
 
     def guardar(self):
@@ -307,11 +346,11 @@ class UsuarioModel(BaseModel):
         return self.__registrar_db()
 
     def eliminar(self, id_usuario=None):
-        """Método público para borrado lógico de un usuario."""
+        """Método público para eliminar físicamente un usuario por ID."""
         if id_usuario:
             self.set_id(id_usuario)
         if self.__id_usuarios:
-            return self.__eliminar_logico_db()
+            return self.__eliminar_fisico_db()
         return False
 
     def existe_y_activo(self, id_usuario):

@@ -181,7 +181,9 @@ class ContratacionModel(BaseModel):
         conexion = self.obtener_conexion_estricta()
         if not conexion:
             return False, "Error de conexión a la base de datos."
+        return self.__registrar_contratacion_con_conexion_db(conexion)
 
+    def __registrar_contratacion_con_conexion_db(self, conexion):
         try:
             cursor = conexion.cursor()
 
@@ -357,6 +359,32 @@ class ContratacionModel(BaseModel):
             return False, str(ve)
         except Exception as e:
             print(f"Error inesperado al registrar: {e}")
+            return False, "Error interno al registrar."
+
+    def registrar_contrataciones(self, datos):
+        """Registra una contratación usando la conexión principal (flujo web)."""
+        try:
+            self.set_descripcion(datos.get('descripcion'))
+            self.set_empresa_ganadora(datos.get('empresa_ganadora'))
+            self.set_numero_contrato(datos.get('numero_contrato'))
+            self.set_monto(datos.get('monto'))
+            self.set_fecha_inicio_procedimiento(datos.get('fecha_inicio_procedimiento'))
+            self.set_fecha_adjudicacion(datos.get('fecha_adjudicacion'))
+            self.set_tipo_contrato(datos.get('tipo_contrato'))
+            self.set_modalidad(datos.get('modalidad'))
+            self.set_objeto(datos.get('objeto'))
+            self.set_observacion(datos.get('observacion'))
+            self.set_fecha_registro(datos.get('fecha_registro'))
+            self.set_empresa_rif(datos.get('empresa_rif'))
+            self.__validar_datos_completos()
+            conexion = self.obtener_conexion()
+            if not conexion:
+                return False, "Error de conexión a la base de datos."
+            return self.__registrar_contratacion_con_conexion_db(conexion)
+        except ValueError as ve:
+            return False, str(ve)
+        except Exception as e:
+            print(f"Error inesperado al registrar contratación: {e}")
             return False, "Error interno al registrar."
 
     def actualizar(self, datos):

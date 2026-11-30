@@ -300,3 +300,93 @@ class MaquinariaModel(BaseModel):
             if cursor:
                 cursor.close()
             conexion.close()
+
+    # ========== API PÚBLICA ADICIONAL (validadores y fachadas) ==========
+
+    def validar_nombre(self, nombre):
+        """Valida el nombre y devuelve ``{'valido': bool}``."""
+        return {'valido': self._validar_nombre(nombre)}
+
+    def validar_tipo(self, tipo):
+        """Valida el tipo y devuelve ``{'valido': bool}``."""
+        return {'valido': self._validar_tipo(tipo)}
+
+    def obtener_maquinarias(self, page=1, per_page=10):
+        """Lista maquinarias activas paginadas."""
+        return self.__obtener_maquinarias_db(page, per_page)
+
+    def contar_maquinarias(self):
+        """Cuenta las maquinarias activas."""
+        return self.__contar_maquinarias_db()
+
+    def obtener_maquinarias_eliminadas(self):
+        """Lista las maquinarias dadas de baja (borrado lógico)."""
+        return self.__obtener_maquinarias_eliminadas_db()
+
+    def obtener_maquinaria_por_id(self, id_maquinaria):
+        """Obtiene una maquinaria por su identificador."""
+        return self.__obtener_maquinaria_por_id_db(id_maquinaria)
+
+    def restaurar_maquinaria(self, id_maquinaria):
+        """Restaura una maquinaria eliminada y reporta el resultado."""
+        conexion = self.obtener_conexion_estricta()
+        cursor = None
+        try:
+            cursor = conexion.cursor()
+            cursor.execute(
+                "UPDATE maquinaria SET estado = 1 WHERE id_maquinaria = %s AND estado = 0",
+                (id_maquinaria,),
+            )
+            conexion.commit()
+            if cursor.rowcount > 0:
+                return {'success': True, 'message': 'Maquinaria restaurada correctamente'}
+            return {'success': False, 'message': 'Maquinaria no encontrada o ya está activa'}
+        except Exception as e:
+            print(f"Error restaurando maquinaria: {e}")
+            return {'success': False, 'message': 'Error al restaurar en la base de datos'}
+        finally:
+            if cursor:
+                cursor.close()
+            if conexion:
+                conexion.close()
+
+    def registrar_maquinaria(self, nombre, tipo):
+        """Registra una maquinaria validando primero los datos de entrada."""
+        if not self._validar_nombre(nombre):
+            return {'success': False, 'message': 'El nombre debe tener al menos 3 caracteres'}
+        if not self._validar_tipo(tipo):
+            return {'success': False, 'message': 'Debe seleccionar un tipo válido'}
+        self.set_nombre_maquinaria(nombre)
+        self.set_tipo_maquinaria(tipo)
+        return self.__registrar_maquinaria_db()
+
+    def actualizar_maquinaria(self, id_maquinaria, nombre, tipo):
+        """Actualiza una maquinaria validando antes de ejecutar el SQL."""
+        if not self._validar_nombre(nombre):
+            return {'success': False, 'message': 'El nombre debe tener al menos 3 caracteres'}
+        if not self._validar_tipo(tipo):
+            return {'success': False, 'message': 'Debe seleccionar un tipo válido'}
+        self.set_nombre_maquinaria(nombre)
+        self.set_tipo_maquinaria(tipo)
+        conexion = self.obtener_conexion_estricta()
+        cursor = None
+        try:
+            cursor = conexion.cursor()
+            cursor.execute(
+                "UPDATE maquinaria SET nombre_maquinaria = %s, tipo_maquinaria = %s WHERE id_maquinaria = %s",
+                (self.__nombre_maquinaria.strip(), self.__tipo_maquinaria, id_maquinaria),
+            )
+            conexion.commit()
+            return {'success': True, 'message': 'Maquinaria actualizada correctamente'}
+        except Exception as e:
+            print(f"Error actualizando maquinaria: {e}")
+            return {'success': False, 'message': 'Error al actualizar en la base de datos'}
+        finally:
+            if cursor:
+                cursor.close()
+            if conexion:
+                conexion.close()
+
+    def eliminar_maquinaria(self, id_maquinaria):
+        """Elimina lógicamente la maquinaria respetando su uso en proyectos."""
+        return self.__eliminar_maquinaria_db(id_maquinaria)

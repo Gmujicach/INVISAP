@@ -582,3 +582,7 @@ class ProyectoModel(BaseModel):
     def validar_codigo(self, codigo_proyecto):
         """Método público para validar código de proyecto."""
         return self.__validar_codigo_proyecto_db(codigo_proyecto)
+
+    def validar_codigo_proyecto(self, codigo_proyecto):
+        """Alias público para validar código de proyecto (AJAX)."""
+        return self.__validar_codigo_proyecto_db(codigo_proyecto)
