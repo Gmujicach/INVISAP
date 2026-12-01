@@ -269,6 +269,9 @@ function triggerEmpleadosDashboard() {
     `;
     
     openDashboard(content);
+    if (typeof window.INVISAP_defaultDateInputs === 'function') {
+        window.INVISAP_defaultDateInputs(document.getElementById('formEmpleadoDashboard'));
+    }
 }
 
 /**

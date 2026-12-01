@@ -41,18 +41,18 @@
       }
 
       /* --- Pantalla de Configuración (Hub) --- */
-      #modalConfig .modal-content { border-radius: 20px; }
+      #modalConfig .modal-content { border-radius: var(--inv-modal-radius); }
       .config-hero {
-        border-top-left-radius: 20px;
-        border-top-right-radius: 20px;
+        border-top-left-radius: var(--inv-modal-radius);
+        border-top-right-radius: var(--inv-modal-radius);
       }
       #modalAccesibilidad .modal-header {
-        border-top-left-radius: 20px;
-        border-top-right-radius: 20px;
+        border-top-left-radius: var(--inv-modal-radius);
+        border-top-right-radius: var(--inv-modal-radius);
       }
       #modalAbout .modal-content > .position-relative {
-        border-top-left-radius: 20px;
-        border-top-right-radius: 20px;
+        border-top-left-radius: var(--inv-modal-radius);
+        border-top-right-radius: var(--inv-modal-radius);
       }
       #modalConfig .modal-dialog,
       #modalAccesibilidad .modal-dialog,
@@ -146,7 +146,7 @@
       }
 
       /* --- Modal Accesibilidad --- */
-      #modalAccesibilidad .modal-content { border-radius: 16px; }
+      #modalAccesibilidad .modal-content { border-radius: var(--inv-modal-radius); }
       #modalAccesibilidad code {
         background: #f1f1f7;
         padding: 1px 5px;
@@ -160,7 +160,7 @@
       }
 
       /* --- Modal Acerca de --- */
-      #modalAbout .modal-content { border-radius: 20px; }
+      #modalAbout .modal-content { border-radius: var(--inv-modal-radius); }
       .about-logo {
         width: 84px; height: 84px;
         border-radius: 24px;
@@ -1181,6 +1181,7 @@
       <!-- Tours base: 'home' para el dashboard y 'default' como respaldo universal -->
       <script src="{{ url_for('static', filename='js/tour/home/tour.js') }}"></script>
       <script src="{{ url_for('static', filename='js/tour/default/tour.js') }}"></script>
+      <script src="{{ url_for('static', filename='js/ui/date-defaults.js') }}"></script>
       {% block customJS %} {% endblock %}
       <!-- Notificaciones: carga, render y acciones -->
       <script src="{{ url_for('static', filename='js/cpanel-utility.js') }}"></script>

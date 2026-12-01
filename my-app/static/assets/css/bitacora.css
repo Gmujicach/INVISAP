@@ -225,7 +225,7 @@ body.dark-mode .text-muted {
    Modal Detalle Bitácora
    ============================================ */
 #modalDetalleBitacora .modal-content {
-  border-radius: 20px;
+  border-radius: var(--inv-modal-radius);
   overflow: hidden;
 }
 #modalDetalleBitacora .modal-header {

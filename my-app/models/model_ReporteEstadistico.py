@@ -9,8 +9,169 @@ from models.base_model import BaseModel
 class ReporteEstadisticoModel(BaseModel):
     """Modelo de reportes estadísticos con encapsulamiento (POO)."""
 
+    MODULOS_REPORTE = {
+        'solicitudes': {
+            'nombre': 'Solicitudes',
+            'bd': 'principal',
+            'tablas': ['solicitudes', 'persona', 'particular', 'institucion', 'comunidad'],
+        },
+        'gravedad_obra': {
+            'nombre': 'Gravedad de la Obra',
+            'bd': 'principal',
+            'tablas': ['gravedad_obra', 'gravedad_obra_has_prioridad'],
+        },
+        'prioridad': {
+            'nombre': 'Prioridad',
+            'bd': 'principal',
+            'tablas': ['prioridad'],
+        },
+        'asignar_proyectos': {
+            'nombre': 'Asignar Proyectos',
+            'bd': 'principal',
+            'tablas': ['proyecto', 'proyecto_has_maquinaria', 'proyecto_has_solicitudes'],
+        },
+        'maquinaria': {
+            'nombre': 'Maquinaria',
+            'bd': 'principal',
+            'tablas': ['maquinaria'],
+        },
+        'contrataciones': {
+            'nombre': 'Contratación',
+            'bd': 'principal',
+            'tablas': ['contratacion'],
+        },
+        'empresas': {
+            'nombre': 'Empresas',
+            'bd': 'principal',
+            'tablas': ['empresa', 'empresa_requisito'],
+        },
+        'obras': {
+            'nombre': 'Obras',
+            'bd': 'principal',
+            'tablas': ['obra', 'semaforo'],
+        },
+        'empleados': {
+            'nombre': 'Empleados',
+            'bd': 'principal',
+            'tablas': ['empleados', 'catalogo_cargos'],
+        },
+        'inspecciones': {
+            'nombre': 'Inspecciones',
+            'bd': 'principal',
+            'tablas': ['inspeccion'],
+        },
+        'evidencias': {
+            'nombre': 'Evidencias',
+            'bd': 'principal',
+            'tablas': ['evidencia'],
+        },
+        'informe_avance': {
+            'nombre': 'Informe Avance de Obras',
+            'bd': 'principal',
+            'tablas': ['avance', 'informe_avance_obra', 'recurso_obra'],
+        },
+        'publicaciones': {
+            'nombre': 'Publicaciones',
+            'bd': 'principal',
+            'tablas': ['publicacion'],
+        },
+        'reportes_excel': {
+            'nombre': 'Reportes Excel',
+            'bd': 'principal',
+            'tablas': [],
+        },
+        'reportes_pdf': {
+            'nombre': 'Reportes PDF',
+            'bd': 'principal',
+            'tablas': [],
+        },
+        'reportes_estadisticos': {
+            'nombre': 'Reportes Estadísticos',
+            'bd': 'principal',
+            'tablas': ['reporte'],
+        },
+        'usuarios': {
+            'nombre': 'Usuarios',
+            'bd': 'seguridad',
+            'tablas': ['usuarios', 'notificaciones'],
+        },
+        'permisos_rol': {
+            'nombre': 'Permisos por Rol',
+            'bd': 'seguridad',
+            'tablas': ['modulos', 'roles', 'roles_permisos', 'usuarios_permisos'],
+        },
+        'administrar_respaldos': {
+            'nombre': 'Administrar Respaldos',
+            'bd': 'seguridad',
+            'tablas': ['administracion_respaldos'],
+        },
+        'bitacora': {
+            'nombre': 'Bitácora',
+            'bd': 'seguridad',
+            'tablas': ['bitacora'],
+        },
+    }
+
     def __init__(self):
         pass
+
+    def __seleccionar_modulos_reporte(self, tipo_reporte):
+        if tipo_reporte == 'general':
+            return list(self.MODULOS_REPORTE.items())
+        modulo = self.MODULOS_REPORTE.get(tipo_reporte)
+        if modulo is None:
+            raise ValueError(f'Tipo de reporte estadístico no válido: {tipo_reporte}')
+        return [(tipo_reporte, modulo)]
+
+    def __obtener_conexion_reporte(self, base_datos):
+        if base_datos == 'principal':
+            return self.obtener_conexion_estricta()
+        return self.obtener_conexion_seguridad()
+
+    def obtener_resumen_modulo(self, tipo_reporte):
+        """Retorna conteos por módulo/tabla sin cargar los registros completos."""
+        modulos = self.__seleccionar_modulos_reporte(tipo_reporte)
+        tablas_por_bd = {}
+        for _, modulo in modulos:
+            if modulo['tablas']:
+                tablas_por_bd.setdefault(modulo['bd'], set()).update(modulo['tablas'])
+
+        conexiones = {}
+        conteos = {}
+        resumen = []
+        try:
+            for base_datos, tablas in tablas_por_bd.items():
+                conexiones[base_datos] = self.__obtener_conexion_reporte(base_datos)
+                cursor = conexiones[base_datos].cursor(dictionary=True)
+                try:
+                    tabla_nombres = sorted(tablas)
+                    consultas = [
+                        f"SELECT %s AS tabla, COUNT(*) AS total FROM `{tabla}`"
+                        for tabla in tabla_nombres
+                    ]
+                    cursor.execute(' UNION ALL '.join(consultas), tuple(tabla_nombres))
+                    conteos[base_datos] = {
+                        fila['tabla']: int(fila['total'])
+                        for fila in cursor.fetchall()
+                    }
+                finally:
+                    cursor.close()
+
+            for _, modulo in modulos:
+                base_datos = modulo['bd']
+                tablas = [
+                    {'tabla': tabla, 'total': conteos[base_datos][tabla]}
+                    for tabla in modulo['tablas']
+                ]
+                resumen.append({
+                    'modulo': modulo['nombre'],
+                    'tablas': tablas,
+                    'total': sum(tabla['total'] for tabla in tablas),
+                })
+        finally:
+            for conexion in conexiones.values():
+                conexion.close()
+        return resumen
 
     # ========== MÉTODOS PRIVADOS DE BASE DE DATOS ==========
 

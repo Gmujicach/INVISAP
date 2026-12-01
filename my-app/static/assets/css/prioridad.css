@@ -527,7 +527,7 @@ body.dark-mode .btn-close.btn-close-round:focus {
   .btn-action-icon { width: 30px; height: 30px; border-radius: 8px; }
   .pagination .page-link { padding: 0.4rem 0.6rem; min-width: 34px; font-size: 0.82rem; }
   .modal-dialog { margin: 0.5rem; }
-  .modal-content { border-radius: 14px; }
+  .modal-content { border-radius: var(--inv-modal-radius); }
 }
 
 /* ---------- Móvil grande / phablet (≤480px) ---------- */
