@@ -15,6 +15,8 @@
 (function () {
   'use strict';
 
+  if (window.ValidacionesRegex) return;
+
   const COLOR_CORPORATIVO = '#cca025';
   const COLOR_ERROR = '#dc3545';
   const COLOR_EXITO = '#198754';
@@ -221,8 +223,45 @@
     return hint;
   }
 
+  function getOrCreateStatusIcon(input) {
+    let label = input.labels && input.labels.length ? input.labels[0] : null;
+    if (!label && typeof input.closest === 'function') {
+      const field = input.closest('.form-group, .mb-3, [class*="col-"]');
+      label = field ? field.querySelector('label') : null;
+    }
+    if (!label) return null;
+
+    let icon = label.querySelector('.validacion-estado');
+    if (!icon) {
+      icon = document.createElement('span');
+      icon.className = 'validacion-estado ms-2';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.style.fontWeight = '700';
+      label.appendChild(icon);
+    }
+    return icon;
+  }
+
+  function setStatusIcon(input, isValid) {
+    const icon = getOrCreateStatusIcon(input);
+    if (!icon) return;
+
+    if (isValid === null) {
+      icon.textContent = '';
+      icon.style.display = 'none';
+      icon.removeAttribute('title');
+      return;
+    }
+
+    icon.textContent = isValid ? '✓' : '!';
+    icon.style.color = isValid ? COLOR_EXITO : COLOR_ERROR;
+    icon.style.display = 'inline';
+    icon.title = isValid ? 'Formato correcto' : 'Revise este campo';
+  }
+
   function setInputState(input, isValid, message) {
     const help = getOrCreateHelp(input);
+    setStatusIcon(input, isValid);
     if (isValid === null) {
       input.classList.remove('is-valid', 'is-invalid');
       help.style.display = 'none';
@@ -230,14 +269,118 @@
     } else if (isValid) {
       input.classList.remove('is-invalid');
       input.classList.add('is-valid');
-      help.style.display = 'none';
-      help.textContent = '';
+      help.classList.remove('invalid-feedback');
+      help.classList.add('valid-feedback');
+      help.style.color = COLOR_EXITO;
+      help.textContent = message || 'Formato correcto.';
+      help.style.display = 'block';
     } else {
       input.classList.remove('is-valid');
       input.classList.add('is-invalid');
+      help.classList.remove('valid-feedback');
+      help.classList.add('invalid-feedback');
+      help.style.color = COLOR_ERROR;
       help.textContent = message;
       help.style.display = 'block';
     }
+  }
+
+  function normalizarTexto(input) {
+    if (!input || input.readOnly || input.type === 'password' || input.type === 'hidden') return;
+    if (!/^(text|search|email|tel|url)$/.test(input.type || '')) return;
+
+    const valor = input.value;
+    const admiteCursor = /^(text|search|tel|url)$/.test(input.type || '');
+    const cursor = admiteCursor && typeof input.selectionStart === 'number' ? input.selectionStart : null;
+    const textoNormalizado = valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (valor === textoNormalizado) return;
+
+    input.value = textoNormalizado;
+    if (cursor !== null && typeof input.setSelectionRange === 'function') {
+      const cursorNormalizado = valor.slice(0, cursor).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length;
+      input.setSelectionRange(cursorNormalizado, cursorNormalizado);
+    }
+  }
+
+  function normalizarTextoArea(textarea) {
+    const valor = textarea.value;
+    const cursor = typeof textarea.selectionStart === 'number' ? textarea.selectionStart : null;
+    const textoNormalizado = valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (valor === textoNormalizado) return;
+
+    textarea.value = textoNormalizado;
+    if (cursor !== null) {
+      const cursorNormalizado = valor.slice(0, cursor).normalize('NFD').replace(/[\u0300-\u036f]/g, '').length;
+      textarea.setSelectionRange(cursorNormalizado, cursorNormalizado);
+    }
+  }
+
+  function tieneTildes(valor) {
+    const textoNormalizado = (valor || '').normalize('NFD');
+    return /[\u0300-\u036f]/.test(textoNormalizado);
+  }
+
+  function obtenerMensajeNativo(control) {
+    const validity = control.validity;
+    if (validity.valueMissing) return 'Este campo es obligatorio.';
+    if (validity.typeMismatch) {
+      if (control.type === 'email') return 'Ingrese un correo electronico valido.';
+      if (control.type === 'url') return 'Ingrese una URL valida.';
+      return 'El valor ingresado no tiene un formato valido.';
+    }
+    if (validity.patternMismatch) {
+      return control.title || 'El formato ingresado no es valido.';
+    }
+    if (validity.tooShort) return 'Ingrese al menos ' + control.minLength + ' caracteres.';
+    if (validity.tooLong) return 'No exceda ' + control.maxLength + ' caracteres.';
+    if (validity.rangeUnderflow) return 'El valor minimo permitido es ' + control.min + '.';
+    if (validity.rangeOverflow) return 'El valor maximo permitido es ' + control.max + '.';
+    if (validity.stepMismatch) return 'Ingrese un valor permitido para este campo.';
+    if (validity.badInput) return 'Ingrese un valor valido.';
+    if (validity.customError) return control.validationMessage || 'El valor ingresado no es valido.';
+    return 'El valor ingresado no es valido.';
+  }
+
+  function validarControl(control, mostrarVacio) {
+    if (!control || control.disabled) return true;
+
+    if (control.tagName === 'INPUT') normalizarTexto(control);
+    if (control.tagName === 'TEXTAREA') normalizarTextoArea(control);
+
+    if (control.matches('select[data-validar-endpoint], select[data-validar-url-template]')) {
+      if (control.classList.contains('is-validating')) {
+        setInputState(control, false, 'Espere a que finalice la verificacion.');
+        return false;
+      }
+      if (control.classList.contains('is-invalid')) return false;
+    }
+
+    const esOcultoOReadonly = control.type === 'hidden' || control.readOnly;
+    if (control.required && esOcultoOReadonly && !(control.value || '').trim()) {
+      setInputState(control, false, 'Este campo es obligatorio.');
+      return false;
+    }
+
+    if (control.type === 'password' && tieneTildes(control.value)) {
+      setInputState(control, false, 'La contrasena no debe contener tildes.');
+      return false;
+    }
+
+    const validaRegla = typeof control._validarCampo !== 'function' || control._validarCampo();
+    if (!validaRegla) return false;
+
+    if (!control.validity.valid) {
+      setInputState(control, false, obtenerMensajeNativo(control));
+      return false;
+    }
+
+    if (!control.value && !control.required) {
+      setInputState(control, null);
+      return true;
+    }
+
+    if (mostrarVacio || control.value) setInputState(control, true, 'Formato correcto.');
+    return true;
   }
 
   // ============================================================
@@ -444,6 +587,45 @@
     if (form.dataset.validacionesRegexDone === 'true') return;
     form.dataset.validacionesRegexDone = 'true';
 
+    const obtenerControlesValidables = function () {
+      return Array.from(form.querySelectorAll('input, textarea, select')).filter(function (control) {
+        return !control.matches('input[type="button"], input[type="submit"], input[type="reset"]');
+      });
+    };
+
+    form.addEventListener('input', function (event) {
+      const control = event.target;
+      if (control && control.tagName === 'INPUT') normalizarTexto(control);
+      if (control && control.tagName === 'TEXTAREA') normalizarTextoArea(control);
+    }, true);
+    form.addEventListener('focusout', function (event) {
+      const control = event.target;
+      if (control && control.tagName === 'INPUT') normalizarTexto(control);
+      if (control && control.tagName === 'TEXTAREA') normalizarTextoArea(control);
+    }, true);
+
+    const validarEvento = function (event, mostrarVacio) {
+      const control = event.target;
+      if (
+        control &&
+        control.form === form &&
+        control.matches('input, textarea, select') &&
+        !control.matches('input[type="button"], input[type="submit"], input[type="reset"]')
+      ) {
+        validarControl(control, mostrarVacio);
+      }
+    };
+
+    form.addEventListener('input', function (event) {
+      validarEvento(event, false);
+    });
+    form.addEventListener('change', function (event) {
+      validarEvento(event, false);
+    });
+    form.addEventListener('focusout', function (event) {
+      validarEvento(event, true);
+    });
+
     // 1. Placeholders dorados (Ley de Hick) - ya en HTML, pero reforzamos
     form.querySelectorAll('input[placeholder], textarea[placeholder], select[placeholder]').forEach(el => {
       el.style.setProperty('--placeholder-color', COLOR_CORPORATIVO);
@@ -568,12 +750,11 @@
         ? 'Ej. ' + input.placeholder.replace(/^Ej\.\s*/i, '')
         : msg;
 
-      input.addEventListener('input', function () {
-        Validadores.validarTexto(input, regla.regex, msg);
-      });
-      input.addEventListener('blur', function () {
-        Validadores.validarTexto(input, regla.regex, msg);
-      });
+      input._validarCampo = function () {
+        return Validadores.validarTexto(input, regla.regex, msg);
+      };
+      input.addEventListener('input', input._validarCampo);
+      input.addEventListener('blur', input._validarCampo);
     });
 
     // 3. Selects con catálogos
@@ -602,7 +783,8 @@
         const hint = getOrCreateHint(select);
         hint.textContent = 'Seleccione una opción válida del catálogo.';
 
-        select.addEventListener('change', () => Validadores.validarSelectCatalogo(select, catalogo));
+        select._validarCampo = () => Validadores.validarSelectCatalogo(select, catalogo);
+        select.addEventListener('change', select._validarCampo);
         // Validar al inicio
         Validadores.validarSelectCatalogo(select, catalogo);
       }
@@ -612,25 +794,30 @@
     form.querySelectorAll('select[required]:not([name="cargo"]):not([name="rol"]):not([name="tipo_solicitud"]):not([name="estatus"]):not([name="com_municipio"]):not([name="inst_municipio"]):not([name="part_municipio"]):not([name="tipo_problematica"]):not([name="tipo_maquinaria"]):not([name="tipo_inspeccion"]):not([name="tipo_contrato"]):not([name="modalidad"]):not([name="objeto"]):not([name="moneda_p"]):not([name="moneda_select"])').forEach(select => {
       const hint = getOrCreateHint(select);
       hint.textContent = 'Seleccione una opción.';
-      select.addEventListener('change', () => Validadores.validarSelectRequerido(select));
+      select._validarCampo = () => Validadores.validarSelectRequerido(select);
+      select.addEventListener('change', select._validarCampo);
     });
 
     // 5. Validación de fechas con comparación
     const fechaInicio = form.querySelector('[name="fecha_inicio"], [name="fecha_inicio_procedimiento"], [name="fecha_ingreso"]');
     const fechaFin = form.querySelector('[name="fecha_fin"], [name="fecha_adjudicacion"]');
     if (fechaInicio && fechaFin) {
+      fechaInicio._validarCampo = () => Validadores.validarFecha(fechaInicio, null, fechaFin.value || null);
+      fechaFin._validarCampo = () => Validadores.validarFecha(fechaFin, fechaInicio.value || null);
       fechaInicio.addEventListener('change', () => {
-        Validadores.validarFecha(fechaInicio);
-        Validadores.validarFecha(fechaFin, fechaInicio.value);
+        fechaInicio._validarCampo();
+        fechaFin._validarCampo();
       });
       fechaFin.addEventListener('change', () => {
-        Validadores.validarFecha(fechaFin, fechaInicio.value);
-        Validadores.validarFecha(fechaInicio, null, fechaFin.value);
+        fechaFin._validarCampo();
+        fechaInicio._validarCampo();
       });
     } else if (fechaInicio) {
-      fechaInicio.addEventListener('change', () => Validadores.validarFecha(fechaInicio));
+      fechaInicio._validarCampo = () => Validadores.validarFecha(fechaInicio);
+      fechaInicio.addEventListener('change', fechaInicio._validarCampo);
     } else if (fechaFin) {
-      fechaFin.addEventListener('change', () => Validadores.validarFecha(fechaFin));
+      fechaFin._validarCampo = () => Validadores.validarFecha(fechaFin);
+      fechaFin.addEventListener('change', fechaFin._validarCampo);
     }
 
     // 6. Números enteros (porcentaje, certificaciones, etc.)
@@ -639,12 +826,41 @@
       const max = parseInt(input.getAttribute('max')) || 100;
       const hint = getOrCreateHint(input);
       hint.textContent = `Número entero entre ${min} y ${max}.`;
-      input.addEventListener('input', () => Validadores.validarEntero(input, min, max));
-      input.addEventListener('blur', () => Validadores.validarEntero(input, min, max));
+      input._validarCampo = () => Validadores.validarEntero(input, min, max);
+      input.addEventListener('input', input._validarCampo);
+      input.addEventListener('blur', input._validarCampo);
     });
 
     // 6.b Selects con validación asíncrona de existencia (data-validar-endpoint)
     Validadores.initSelectAsync(form);
+
+    obtenerControlesValidables().forEach(function (control) {
+      if (control.value) validarControl(control, true);
+    });
+
+    form.addEventListener('invalid', function (event) {
+      const control = event.target;
+      if (control && control.validity && !control.validity.valid) {
+        setInputState(control, false, obtenerMensajeNativo(control));
+      }
+    }, true);
+
+    form.addEventListener('submit', function (event) {
+      let primerInvalido = null;
+      obtenerControlesValidables().forEach(function (control) {
+        if (!validarControl(control, true) && !primerInvalido) {
+          primerInvalido = control;
+        }
+      });
+
+      if (primerInvalido) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        form.classList.add('was-validated');
+        primerInvalido.focus();
+      }
+    }, true);
 
     // 7. Prevenir envío si hay errores
     form.addEventListener('submit', function (e) {
@@ -692,7 +908,7 @@
 
   // Auto-inicializar formularios con clase .needs-validation
   document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('form.needs-validation, form[id^="form"]').forEach(function (form) {
+    document.querySelectorAll('form').forEach(function (form) {
       if (!form.dataset.validacionesRegexInited) {
         form.dataset.validacionesRegexInited = 'true';
         initFormulario(form);
