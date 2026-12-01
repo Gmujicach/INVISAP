@@ -369,9 +369,13 @@
                                 icon: 'success',
                                 title: 'Eliminado',
                                 text: data.message,
-                                confirmButtonText: 'Entendido'
-                            }).then(() => {
-                                window.location.href = "{{ url_for('obra_bp.vista_gestionar_obras') }}";
+                                showCancelButton: true,
+                                confirmButtonText: 'Ver obras',
+                                cancelButtonText: 'Continuar aquí'
+                            }).then((resultado) => {
+                                if (resultado.isConfirmed) {
+                                    window.location.assign("{{ url_for('obra_bp.vista_gestionar_obras') }}");
+                                }
                             });
                         } else {
                             Swal.fire({

@@ -4,6 +4,10 @@
     const container = document.getElementById('dashboardInjectedContent');
     
     container.innerHTML = htmlContent;
+    const form = container.querySelector('form');
+    if (form && window.ValidacionesRegex) {
+        window.ValidacionesRegex.initFormulario(form);
+    }
     panel.classList.add('open');
     overlay.style.display = 'block';
 }
@@ -25,7 +29,7 @@ function eliminarUsuario(id) {
                         row.style.opacity = '0';
                         setTimeout(function() { row.remove(); }, 400);
                     } else {
-                        setTimeout(function() { location.reload(); }, 800);
+                        console.error('No se pudo actualizar la tabla de usuarios: la fila no esta presente en la vista.');
                     }
                 } else {
                     alert(data && data.message ? data.message : 'Error al eliminar');
@@ -61,10 +65,11 @@ function triggerUsuariosDashboard() {
     const content = `
       <div class="dashboard-section">
         <h4 class="fw-bold mb-4" style="color: #08b324;"><i class="bi bi-person-plus-fill me-2"></i>Registrar</h4>
-        <form action="/saved-register" method="POST">
-          <div class="mb-3"><label class="form-label">Nombre</label><input type="text" name="name_surname" class="form-control" required></div>
-          <div class="mb-3"><label class="form-label">Email</label><input type="email" name="email_user" class="form-control" required></div>
-          <div class="mb-4"><label class="form-label">Clave</label><input type="password" name="pass_user" class="form-control" required></div>
+        <form action="/saved-register" method="POST" data-ajax-follow-redirect>
+          <div class="mb-3"><label class="form-label">Nombre</label><input type="text" name="nombre" class="form-control" placeholder="Ej: Juan Pérez" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ0-9_.\\-\\s]{3,50}" minlength="3" maxlength="50" required></div>
+          <div class="mb-3"><label class="form-label">Cédula</label><input type="text" name="cedula_usuario" class="form-control" pattern="[0-9]{7,10}" maxlength="10" required></div>
+          <div class="mb-3"><label class="form-label">Email</label><input type="email" name="correo" class="form-control" required></div>
+          <div class="mb-4"><label class="form-label">Clave</label><input type="password" name="pass_user" class="form-control" minlength="8" maxlength="12" pattern="(?=.*[A-Za-zÁÉÍÓÚáéíóúÑñ])(?=.*[^A-Za-z0-9ÁÉÍÓÚáéíóúÑñ]).{8,12}" required></div>
           <button type="submit" class="btn w-100 text-white" style="background-color: #08b324;">Registrar</button>
         </form>
       </div>

@@ -112,10 +112,9 @@ async function actualizarInformeConFetch(form) {
 
         if (response.ok && result.status === 'success') {
             mostrarAlerta('success', result.message);
-            setTimeout(() => {
-                recargarTablaInformes();
-                window.location.href = '/inf_avance_obra';
-            }, 800);
+            if (document.querySelector('#tablaInformes tbody')) {
+                await recargarTablaInformes();
+            }
         } else {
             mostrarAlerta('error', result.message || 'Error al actualizar el informe');
         }
@@ -455,24 +454,17 @@ async function recargarTablaInformes() {
     console.log('Recargando tabla de informes...');
     
     try {
-        // 1. Obtener datos actualizados del servidor
-        const response = await fetch('/api/informes/listar-json');
-        const informes = await response.json();
-        console.log(`Informes obtenidos: ${informes.length}`);
-        
-        // 2. Obtener tbody de la tabla
         const tbody = document.querySelector('#tablaInformes tbody');
         if (!tbody) {
-            // Si la vista no tiene la tabla, se actualiza el listado desde el
-            // servidor antes de recurrir a una recarga completa.
-            if (window.INVISAP_AJAX) {
-                window.INVISAP_AJAX.refrescarListadoActual('tablaInformes', { origen: 'inf_avance_obra' })
-                    .then(function (ok) { if (!ok) window.location.reload(); });
-                return;
-            }
-            window.location.reload();
+            console.warn('No se puede actualizar el listado de informes: esta vista no contiene la tabla.');
             return;
         }
+
+        // 1. Obtener datos actualizados del servidor
+        const response = await fetch('/api/informes/listar-json');
+        if (!response.ok) throw new Error(`El servidor respondio con estado ${response.status}.`);
+        const informes = await response.json();
+        console.log(`Informes obtenidos: ${informes.length}`);
         
         // 3. Limpiar tabla
         tbody.innerHTML = '';
@@ -501,17 +493,13 @@ async function recargarTablaInformes() {
         
         // 5. Actualizar contadores
         actualizarContadorInformes();
+        if (typeof inicializarPaginacionInformes === 'function') {
+            inicializarPaginacionInformes();
+        }
         console.log('✓ Tabla recargada exitosamente');
         
     } catch (error) {
         console.error('Error recargando tabla:', error);
-        // Se intenta un refresco por AJAX antes de la recarga completa.
-        if (window.INVISAP_AJAX) {
-            window.INVISAP_AJAX.refrescarListadoActual('tablaInformes', { origen: 'inf_avance_obra' })
-                .then(function (ok) { if (!ok) window.location.reload(); });
-            return;
-        }
-        window.location.reload();
     }
 }
 
@@ -520,6 +508,7 @@ async function recargarTablaInformes() {
  */
 function crearFilaInforme(informe) {
     const tr = document.createElement('tr');
+    tr.className = 'fila-informe fade-in';
     const porcentaje = informe.porcentaje_avance || 0;
     const badgeClass = getBadgeClass(informe.estado);
     

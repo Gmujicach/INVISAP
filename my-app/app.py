@@ -14,7 +14,7 @@ def _get_loader(name):
 
 pkgutil.get_loader = _get_loader
 
-from flask import Flask, session, request, redirect, url_for, jsonify
+from flask import Flask, session, request, redirect, url_for, jsonify, get_flashed_messages
 from flask_mail import Mail
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -53,6 +53,46 @@ app.config.update(
     # ── JSON ───────────────────────────────────────────────────────────────
     JSON_SORT_KEYS=False,
 )
+
+
+@app.after_request
+def responder_envios_ajax(response):
+    """Convierte respuestas HTML/redirect de formularios AJAX en un contrato JSON."""
+    es_envio_ajax = (
+        request.method == 'POST'
+        and request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        and not response.is_json
+        and response.mimetype == 'text/html'
+    )
+    if not es_envio_ajax:
+        return response
+
+    mensajes = get_flashed_messages(with_categories=True)
+    categorias_error = {'danger', 'error', 'warning'}
+    hay_error = any(categoria in categorias_error for categoria, _ in mensajes)
+    categorias = [categoria for categoria, _ in mensajes]
+    redireccion = response.headers.get('Location')
+    es_redireccion = response.status_code in {301, 302, 303, 307, 308}
+    exito = response.status_code < 400 and not hay_error and (
+        (es_redireccion and (not mensajes or 'success' in categorias))
+        or 'success' in categorias
+    )
+
+    mensaje = mensajes[-1][1] if mensajes else (
+        'La operación se completó correctamente.' if exito
+        else 'No se pudo procesar el formulario. Revisa los datos e inténtalo nuevamente.'
+    )
+
+    if response.status_code in {301, 302, 303, 307, 308} and hay_error and redireccion:
+        redireccion = None
+
+    return jsonify({
+        'success': exito,
+        'message': mensaje,
+        'category': categorias[-1] if categorias else ('success' if exito else 'error'),
+        'redirect_url': redireccion,
+    }), (200 if exito else max(response.status_code, 400))
+
 
 # ---------------------------------------------------------------------------
 # Rate Limiter — protege /login contra fuerza bruta

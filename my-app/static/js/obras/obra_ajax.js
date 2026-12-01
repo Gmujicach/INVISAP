@@ -3,7 +3,7 @@ function refrescarListadoObras() {
     if (window.INVISAP_AJAX) {
         window.INVISAP_AJAX.refrescarListadoActual('tablaObras', { origen: 'obras' });
     } else {
-        window.location.reload();
+        console.error('No se pudo actualizar la tabla de obras: el refresco AJAX no esta disponible.');
     }
 }
 
@@ -247,20 +247,31 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(response => response.json())
             .then(data => {
                 if (data.status === 'success') {
-                    Swal.fire({
-                        icon: 'success',
-                        title: '¡Excelente!',
-                        text: data.message,
-                        confirmButtonText: 'Entendido'
-                    }).then(() => {
-                        window.location.href = "/gestionar-obras";
-                    });
-
-                    formEditarObra.reset();
-
                     var modalEl = document.getElementById('modalEditarObra');
-                    var modal = bootstrap.Modal.getInstance(modalEl);
-                    if (modal) { modal.hide(); }
+                    const tablaObras = document.getElementById('tablaObras');
+                    if (tablaObras) {
+                        formEditarObra.reset();
+                        const modal = modalEl ? bootstrap.Modal.getInstance(modalEl) : null;
+                        if (modal) modal.hide();
+                        refrescarListadoObras();
+                        Swal.fire({
+                            icon: 'success',
+                            title: '¡Excelente!',
+                            text: data.message,
+                            confirmButtonText: 'Entendido'
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'success',
+                            title: '¡Excelente!',
+                            text: data.message,
+                            showCancelButton: true,
+                            confirmButtonText: 'Ver obras',
+                            cancelButtonText: 'Continuar aquí'
+                        }).then(resultado => {
+                            if (resultado.isConfirmed) window.location.assign('/gestionar-obras');
+                        });
+                    }
 
                 } else {
                     Swal.fire({
@@ -315,7 +326,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         } else if (window.INVISAP_AJAX) {
                             window.INVISAP_AJAX.refrescarListadoActual('tablaObras', { origen: 'obras' });
                         } else {
-                            location.reload();
+                            console.error('No se pudo actualizar la tabla de obras: el refresco AJAX no esta disponible.');
                         }
                     });
                 } else {

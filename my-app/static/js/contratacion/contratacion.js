@@ -373,37 +373,41 @@ document.getElementById('formContratacion').addEventListener('submit', function(
                 if (modalInstancia) modalInstancia.hide();
             }
 
-            Swal.fire({ 
-                icon: 'success', 
-                title: '¡Éxito!', 
-                text: data.message,
-                timer: 2000,
-                showConfirmButton: false
-            }).then(() => {
-                
-                if (data.redirect) {
-                    window.location.href = data.redirect;
-                } else {
-                    form.reset();
-                    form.querySelectorAll('.is-valid, .is-invalid').forEach(el => el.classList.remove('is-valid', 'is-invalid'));
-                    
-                    fetch(window.location.href)
+            if (data.redirect) {
+                Swal.fire({
+                    icon: 'success',
+                    title: '¡Éxito!',
+                    text: data.message,
+                    showCancelButton: true,
+                    confirmButtonText: 'Ver contrataciones',
+                    cancelButtonText: 'Continuar aquí'
+                }).then(result => {
+                    if (result.isConfirmed) window.location.assign(data.redirect);
+                });
+            } else {
+                form.reset();
+                form.querySelectorAll('.is-valid, .is-invalid').forEach(el => el.classList.remove('is-valid', 'is-invalid'));
+
+                fetch(window.location.href)
                     .then(res => res.text())
                     .then(html => {
                         const parser = new DOMParser();
                         const doc = parser.parseFromString(html, 'text/html');
-                        
+                        const contenedorNuevo = doc.querySelector('#tablaContratacionesContenedor');
+                        const contenedorActual = document.querySelector('#tablaContratacionesContenedor');
+                        if (!contenedorNuevo || !contenedorActual) return;
+
                         if ($.fn.DataTable.isDataTable('#tablaContrataciones')) {
                             $('#tablaContrataciones').DataTable().destroy();
                         }
 
-                        const nuevaTabla = doc.querySelector('#tablaContratacionesContenedor').innerHTML;
-                        document.querySelector('#tablaContratacionesContenedor').innerHTML = nuevaTabla;
-                        
+                        contenedorActual.innerHTML = contenedorNuevo.innerHTML;
                         inicializarTablaContrataciones();
+                    })
+                    .catch(error => {
+                        console.error('No se pudo actualizar el listado de contrataciones:', error);
                     });
-                }
-            });
+            }
 
         } else {
             Swal.fire({ 

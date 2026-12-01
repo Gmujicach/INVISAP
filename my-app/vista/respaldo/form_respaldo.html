@@ -156,9 +156,11 @@
                     <div id="dropZoneImportar" class="drop-zone mb-3">
                         <i class="bx bx-cloud-upload bx-lg text-respaldo-verde mb-2"></i>
                         <p class="mb-0 text-muted">Arrastre un archivo <strong>.sql</strong> aquí o haga clic para seleccionarlo</p>
+                        <small id="archivoRespaldoHint" class="text-muted">Solo archivos con extensión .sql.</small>
                         <small class="text-muted" id="nombreArchivoImportar"></small>
                         <input type="file" id="archivoRespaldo" name="archivo" accept=".sql" class="d-none">
                     </div>
+                    <small id="archivoRespaldoFeedback" class="file-input-feedback" role="status" aria-live="polite"></small>
                     <div class="alert alert-danger">
                         <i class="bx bx-error me-1"></i> <strong>Advertencia:</strong> La importación sobrescribe los datos actuales de la base de datos. Asegúrese de tener un respaldo previo antes de continuar.
                     </div>
