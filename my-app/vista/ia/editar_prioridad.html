@@ -120,7 +120,6 @@
   {% endwith %}
 
   <form id="formEditarPrioridad" method="post" action="/api/prioridad/actualizar/{{ detalle.id_gestion_prioridad }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <input type="hidden" id="edit_id_prioridad" name="id_prioridad" value="{{ detalle.id_gestion_prioridad }}">
     <input type="hidden" id="edit_origen" name="origen" value="manual">
 

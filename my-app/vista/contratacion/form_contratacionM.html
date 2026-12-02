@@ -16,7 +16,6 @@
         </div>
         
         <form class="form-horizontal" id="formContratacion" method="POST" action="{{ url_for('contrataciones_bp.procesar_actualizacion') }}" autocomplete="off">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <input type="hidden" name="id_contratacion" value="{{ contratacion.id_contratacion }}">
           
           <div class="card-body">

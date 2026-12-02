@@ -13,7 +13,6 @@
       </div>
       <div class="card-body mt-4 p-5">
         <form action="{{ url_for('reporte_pdf_bp.generarReportePDF') }}" method="POST" id="formReportePDF">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <div class="row g-3 mb-4">
             <div class="col-md-6">
               <label class="form-label fw-bold text-dark">Tipo de Reporte / Módulo</label>

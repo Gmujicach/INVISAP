@@ -16,7 +16,6 @@
         </div>
         
         <form id="formEditarProyecto" class="form-horizontal" method="POST" action="/actualizar-proyecto" autocomplete="off">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <input type="hidden" name="codigo_proyecto_actual" value="{{ proyecto.codigo_proyecto }}">
           
           <div class="card-body">

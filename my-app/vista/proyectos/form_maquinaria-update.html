@@ -14,7 +14,6 @@
         </div>
         <div class="card-body">
             <form action="{{ url_for('home_bp.formActualizarMaquinaria') }}" method="POST" class="mt-3" id="formActualizarMaquinaria">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <input type="hidden" name="id_maquinaria" value="{{ maquinaria.id_maquinaria }}">
                 
                 <div class="row">

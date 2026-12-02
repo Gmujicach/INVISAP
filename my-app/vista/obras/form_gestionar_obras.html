@@ -105,7 +105,6 @@
       </div>
 
       <form id="formNuevaObra" action="{{ url_for('obra_bp.registrar_obra') }}" method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div class="modal-body">
           <div class="row g-3">
             <div class="col-md-6">
@@ -367,7 +366,6 @@
       </div>
 
       <form id="formEditarObra" method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div class="modal-body">
           <input type="hidden" name="id_obra" id="edit_id_obra">
           <div class="row g-3">

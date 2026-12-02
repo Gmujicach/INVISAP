@@ -30,9 +30,8 @@
                 <div class="card-body p-4 bg-white">
                     <p class="text-muted small mb-4">Modifique los campos necesarios para actualizar la publicación institucional.</p>
                     
- <form action="{{ url_for('home_bp.formActualizarPublicacion') }}" method="POST" id="formEditarPublicacion">
-                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                         <input type="hidden" name="id_publicacion" value="{{ publicacion.id_publicacion }}">
+                     <form action="{{ url_for('home_bp.formActualizarPublicacion') }}" method="POST" id="formEditarPublicacion">
+                        <input type="hidden" name="id_publicacion" value="{{ publicacion.id_publicacion }}">
                         <div class="mb-3">
                             <label for="titulo_publicacion" class="form-label">Título de la Publicación</label>
                             <div class="input-group">

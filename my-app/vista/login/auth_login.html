@@ -26,7 +26,6 @@
             data-ajax-follow-redirect
             action="{{ url_for('login_bp.loginCliente') }}"
             method="POST">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             
             <div class="mb-3">
               <label for="nombre" class="form-label text-heading fw-semibold">Usuario</label>
