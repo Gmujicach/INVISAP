@@ -42,6 +42,7 @@
             data-ajax-follow-redirect
             action="{{ url_for('login_bp.verificarOTP') }}"
             method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             
 <!-- Contenedor de inputs OTP -->
              <div class="otp-container mb-4">

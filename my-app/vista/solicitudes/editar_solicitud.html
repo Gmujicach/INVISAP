@@ -14,6 +14,7 @@
     <hr />
 
     <form id="formEditarSolicitud" method="POST" action="/update-solicitud">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="id_solicitud" value="{{ solicitud.id_solicitud }}">
 
       <div class="mb-3">

@@ -14,6 +14,7 @@
       </div>
       <div class="card-body mt-4">
         <form action="{{ url_for('user_bp.update_user') }}" method="POST" id="formUpdateUser">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <input type="hidden" name="id_user" value="{{ usuario.id_usuarios }}">
           <input type="hidden" name="password_actual" id="passwordActualUpdate">
           <div class="row">

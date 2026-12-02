@@ -17,6 +17,7 @@
 
   <div class="card-body">
     <form id="formEditarObra" action="{{ url_for('obra_bp.actualizar_obra_form') }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="id_obra" value="{{ obra.id_obra }}">
       <div class="row g-3">
         <div class="col-md-6">

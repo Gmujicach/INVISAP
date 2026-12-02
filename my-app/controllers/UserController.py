@@ -84,6 +84,36 @@ def requerir_permiso(modulo):
     return decorator
 
 
+def requerir_permiso_accion(modulo, accion):
+    """Decorador para requerir permiso de módulo y acción CRUD específica.
+    
+    Uso:
+        @requerir_permiso_accion('usuarios', 'crear')
+        def crear_usuario(): ...
+    """
+    def decorator(f):
+        def wrapper(*args, **kwargs):
+            if 'conectado' not in session:
+                if request.path.startswith('/api/') or request.is_json:
+                    return jsonify({'success': False, 'message': 'Sesión requerida.'}), 401
+                flash('Primero debes iniciar sesión.', 'error')
+                return redirect(url_for('login_bp.inicio'))
+            if not verificar_permiso(modulo):
+                if request.path.startswith('/api/') or request.is_json:
+                    return jsonify({'success': False, 'message': 'No tienes permiso para acceder a este módulo.'}), 403
+                flash('No tienes permiso para acceder a este módulo.', 'error')
+                return redirect(url_for('login_bp.inicio'))
+            if not verificar_permiso_accion(modulo, accion):
+                if request.path.startswith('/api/') or request.is_json:
+                    return jsonify({'success': False, 'message': f'No tienes permiso para {accion} en este módulo.'}), 403
+                flash(f'No tienes permiso para {accion} en este módulo.', 'error')
+                return redirect(url_for('login_bp.inicio'))
+            return f(*args, **kwargs)
+        wrapper.__name__ = f.__name__
+        return wrapper
+    return decorator
+
+
 @user_bp.route('/users', methods=['GET'])
 def list_users():
     if 'conectado' not in session:
