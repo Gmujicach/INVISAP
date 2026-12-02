@@ -86,12 +86,14 @@ def responder_envios_ajax(response):
     if response.status_code in {301, 302, 303, 307, 308} and hay_error and redireccion:
         redireccion = None
 
-    return jsonify({
+    json_response = jsonify({
         'success': exito,
         'message': mensaje,
         'category': categorias[-1] if categorias else ('success' if exito else 'error'),
         'redirect_url': redireccion,
-    }), (200 if exito else max(response.status_code, 400))
+    })
+    json_response.status_code = 200 if exito else max(response.status_code, 400)
+    return json_response
 
 
 # ---------------------------------------------------------------------------
