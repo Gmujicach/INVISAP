@@ -40,6 +40,7 @@ logging.getLogger('invisap.db').setLevel(
 app = Flask(__name__, template_folder='vista', instance_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instance'))
 application = app
 app.config.update(
+    RECAPTCHA_SITE_KEY=claveApi.RECAPTCHA_SITE_KEY,
     # ── Seguridad de cookies ────────────────────────────────────────────────
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
@@ -86,12 +87,14 @@ def responder_envios_ajax(response):
     if response.status_code in {301, 302, 303, 307, 308} and hay_error and redireccion:
         redireccion = None
 
-    return jsonify({
+    respuesta_json = jsonify({
         'success': exito,
         'message': mensaje,
         'category': categorias[-1] if categorias else ('success' if exito else 'error'),
         'redirect_url': redireccion,
-    }), (200 if exito else max(response.status_code, 400))
+    })
+    respuesta_json.status_code = 200 if exito else max(response.status_code, 400)
+    return respuesta_json
 
 
 # ---------------------------------------------------------------------------

@@ -14,3 +14,4 @@ def test_pagina_de_acceso_responde_sin_error_de_servidor():
     # FIN: validación del código de estado y del contenido renderizado.
     assert response.status_code == 200
     assert 'Primero debes iniciar sesión.' not in response.get_data(as_text=True)
+    assert f'data-sitekey="{app.config["RECAPTCHA_SITE_KEY"]}"' in response.get_data(as_text=True)

@@ -121,10 +121,12 @@ DB_NAME_SEGURIDAD=invilara_seguridad
 DB_AUTH_PLUGIN=mysql_native_password
 
 FLASK_SECRET_KEY=una_clave_secreta_propia
+RECAPTCHA_SITE_KEY=tu_clave_de_sitio_de_recaptcha
 RECAPTCHA_SECRET_KEY=tu_clave_secreta_de_recaptcha
 SESSION_COOKIE_SECURE=false
 ```
 
+Configura `RECAPTCHA_SITE_KEY` y `RECAPTCHA_SECRET_KEY` como el par de claves de reCAPTCHA v2 (checkbox) para los dominios donde se publica la aplicación.
 Genera valores propios para las claves y completa `MAIL_USERNAME` y `MAIL_PASSWORD` si vas a utilizar el envío de correos. No publiques credenciales reales ni secretos en el repositorio.
 Si modificas `my-app/.env` mientras la aplicación está ejecutándose, detén y vuelve a iniciar `python run.py` para que Flask cargue los nuevos valores.
 

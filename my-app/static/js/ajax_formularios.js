@@ -130,6 +130,15 @@
       const categoria = datos.category || (exito ? 'success' : 'error');
       const redireccion = datos.redirect_url || datos.redirect || null;
 
+      if (
+        !exito &&
+        formulario.querySelector('.g-recaptcha') &&
+        window.grecaptcha &&
+        typeof window.grecaptcha.reset === 'function'
+      ) {
+        window.grecaptcha.reset();
+      }
+
       if (exito && redireccion && formulario.hasAttribute('data-ajax-follow-redirect')) {
         window.location.assign(redireccion);
         return;

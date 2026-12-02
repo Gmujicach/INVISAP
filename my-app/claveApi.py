@@ -30,7 +30,10 @@ _cargar_env_local()
 
 # ---- Claves de la API de Google reCAPTCHA v2 (checkbox) ----
 # Clave del sitio: se usa en el frontend (HTML) para pintar el widget.
-RECAPTCHA_SITE_KEY = "6LdbmUktAAAAAFDMm066Jn94Be8B9uWe2kpbDURo"
+RECAPTCHA_SITE_KEY = os.getenv(
+	'RECAPTCHA_SITE_KEY',
+	'6LdbmUktAAAAAFDMm066Jn94Be8B9uWe2kpbDURo',
+) or '6LdbmUktAAAAAFDMm066Jn94Be8B9uWe2kpbDURo'
 
 # Clave secreta: se usa en el servidor para verificar la respuesta.
 RECAPTCHA_SECRET_KEY = os.getenv('RECAPTCHA_SECRET_KEY', '')

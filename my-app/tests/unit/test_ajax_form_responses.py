@@ -19,9 +19,9 @@ def test_ajax_redirect_con_mensaje_exitoso_se_convierte_a_json():
         headers={'X-Requested-With': 'XMLHttpRequest'},
     ):
         flash('Registro guardado.', 'success')
-        response, status = responder_envios_ajax(app.make_response(redirect('/listado')))
+        response = responder_envios_ajax(app.make_response(redirect('/listado')))
 
-    assert status == 200
+    assert response.status_code == 200
     assert response.get_json() == {
         'success': True,
         'message': 'Registro guardado.',
@@ -37,9 +37,9 @@ def test_ajax_respuesta_con_error_se_convierte_a_json_sin_redireccion():
         headers={'X-Requested-With': 'XMLHttpRequest'},
     ):
         flash('Corrige los datos.', 'error')
-        response, status = responder_envios_ajax(app.make_response(redirect('/formulario')))
+        response = responder_envios_ajax(app.make_response(redirect('/formulario')))
 
-    assert status == 400
+    assert response.status_code == 400
     assert response.get_json() == {
         'success': False,
         'message': 'Corrige los datos.',
