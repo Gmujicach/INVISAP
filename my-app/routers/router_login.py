@@ -13,7 +13,6 @@ from controllers.funciones_solicitud import obtener_dashboard_datos
 # Importar el servicio de email
 from flask import current_app
 from services.email_service import EmailService
-from mysql.connector import Error as MySQLDatabaseError
 
 _logger = logging.getLogger('invisap.login')
 
@@ -147,7 +146,6 @@ def actualizarClavePerfilAjax():
 
 
 @login_bp.route('/login', methods=['GET', 'POST'])
-@get_limiter().limit('10 per minute', methods=['POST'])
 def loginCliente():
     if 'conectado' in session:
         return redirect(url_for('login_bp.inicio'))
@@ -163,12 +161,7 @@ def loginCliente():
                 flash(mensaje_recaptcha, 'danger')
                 return render_template(f'{PATH_URL_LOGIN}/base_login.html')
 
-            try:
-                account = auth_context.login(nombre_usuario, pass_user)
-            except MySQLDatabaseError:
-                _logger.exception('No se pudo consultar la base de datos durante el login.')
-                flash('El servicio de autenticación no está disponible. Verifica la conexión a la base de datos.', 'danger')
-                return render_template(f'{PATH_URL_LOGIN}/base_login.html'), 503
+            account = auth_context.login(nombre_usuario, pass_user)
 
             if account:
                 # --- Protección contra session fixation: regenerar sesión ---

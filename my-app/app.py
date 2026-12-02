@@ -44,9 +44,6 @@ app = Flask(__name__, template_folder='vista', instance_path=os.path.join(os.pat
 application = app
 app.config.update(
     RECAPTCHA_SITE_KEY=claveApi.RECAPTCHA_SITE_KEY,
-    RECAPTCHA_CONFIGURED=bool(
-        claveApi.RECAPTCHA_SITE_KEY and claveApi.RECAPTCHA_SECRET_KEY
-    ),
     # ── Seguridad de cookies ────────────────────────────────────────────────
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
@@ -110,7 +107,7 @@ def responder_envios_ajax(response):
 _limiter = Limiter(
     get_remote_address,
     app=app,
-    default_limits=[],
+    default_limits=['200 per day', '50 per hour'],
     storage_uri='memory://',          # en memoria; cambiar a Redis en producción
 )
 
@@ -154,14 +151,14 @@ _RUTAS_POR_MODULO = {
 
 # Rutas que solo requieren estar autenticado (no necesitan permiso de módulo)
 _RUTAS_SOLO_LOGIN = {
-    '/mi-perfil', '/actualizar-datos-perfil',
+    '/', '/mi-perfil', '/actualizar-datos-perfil',
     '/actualizar-perfil-ajax', '/actualizar-clave-perfil-ajax',
     '/closed-session',
 }
 
 # Rutas públicas (no requieren autenticación)
 _RUTAS_PUBLICAS = {
-    '/', '/login', '/logout', '/api/login',
+    '/login', '/logout', '/api/login',
     '/sobre-nosotros', '/register-user', '/recovery-password',
     '/saved-register', '/enviar-otp', '/verificar-otp', '/restablecer-clave',
 }
