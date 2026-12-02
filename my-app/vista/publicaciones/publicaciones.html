@@ -63,6 +63,7 @@
       <hr class="w-75 mx-auto mb-4"/>
       
       <form action="/form-registrar-publicacion" method="POST" class="px-md-5" id="formRegistrarPublicacionCollapse">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div class="row g-3">
           <div class="col-md-12">
             <label for="titulo_publicacion" class="form-label">Título de la Publicación</label>

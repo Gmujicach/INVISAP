@@ -18,6 +18,7 @@
       </div>
       <div class="card-body mt-4 p-5">
         <form id="formEstadisticos" method="POST" action="{{ url_for('reporte_estadistico_bp.generarReporteEstadistico') }}" style="display:none;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <div id="estadisticoHiddenInputs"></div>
         </form>
 

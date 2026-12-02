@@ -163,6 +163,8 @@ def loginCliente():
             account = auth_context.login(nombre_usuario, pass_user)
 
             if account:
+                # --- Protección contra session fixation: regenerar sesión ---
+                session.clear()
                 session['conectado'] = True
                 session['id'] = account['id_usuarios']
                 session['name_surname'] = account['nombre']

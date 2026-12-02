@@ -171,6 +171,7 @@
   </div>
 
 <form method="POST" action="{{ url_for('informe_avance_bp.form_actualizar_informe') }}" class="row g-4" id="formEditarInforme">
+     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
      <input type="hidden" name="id_informe" value="{{ informe.id_informe }}" />
      <input type="hidden" name="avance_id_avance" id="avance_id_avance" value="{{ informe.avance_id_avance or '' }}" />
      <input type="hidden" id="evidencias_antes_json" value="{{ informe.evidencia_antes|default('') }}" />

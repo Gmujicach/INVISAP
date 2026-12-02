@@ -14,13 +14,16 @@ def _get_loader(name):
 
 pkgutil.get_loader = _get_loader
 
-from flask import Flask, session, request, redirect, url_for, jsonify
+from flask import Flask, session, request, redirect, url_for, jsonify, g
 from flask_mail import Mail
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from datetime import timedelta
 import logging
 import os
+import re
+import secrets
+from urllib.parse import unquote
 
 # Claves de seguridad locales (reCAPTCHA + SECRET_KEY de la app)
 import claveApi
@@ -93,6 +96,68 @@ _RUTAS_POR_MODULO = {
     'bitacora': ('/bitacora',),
     'manual': ('/manual-sistema', '/api/manual-sistema/pdf'),
 }
+
+
+# ============================================================
+# LISTA BLANCA DE RUTAS — Solo estas rutas son accesibles.
+# Cualquier ruta que no coincida con un módulo conocido o con
+# una ruta de login/publica es denegada (403). Esto impide que
+# un usuario manipule la barra de direcciones para acceder a
+# módulos de otros roles.
+# ============================================================
+
+# Rutas que solo requieren estar autenticado (no necesitan permiso de módulo)
+_RUTAS_SOLO_LOGIN = {
+    '/', '/mi-perfil', '/actualizar-datos-perfil',
+    '/actualizar-perfil-ajax', '/actualizar-clave-perfil-ajax',
+    '/closed-session',
+}
+
+# Rutas públicas (no requieren autenticación)
+_RUTAS_PUBLICAS = {
+    '/login', '/logout', '/api/login',
+    '/sobre-nosotros', '/register-user', '/recovery-password',
+    '/saved-register', '/enviar-otp', '/verificar-otp', '/restablecer-clave',
+}
+
+# Patrón de ruta segura: solo caracteres permitidos, sin traversal
+_RE_RUTA_SEGURA = re.compile(r'^/[a-zA-Z0-9áéíóúÁÉÍÓÚñÑ_\-./]*$')
+
+
+def _es_ruta_segura(path):
+    """Valida que la ruta no contenga traversal, encoded attacks o caracteres peligrosos."""
+    if not path:
+        return False
+    if '..' in path:
+        return False
+    if '//' in path:
+        return False
+    if path.startswith('/static') or path.startswith('/static/'):
+        return True
+    try:
+        decoded = unquote(path)
+        if '..' in decoded:
+            return False
+        low = decoded.lower()
+        if '%2e' in low or '%2f' in low or '%5c' in low or '%00' in low:
+            return False
+    except Exception:
+        return False
+    return bool(_RE_RUTA_SEGURA.match(path))
+
+
+def _es_ruta_publica(path):
+    """Indica si la ruta es pública (no requiere sesión ni permiso de módulo)."""
+    if path in _RUTAS_PUBLICAS:
+        return True
+    return path.startswith('/static') or path.startswith('/static/')
+
+
+def _es_ruta_solo_login(path):
+    """Indica si la ruta requiere login pero no permiso de módulo específico."""
+    if path in _RUTAS_SOLO_LOGIN:
+        return True
+    return path.startswith('/api/notificaciones') or path.startswith('/api/obtener-bitacora')
 
 
 def _modulo_de_ruta(path):
@@ -171,44 +236,101 @@ def _accion_de_ruta(path, method):
 
 @app.before_request
 def proteger_modulos_por_url():
-    """Impide abrir por URL módulos visibles solo para otros roles."""
-    if 'conectado' not in session or request.endpoint == 'static':
-        return None
-    if request.path.startswith(('/login', '/logout', '/api/login')):
+    """Valida URL, impide acceso a módulos no autorizados y aplica RBAC por rol.
+
+    1. Rechaza rutas con traversal o caracteres peligrosos.
+    2. Rutas públicas pasan sin autenticación.
+    3. Rutas solo-login requieren sesión pero no permiso de módulo.
+    4. Cualquier otra ruta autenticada debe resolverse a un módulo conocido;
+       si no coincide, se devuelve 403 (no se permite adivinar URLs).
+    5. Se verifica permiso de módulo y permiso de acción (CRUD) por rol.
+    """
+    path = request.path or ''
+    endpoint = request.endpoint or ''
+
+    # --- 1. Validación de seguridad de la URL ---
+    if not _es_ruta_segura(path):
+        if path.startswith('/api/'):
+            return jsonify({'success': False, 'message': 'Ruta no válida.'}), 400
+        return redirect(url_for('login_bp.inicio'))
+
+    # --- 2. Rutas públicas: pasar sin sesión ---
+    if _es_ruta_publica(path):
         return None
 
-    modulo_por_ruta = _modulo_de_peticion(request.path, request.endpoint)
+    # --- 3. Static: pasar ---
+    if endpoint == 'static':
+        return None
+
+    # --- 4. Debe haber sesión ---
+    if 'conectado' not in session:
+        if path.startswith('/api/'):
+            return jsonify({'success': False, 'message': 'Sesión requerida.'}), 401
+        return redirect(url_for('login_bp.inicio'))
+
+    # --- 5. Rutas solo-login (dashboard, perfil, logout, notificaciones API) ---
+    if _es_ruta_solo_login(path):
+        return None
+
+    # --- 6. Resolver módulo de la ruta ---
+    modulo_por_ruta = _modulo_de_peticion(path, endpoint)
+
     try:
         from models.model_seguridad import ModuloModel
         from controllers.UserController import verificar_permiso, verificar_permiso_accion
+
         modulos = ModuloModel().consultar_activos()
+
         if request.path == '/gestionar-permisos' or request.path.startswith('/api/seguridad/'):
             clave = 'roles_permisos'
         else:
-            modulo = next((m for m in sorted(modulos, key=lambda item: len(item['url']), reverse=True)
-                           if request.path == m['url'] or request.path.startswith(m['url'].rstrip('/') + '/')), None)
+            modulo = next(
+                (m for m in sorted(modulos, key=lambda item: len(item['url']), reverse=True)
+                 if request.path == m['url'] or request.path.startswith(m['url'].rstrip('/') + '/')),
+                None
+            )
             clave = modulo.get('nombre') if modulo else modulo_por_ruta
-        if clave and not verificar_permiso(clave):
-            if request.path.startswith('/api/'):
-                return {'success': False, 'message': 'No tienes permiso para acceder a este módulo.'}, 403
+
+        # --- 7. Ruta desconocida: no pertenece a ningún módulo conocido -> denegar ---
+        if not clave:
+            if path.startswith('/api/'):
+                return jsonify({'success': False, 'message': 'Módulo no encontrado para esta ruta.'}), 403
+            from flask import flash
+            flash('No tienes permiso para acceder a esta ruta.', 'error')
+            return redirect(url_for('login_bp.inicio'))
+
+        # --- 8. Verificar permiso de módulo por rol ---
+        if not verificar_permiso(clave):
+            if path.startswith('/api/'):
+                return jsonify({'success': False, 'message': 'No tienes permiso para acceder a este módulo.'}), 403
             from flask import flash
             flash('No tienes permiso para acceder a este módulo.', 'error')
             return redirect(url_for('login_bp.inicio'))
-        accion = _accion_de_ruta(request.path, request.method)
+
+        # --- 9. Verificar permiso de acción (CRUD) ---
+        accion = _accion_de_ruta(path, request.method)
         if clave and accion and not verificar_permiso_accion(clave, accion):
-            if request.path.startswith('/api/') or request.is_json:
-                return {'success': False, 'message': f'No tienes permiso para {accion} en este módulo.'}, 403
+            if path.startswith('/api/') or request.is_json:
+                return jsonify({'success': False, 'message': f'No tienes permiso para {accion} en este módulo.'}), 403
             from flask import flash
             flash(f'No tienes permiso para {accion} en este módulo.', 'error')
             return redirect(url_for('login_bp.inicio'))
+
     except Exception:
-        # Una ruta conocida no debe quedar abierta si falla la consulta de permisos.
+        # Falla cerrada: si la ruta es conocida, no queda abierta por error de BD.
         if modulo_por_ruta:
-            if request.path.startswith('/api/'):
-                return {'success': False, 'message': 'No se pudo validar el permiso.'}, 503
+            if path.startswith('/api/'):
+                return jsonify({'success': False, 'message': 'No se pudo validar el permiso.'}), 503
             from flask import flash
             flash('No se pudo validar el permiso de acceso.', 'error')
             return redirect(url_for('login_bp.inicio'))
+        # Ruta desconocida y fallo de BD: denegar.
+        if path.startswith('/api/'):
+            return jsonify({'success': False, 'message': 'No se pudo validar el permiso.'}), 503
+        from flask import flash
+        flash('No se pudo validar el permiso de acceso.', 'error')
+        return redirect(url_for('login_bp.inicio'))
+
     return None
 
 # Clave de sesión de la aplicación.
@@ -373,3 +495,54 @@ def auditar_todas_acciones(excepcion):
         BitacoraService.registrar_accion(session, modulo, accion, descripcion)
     except Exception as e:
         logging.getLogger('invisap.auditoria').debug('Error en auditar_todas_acciones: %s', e)
+
+
+# ============================================
+# Headers de seguridad en cada respuesta
+# Protege contra clickjacking, MIME sniffing, XSS, y fuerza a HTTPS en producción.
+# ============================================
+@app.after_request
+def headers_seguridad(response):
+    # Evitar que el sitio sea embebido en iframes (clickjacking)
+    response.headers['X-Frame-Options'] = 'DENY'
+    # Evitar MIME sniffing
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    # Habilitar el filtro XSS del navegador (en browsers antiguos)
+    response.headers['X-XSS-Protection'] = '1; mode=block'
+    # Política de referrer: no enviar URL completa a sitios externos
+    response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+    # HSTS solo si la cookie segura está activada (HTTPS)
+    if app.config.get('SESSION_COOKIE_SECURE'):
+        response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
+    # Content Security Policy básica: solo recursos del mismo origen + inline styles/scripts necesarios
+    csp = (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' https://www.google.com https://www.gstatic.com; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data: https:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none';"
+    )
+    response.headers['Content-Security-Policy'] = csp
+    # Eliminar headers que revelan información del servidor
+    response.headers.pop('Server', None)
+    return response
+
+
+# ============================================
+# Token CSRF para peticiones que cambian estado
+# (Disponible en plantillas como {{ csrf_token() }}.
+#  No se aplica automáticamente para no romper formularios existentes;
+#  se recomienda agregarlo manualmente en formularios POST/PUT/DELETE.)
+# ============================================
+def generar_token_csrf():
+    """Genera y almacena un token CSRF en la sesión si no existe."""
+    if 'csrf_token' not in session:
+        session['csrf_token'] = secrets.token_hex(32)
+    return session.get('csrf_token', '')
+
+
+@app.context_processor
+def inject_csrf_token():
+    return {'csrf_token': generar_token_csrf()}
