@@ -4,13 +4,13 @@ Recorre todos los archivos `static/js/tour/<modulo>/tour.js`, extrae los
 selectores `element:` de cada paso y comprueba si existen realmente en las
 plantillas HTML del módulo correspondiente.
 
-Uso:  python verificar_tours.py
+Uso:  python tests/ui/verificar_tours.py
 """
 import re
 import sys
 from pathlib import Path
 
-RAIZ = Path(__file__).resolve().parent
+RAIZ = Path(__file__).resolve().parents[2]
 VISTAS = RAIZ / "vista"
 TOURS = RAIZ / "static" / "js" / "tour"
 

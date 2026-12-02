@@ -149,6 +149,25 @@ def validarDataRegisterLogin(nombre, correo, pass_user, cedula):
         print(f"Error en validarDataRegisterLogin : {e}")
         return False
 
+def verificar_credenciales(correo, contrasena):
+    """Verifica las credenciales y retorna el usuario o None."""
+    try:
+        conexion_MySQLdb = _LoginDatabase.obtener_conexion_seguridad()
+        cursor = conexion_MySQLdb.cursor(dictionary=True)
+        try:
+            cursor.execute("SELECT * FROM usuarios WHERE correo = %s LIMIT 1", (correo,))
+            usuario = cursor.fetchone()
+            if usuario and check_password_hash(usuario['contrasena'], contrasena):
+                return usuario
+            return None
+        finally:
+            cursor.close()
+            conexion_MySQLdb.close()
+    except Exception as e:
+        print(f"Error en verificar_credenciales: {e}")
+        return None
+
+
 def info_perfil_session():
     try:
         conexion_MySQLdb = _LoginDatabase.obtener_conexion_seguridad()

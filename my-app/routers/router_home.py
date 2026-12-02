@@ -585,7 +585,7 @@ def api_validar_codigo_proyecto(codigo):
         return jsonify({'error': 'No autorizado'}), 401
 
     modelo = ProyectoModel()
-    resultado = modelo.validar_codigo(codigo)
+    resultado = modelo.validar_codigo_proyecto(codigo)
     return jsonify(resultado)
 
 @home_bp.route('/api/validar-existencia', methods=['GET'])
@@ -855,7 +855,7 @@ def api_restaurar_maquinaria(id_maquinaria):
 @contrataciones_bp.route('/form-contratacion', methods=['GET'])
 def viewFormContratacion():
     if 'conectado' in session:
-        return render_template('contrataciones/form_contratacion.html')
+        return render_template('contratacion/form_contratacion.html')
     return redirect(url_for('login_bp.inicio'))
 
 @contrataciones_bp.route('/contrataciones', methods=['GET'])
@@ -899,12 +899,12 @@ def obtener_empresas_json():
 def procesar_registro():
     if 'conectado' in session:
         modelo = ContratacionModel()
-        exito, mensaje = modelo.registrar(request.form)
-        
+        exito, mensaje = modelo.registrar_contrataciones(request.form)
+
         if exito:
             return jsonify({'status': 'success', 'message': mensaje})
         return jsonify({'status': 'error', 'message': mensaje})
-            
+
     return jsonify({'status': 'error', 'message': 'Sesión expirada.'}), 401
 
 @contrataciones_bp.route('/procesar-actualizacion', methods=['POST'])

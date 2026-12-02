@@ -778,3 +778,6 @@ class InspeccionModel(BaseModel):
 
     def obtener_inspectores(self):
         return self.__obtener_inspectores_db()
+
+    def listar_inspectores(self):
+        return self.obtener_inspectores()

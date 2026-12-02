@@ -55,3 +55,29 @@ def test_usuario_inicia_sesion_y_consulta_solicitudes_autorizadas(
     respuesta = client.get('/api/obtener-solicitudes-json')
     assert respuesta.status_code == 200
     assert respuesta.get_json() == solicitudes
+
+
+def test_login_ajax_devuelve_json_al_rechazar_recaptcha(client, monkeypatch):
+    monkeypatch.setattr(
+        router_login,
+        'verificar_recaptcha',
+        lambda token: (False, 'La verificación reCAPTCHA falló. Inténtalo de nuevo.'),
+    )
+
+    respuesta = client.post(
+        '/login',
+        data={
+            'nombre': 'usuario-prueba',
+            'pass_user': 'clave-de-prueba',
+            'g-recaptcha-response': 'token-invalido',
+        },
+        headers={
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+    )
+
+    assert respuesta.status_code == 400
+    assert respuesta.is_json
+    assert respuesta.get_json()['success'] is False
+    assert 'reCAPTCHA' in respuesta.get_json()['message']

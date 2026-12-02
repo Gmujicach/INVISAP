@@ -182,6 +182,15 @@ th.acciones {
    idénticas al Módulo de Listar Solicitudes.
    ------------------------------------------------------------------------- */
 
+:root {
+  --inv-modal-radius: 16px;
+}
+
+.modal .modal-content {
+  border-radius: var(--inv-modal-radius) !important;
+  overflow: hidden;
+}
+
 /* Clase canónica */
 .btn-close-custom {
   display: inline-flex !important;
@@ -215,6 +224,11 @@ th.acciones {
   transform: rotate(90deg);
 }
 
+.btn-close-custom:hover > i,
+.btn-close-custom:focus-visible > i {
+  color: #fff !important;
+}
+
 .btn-close-custom:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
@@ -228,6 +242,23 @@ th.acciones {
 
 .btn-close-custom.btn-close-dark:hover {
   background-color: #dc3545 !important;
+  color: #fff !important;
+}
+
+/* Encabezados claros necesitan una equis oscura para conservar el contraste. */
+.modal-header.bg-light .btn-close-custom > i,
+.modal-header.bg-white .btn-close-custom > i,
+.modal-header.bg-warning .btn-close-custom > i,
+.modal-header.text-dark .btn-close-custom > i,
+.modal-header:not([class*="bg-"]):not([style*="background"]) .btn-close-custom > i {
+  color: #2b2c40 !important;
+}
+
+.modal-header.bg-light .btn-close-custom:hover > i,
+.modal-header.bg-white .btn-close-custom:hover > i,
+.modal-header.bg-warning .btn-close-custom:hover > i,
+.modal-header.text-dark .btn-close-custom:hover > i,
+.modal-header:not([class*="bg-"]):not([style*="background"]) .btn-close-custom:hover > i {
   color: #fff !important;
 }
 
@@ -290,6 +321,11 @@ th.acciones {
 .modal-header:not([class*="bg-"]):not([style*="background"]) .btn-close-detalle,
 .modal-header:not([class*="bg-"]):not([style*="background"]) .btn-outline-dark.rounded-circle[data-bs-dismiss="modal"] {
   color: #2b2c40 !important;
+}
+
+.publication-report-modal .modal-header .btn-close-custom > i,
+.modal-header.text-white .btn-close-custom > i {
+  color: #fff !important;
 }
 
 .modal-header:not([class*="bg-"]):not([style*="background"]) .btn-close:hover,
@@ -356,6 +392,20 @@ body.dark-mode .btn-eliminar {
 body.dark-mode .btn-close-custom > i,
 body.dark-mode .btn-close-custom {
   color: #cfcde9 !important;
+}
+
+body.dark-mode .modal-header.bg-light .btn-close-custom > i,
+body.dark-mode .modal-header.bg-white .btn-close-custom > i,
+body.dark-mode .modal-header.text-dark .btn-close-custom > i {
+  color: #cfcde9 !important;
+}
+
+body.dark-mode .modal-header.bg-warning .btn-close-custom > i {
+  color: #2b2c40 !important;
+}
+
+body.dark-mode .modal-header .btn-close-custom:hover > i {
+  color: #fff !important;
 }
 
 body.dark-mode .modal-header .btn-close,

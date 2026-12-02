@@ -84,7 +84,7 @@
 }
 
 .drop-zone {
-    border: 2px dashed var(--respaldo-verde-claro);
+    border: 2px dashed #ced4da;
     border-radius: 12px;
     padding: 2.5rem 1rem;
     text-align: center;
@@ -95,7 +95,10 @@
 
 .drop-zone:hover {
     background-color: rgba(82, 183, 120, 0.12);
-    border-color: var(--respaldo-verde);
+}
+
+.drop-zone.dragover {
+    background-color: rgba(82, 183, 120, 0.12);
 }
 
 .badge-tamano {

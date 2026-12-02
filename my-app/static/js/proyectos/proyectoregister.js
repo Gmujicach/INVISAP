@@ -189,7 +189,7 @@ function confirmarEliminacion(elemento) {
                         } else if (window.INVISAP_AJAX) {
                             window.INVISAP_AJAX.refrescarListadoActual('tablaProyectos', { origen: 'proyectos' });
                         } else {
-                            setTimeout(function() { location.reload(); }, 1200);
+                            console.error('No se pudo actualizar la tabla de proyectos: el refresco AJAX no esta disponible.');
                         }
                     } else {
                         Swal.fire({

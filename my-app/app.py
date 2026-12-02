@@ -14,21 +14,104 @@ def _get_loader(name):
 
 pkgutil.get_loader = _get_loader
 
-from flask import Flask, session, request, redirect, url_for
+from flask import Flask, session, request, redirect, url_for, jsonify, get_flashed_messages
 from flask_mail import Mail
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+from datetime import timedelta
+import logging
 import os
 
 # Claves de seguridad locales (reCAPTCHA + SECRET_KEY de la app)
 import claveApi
 
+# ---------------------------------------------------------------------------
+# Logging estructurado — reemplaza print() en toda la app
+# ---------------------------------------------------------------------------
+logging.basicConfig(
+    level=logging.WARNING,          # INFO en desarrollo, WARNING en producción
+    format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
+)
+# Silenciar el logger de debug de BD en producción
+logging.getLogger('invisap.db').setLevel(
+    logging.DEBUG if os.getenv('FLASK_ENV') == 'development' else logging.WARNING
+)
+
 app = Flask(__name__, template_folder='vista', instance_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'instance'))
 application = app
 app.config.update(
+    RECAPTCHA_SITE_KEY=claveApi.RECAPTCHA_SITE_KEY,
+    # ── Seguridad de cookies ────────────────────────────────────────────────
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
     SESSION_COOKIE_SECURE=os.getenv('SESSION_COOKIE_SECURE', '').lower() in {'1', 'true', 'yes'},
+    SESSION_COOKIE_NAME='invisap_session',    # nombre no genérico → dificulta fingerprinting
+    # ── Expiración de sesión: 8 h de inactividad ───────────────────────────
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=int(os.getenv('SESSION_LIFETIME_HOURS', '8'))),
+    # ── Rendimiento ────────────────────────────────────────────────────────
     TEMPLATES_AUTO_RELOAD=False,
+    SEND_FILE_MAX_AGE_DEFAULT=timedelta(days=7),   # cache de estáticos
+    # ── JSON ───────────────────────────────────────────────────────────────
+    JSON_SORT_KEYS=False,
 )
+
+
+@app.after_request
+def responder_envios_ajax(response):
+    """Convierte respuestas HTML/redirect de formularios AJAX en un contrato JSON."""
+    es_envio_ajax = (
+        request.method == 'POST'
+        and request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+        and not response.is_json
+        and response.mimetype == 'text/html'
+    )
+    if not es_envio_ajax:
+        return response
+
+    mensajes = get_flashed_messages(with_categories=True)
+    categorias_error = {'danger', 'error', 'warning'}
+    hay_error = any(categoria in categorias_error for categoria, _ in mensajes)
+    categorias = [categoria for categoria, _ in mensajes]
+    redireccion = response.headers.get('Location')
+    es_redireccion = response.status_code in {301, 302, 303, 307, 308}
+    exito = response.status_code < 400 and not hay_error and (
+        (es_redireccion and (not mensajes or 'success' in categorias))
+        or 'success' in categorias
+    )
+
+    mensaje = mensajes[-1][1] if mensajes else (
+        'La operación se completó correctamente.' if exito
+        else 'No se pudo procesar el formulario. Revisa los datos e inténtalo nuevamente.'
+    )
+
+    if response.status_code in {301, 302, 303, 307, 308} and hay_error and redireccion:
+        redireccion = None
+
+    respuesta_json = jsonify({
+        'success': exito,
+        'message': mensaje,
+        'category': categorias[-1] if categorias else ('success' if exito else 'error'),
+        'redirect_url': redireccion,
+    })
+    respuesta_json.status_code = 200 if exito else max(response.status_code, 400)
+    return respuesta_json
+
+
+# ---------------------------------------------------------------------------
+# Rate Limiter — protege /login contra fuerza bruta
+# Límite por defecto: 200/día, 50/hora. /login tiene su propio límite estricto.
+# ---------------------------------------------------------------------------
+_limiter = Limiter(
+    get_remote_address,
+    app=app,
+    default_limits=['200 per day', '50 per hour'],
+    storage_uri='memory://',          # en memoria; cambiar a Redis en producción
+)
+
+# Exponer el limiter para que los blueprints puedan aplicarlo
+def get_limiter():
+    """Retorna el Limiter de la aplicación para usarlo en blueprints."""
+    return _limiter
 
 # Rutas protegidas incluso cuando el catálogo de módulos todavía no está
 # disponible. Los prefijos cubren las vistas y sus endpoints del mismo módulo.
@@ -206,13 +289,13 @@ try:
     from models.model_seguridad import asegurar_tabla_permisos_usuario
     asegurar_tabla_permisos_usuario()
 except Exception as e:
-    print(f"[app] No se pudo actualizar el esquema de permisos: {e}")
+    logging.getLogger('invisap.app').warning('No se pudo actualizar el esquema de permisos: %s', e)
 
 try:
     from models.model_obra import asegurar_tabla_obra
     asegurar_tabla_obra()
 except Exception as e:
-    print(f"[app] No se pudo asegurar tabla obra: {e}")
+    logging.getLogger('invisap.app').warning('No se pudo asegurar tabla obra: %s', e)
 
 # ============================================
 # Notificaciones de cercanía de fecha de culminación (al iniciar la app)
@@ -221,7 +304,7 @@ try:
     from services.notificacion_vencimiento_service import notificar_obras_por_vencer
     notificar_obras_por_vencer(dias_ventana=7)
 except Exception as e:
-    print(f"[app] No se pudieron generar notificaciones de vencimiento: {e}")
+    logging.getLogger('invisap.app').warning('No se pudieron generar notificaciones de vencimiento: %s', e)
 
 # ============================================
 # datos del perfil del usuario
@@ -332,4 +415,4 @@ def auditar_todas_acciones(excepcion):
 
         BitacoraService.registrar_accion(session, modulo, accion, descripcion)
     except Exception as e:
-        print(f"[auditar_todas_acciones] Error: {e}")
+        logging.getLogger('invisap.auditoria').debug('Error en auditar_todas_acciones: %s', e)

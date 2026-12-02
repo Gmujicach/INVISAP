@@ -15,12 +15,10 @@
 }
 
 .file-drop-zone:hover {
-    border-color: #08b324;
     background-color: rgba(8, 179, 36, 0.05);
 }
 
 .file-drop-zone.dragover {
-    border-color: #08b324;
     background-color: rgba(8, 179, 36, 0.1);
     transform: scale(1.02);
 }
@@ -39,7 +37,6 @@ body.dark-mode .file-drop-zone {
 }
 
 body.dark-mode .file-drop-zone:hover {
-    border-color: #08b324;
     background-color: rgba(8, 179, 36, 0.15);
 }
 

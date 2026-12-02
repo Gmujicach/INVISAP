@@ -58,6 +58,17 @@ y Locust, en otra terminal define:
 $env:INVISAP_TEST_URL = "http://127.0.0.1:5600"
 ```
 
+> **Nota de seguridad:** el servidor de pruebas debe usar **base de datos y
+> cuentas de prueba**; nunca apuntes las pruebas de interfaz (UI) ni de carga a
+> producción.
+
+Para levantar el servidor, exportar `INVISAP_TEST_URL` y ejecutar **interfaz
+(UI) + aceptación** en un solo paso:
+
+```powershell
+.venv\Scripts\python.exe run_ui_acceptance.py
+```
+
 ## Resumen de tipos y comandos
 
 | Tipo | Cobertura y comando individual |

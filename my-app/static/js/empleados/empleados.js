@@ -80,7 +80,7 @@ function obtenerFilaEmpleado(id_empleado) {
 async function refrescarListadoEmpleados() {
     const cuerpo = document.getElementById('tbodyEmpleadosDashboard');
     if (!cuerpo) {
-        window.location.reload();
+        console.error('[Empleados] No se puede actualizar el listado: esta vista no contiene la tabla.');
         return;
     }
 
@@ -106,7 +106,6 @@ async function refrescarListadoEmpleados() {
         filtrarEmpleados();
     } catch (error) {
         console.error('[Empleados] Error al refrescar el listado:', error);
-        window.location.reload();
     }
 }
 
@@ -269,6 +268,9 @@ function triggerEmpleadosDashboard() {
     `;
     
     openDashboard(content);
+    if (typeof window.INVISAP_defaultDateInputs === 'function') {
+        window.INVISAP_defaultDateInputs(document.getElementById('formEmpleadoDashboard'));
+    }
 }
 
 /**

@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-11-27T02:20:06.316240",
-  "exit_status": 4,
+  "timestamp": "2026-11-30T19:50:47.236342",
+  "exit_status": 0,
   "evidence_dirs": {
     "unit": "C:\\laragon\\www\\INVISAP\\my-app\\tests\\evidence\\unit",
     "integration": "C:\\laragon\\www\\INVISAP\\my-app\\tests\\evidence\\integration",

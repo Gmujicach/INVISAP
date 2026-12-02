@@ -128,7 +128,7 @@ python -c "import ast,pathlib;[ast.parse(p.read_text(encoding='utf-8')) for p in
 python -c "import pathlib;from jinja2 import Environment,FileSystemLoader;e=Environment(loader=FileSystemLoader('vista'));[e.parse(p.read_text(encoding='utf-8')) for p in pathlib.Path('vista').rglob('*.html')]"
 
 # 3. Tours
-python verificar_tours.py
+python tests\ui\verificar_tours.py
 
 # 4. Arranque: arrancar la app con run.py y abrir cada modulo
 python run.py

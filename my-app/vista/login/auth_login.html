@@ -23,6 +23,7 @@
           <form
             id="formAuthentication"
             class="mb-3"
+            data-ajax-follow-redirect
             action="{{ url_for('login_bp.loginCliente') }}"
             method="POST">
             
@@ -83,7 +84,7 @@
 
             <!-- Google reCAPTCHA v2 (protección contra bots / ataques automatizados) -->
             <div class="mb-3">
-              <div class="g-recaptcha" data-sitekey="6LdbmUktAAAAAFDMm066Jn94Be8B9uWe2kpbDURo"></div>
+              <div class="g-recaptcha" data-sitekey="{{ config['RECAPTCHA_SITE_KEY'] }}"></div>
               <div id="captcha-error" class="captcha-error text-danger small mt-1" style="display: none;"></div>
             </div>
 

@@ -230,6 +230,10 @@ class GravedadObraModel(BaseModel):
         """Método público para consultar gravedades activas."""
         return self.__consultar_activos_db()
 
+    def listar(self):
+        """Alias público para listar gravedades activas."""
+        return self.consultar_activos()
+
     def obtener_por_id(self, id_gravedad):
         """Método público para obtener gravedad por ID."""
         return self.__obtener_por_id_db(id_gravedad)
@@ -245,3 +249,28 @@ class GravedadObraModel(BaseModel):
     def validar_nivel_existente(self, excluir_id=None):
         """Método público para validar si el nivel ya existe."""
         return self.__validar_nivel_existente_db(excluir_id)
+
+    # ========== ALIAS DE FACHADA (API pública simplificada) ==========
+
+    def get_id(self):
+        """Devuelve el identificador de la gravedad."""
+        return self.__id_gravedad
+
+    def registrar_gravedad(self):
+        """Registra la gravedad y devuelve el ID insertado."""
+        return self.__registrar_gravedad_db()
+
+    def obtener_gravedad_por_id(self, id_gravedad):
+        """Obtiene una gravedad por ID con criticidad y nivel normalizados."""
+        return self.__obtener_por_id_db(id_gravedad)
+
+    def actualizar_gravedad(self):
+        """Actualiza la gravedad y confirma si hubo cambios."""
+        return self.__actualizar_gravedad_db()
+
+    def eliminar_gravedad(self):
+        """Aplica borrado lógico y confirma si hubo cambios."""
+        return self.__eliminar_gravedad_db()
+
+
+GravedadModel = GravedadObraModel

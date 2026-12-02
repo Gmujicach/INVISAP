@@ -197,12 +197,37 @@ def test_registrar_y_actualizar_informe_db_persisten_evidencias_parametrizadas()
     assert conn.commits == 2 and conn.closed
 
     i._InformeAvanceModel__id_informe = 12
-    cursor = _Cursor([('avance-1',)])
+    i.set_gerente(5)
+    cursor = _Cursor([('avance-1',), ('avance-1',)])
     conn = _Connection(cursor)
     with patch.object(i, 'obtener_conexion', return_value=conn):
         assert i._InformeAvanceModel__actualizar_informe_db() is True
     assert cursor.calls[0][1] == ('Aprobado', 'Comunidad', 'Mayor', '1,2', '3', '4', 12)
-    assert cursor.calls[2][1] == ('Trabajo ejecutado', 75, 'avance-1')
+    assert cursor.calls[3][1] == ('Trabajo ejecutado', 75, '5', 'avance-1')
+    assert conn.commits == 1 and conn.closed
+
+
+def test_actualizar_informe_db_recrea_avance_faltante_y_revincular():
+    i = informe_sin_conexion()
+    i.set_estado('Aprobado')
+    i.set_poblacion_beneficiada('Comunidad')
+    i.set_tipo_informe('Mayor')
+    i.set_observaciones('Trabajo ejecutado')
+    i.set_porcentaje_avance(75)
+    i.set_gerente(5)
+    i._InformeAvanceModel__id_informe = 12
+    # 1) SELECT avance_id_avance -> id roto; 2) SELECT id_avance (existe?) -> None
+    cursor = _Cursor([('avance-roto',), None])
+    conn = _Connection(cursor)
+    with patch.object(i, 'obtener_conexion', return_value=conn), \
+            patch.object(i, '_InformeAvanceModel__crear_avance_db', return_value='nuevo-avance') as crear:
+        assert i._InformeAvanceModel__actualizar_informe_db() is True
+    crear.assert_called_once_with('5', 75, 'Trabajo ejecutado')
+    assert any(
+        sql.lstrip().startswith('UPDATE informe_avance_obra SET avance_id_avance')
+        and params == ('nuevo-avance', 12)
+        for sql, params in cursor.calls
+    )
     assert conn.commits == 1 and conn.closed
 
 

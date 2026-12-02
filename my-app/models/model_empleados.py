@@ -563,6 +563,14 @@ class EmpleadoModel(BaseModel):
     def obtener_todos_empleados(self):
         """Método PÚBLICO para obtener todos los empleados activos."""
         return self.__obtener_todos_empleados_db()
+
+    def listar_todos(self):
+        """Alias PÚBLICO para listar todos los empleados activos."""
+        return self.obtener_todos_empleados()
+
+    def buscar_por_id(self, id_empleado):
+        """Alias PÚBLICO para buscar un empleado por su ID."""
+        return self.obtener_empleado_por_id(id_empleado)
     
     def obtener_empleados_paginados(self, page=1, per_page=10):
         """Método PÚBLICO para obtener empleados activos paginados."""

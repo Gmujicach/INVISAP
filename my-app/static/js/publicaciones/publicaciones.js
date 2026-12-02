@@ -832,17 +832,22 @@ async function handlePublicacionSubmit(event) {
         const formData = new FormData(form);
         const response = await fetch(form.action, {
             method: 'POST',
-            body: formData
+            body: formData,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
         });
 
         if (response.redirected) {
-            window.location.href = response.url;
-            return;
+            const destino = new URL(response.url, window.location.href);
+            if (destino.pathname.includes('/login')) {
+                window.location.assign(destino.href);
+                return;
+            }
+            throw new Error('El servidor devolvió una redirección inesperada al guardar la publicación.');
         }
 
         const result = await response.json().catch(() => ({}));
 
-        if (result.status === 'success' || response.ok) {
+        if (response.ok && result.status === 'success') {
             mostrarExito('Publicación guardada exitosamente.');
             form.reset();
             form.querySelectorAll('.is-valid, .is-invalid').forEach(el => {
@@ -871,7 +876,7 @@ function refrescarListadoPublicaciones() {
     if (window.INVISAP_AJAX) {
         window.INVISAP_AJAX.refrescarListadoActual('tbl_publicaciones', { origen: 'publicaciones' });
     } else {
-        location.reload();
+        console.error('No se pudo actualizar la tabla de publicaciones: el refresco AJAX no esta disponible.');
     }
 }
 

@@ -234,11 +234,12 @@ document.addEventListener('DOMContentLoaded', function() {
                         icon: 'success',
                         title: '¡Listo!',
                         text: data.mensaje,
-                        timer: 2000,
-                        showConfirmButton: false
-                    }).then(() => {
+                        showCancelButton: !(window.INVISAP_AJAX && document.getElementById('tablaEmpresas')),
+                        confirmButtonText: 'Ver empresas',
+                        cancelButtonText: 'Continuar aquí'
+                    }).then((resultado) => {
                         // Si ya estamos en el listado, se repinta la tabla por
-                        // AJAX; si veníamos de otra vista, se navega a ella.
+                        // AJAX; desde el formulario separado, la navegación es explícita.
                         if (window.INVISAP_AJAX && document.getElementById('tablaEmpresas')) {
                             const form = document.getElementById('formRegistroEmpresa');
                             if (form) form.reset();
@@ -247,8 +248,8 @@ document.addEventListener('DOMContentLoaded', function() {
                                 window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
                             }
                             window.INVISAP_AJAX.refrescarListadoActual('tablaEmpresas', { origen: 'empresas' });
-                        } else {
-                            window.location.href = '/lista-empresas';
+                        } else if (resultado.isConfirmed) {
+                            window.location.assign('/lista-empresas');
                         }
                     });
                 } else {

@@ -280,7 +280,7 @@
                <i class="bx bx-search me-2 text-muted"></i>
                <span class="text-muted" id="inspectorDisplayText">Haga clic para seleccionar un inspector...</span>
              </div>
-             <input type="hidden" name="gerente_responsable_id" id="gerente_responsable_id" value="{{ informe.gerente|default('') }}" required />
+              <input type="hidden" name="gerente_responsable_id" id="gerente_responsable_id" value="{{ informe.gerente or '' }}" required />
              <small class="form-text text-muted mt-2 d-block">
                <i class="bx bx-info-circle"></i> Solo se muestran empleados activos con cargo Inspector
              </small>
@@ -517,8 +517,8 @@
     despues: parseEvidencias(leerJsonOculto('evidencias_despues_json'))
   };
 
-const inspectorNombre = '{{ informe.gerente_nombre|default("") }}';
-   const inspectorId = '{{ informe.gerente|default("") }}';
+ const inspectorNombre = '{{ informe.gerente_nombre or "" }}';
+   const inspectorId = '{{ informe.gerente or "" }}';
    const inspectorDisplay = document.getElementById('inspectorDisplayText');
    const inspectorInput = document.getElementById('gerente_responsable_id');
 

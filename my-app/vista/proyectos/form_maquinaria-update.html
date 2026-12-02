@@ -85,8 +85,18 @@
         .then(function(r) { return r.json(); })
         .then(function(data) {
           if (data.success) {
-            Swal.fire('¡Éxito!', data.message || 'Maquinaria actualizada correctamente.', 'success')
-              .then(function() { window.location.href = "{{ url_for('home_bp.viewFormMaquinaria') }}"; });
+            Swal.fire({
+              icon: 'success',
+              title: '¡Éxito!',
+              text: data.message || 'Maquinaria actualizada correctamente.',
+              showCancelButton: true,
+              confirmButtonText: 'Ver maquinaria',
+              cancelButtonText: 'Continuar aquí'
+            }).then(function(resultado) {
+              if (resultado.isConfirmed) {
+                window.location.assign("{{ url_for('home_bp.viewFormMaquinaria') }}");
+              }
+            });
           } else {
             Swal.fire('Error', data.message || 'No se pudo actualizar la maquinaria.', 'error');
           }

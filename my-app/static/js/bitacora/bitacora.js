@@ -297,39 +297,88 @@ document.addEventListener('DOMContentLoaded', function() {
         selectRegistros.addEventListener('change', function() {
             registrosPorPaginaBitacora = parseInt(this.value);
             paginaActualBitacora = 1;
-            aplicarBusquedaBitacoraYRenderizar();
+            cargarBitacora();
+        });
+    }
+
+    const formFiltros = document.getElementById('formFiltrosBitacora');
+    if (formFiltros) {
+        formFiltros.addEventListener('submit', function(event) {
+            event.preventDefault();
+            const params = new URLSearchParams(new FormData(formFiltros));
+            params.set('page', '1');
+            params.set('per_page', String(registrosPorPaginaBitacora));
+            cargarBitacora(params);
+        });
+    }
+
+    const btnLimpiar = document.getElementById('btnLimpiarFiltrosBitacora');
+    if (btnLimpiar && formFiltros) {
+        btnLimpiar.addEventListener('click', function() {
+            formFiltros.reset();
+            paginaActualBitacora = 1;
+            cargarBitacora(new URLSearchParams({
+                page: '1',
+                per_page: String(registrosPorPaginaBitacora)
+            }));
         });
     }
 
     cargarBitacora();
 });
 
-function cargarBitacora() {
-    const usuario = new URLSearchParams(window.location.search).get('usuario') || '';
-    const modulo = new URLSearchParams(window.location.search).get('modulo') || '';
-    const accion = new URLSearchParams(window.location.search).get('accion') || '';
-    const page = new URLSearchParams(window.location.search).get('page') || '1';
-    const per_page = new URLSearchParams(window.location.search).get('per_page') || '10';
+function cargarBitacora(params) {
+    const urlParams = new URLSearchParams(window.location.search);
+    const parametrosExplicitos = params instanceof URLSearchParams;
+    const filtros = params || new URLSearchParams();
+    ['usuario', 'modulo', 'accion'].forEach(function(campo) {
+        const valor = filtros.has(campo)
+            ? filtros.get(campo)
+            : (parametrosExplicitos ? '' : urlParams.get(campo));
+        if (valor) filtros.set(campo, valor);
+    });
+    if (!filtros.has('page')) filtros.set('page', String(paginaActualBitacora));
+    if (!filtros.has('per_page')) filtros.set('per_page', String(registrosPorPaginaBitacora));
 
-    const params = new URLSearchParams();
-    if (usuario) params.set('usuario', usuario);
-    if (modulo) params.set('modulo', modulo);
-    if (accion) params.set('accion', accion);
-    params.set('page', page);
-    params.set('per_page', per_page);
-
-    fetch(`/api/obtener-bitacora-json?${params.toString()}`)
-        .then(res => res.json())
+    return fetch(`/api/obtener-bitacora-json?${filtros.toString()}`, {
+        headers: { 'Accept': 'application/json' }
+    })
+        .then(function(respuesta) {
+            if (!respuesta.ok) throw new Error('No se pudieron cargar los registros de la bitácora.');
+            return respuesta.json();
+        })
         .then(data => {
             todasLasBitacoras = Array.isArray(data) ? data : [];
-            paginaActualBitacora = parseInt(page) || 1;
-            registrosPorPaginaBitacora = parseInt(per_page) || 10;
+            paginaActualBitacora = parseInt(filtros.get('page'), 10) || 1;
+            registrosPorPaginaBitacora = parseInt(filtros.get('per_page'), 10) || 10;
             busquedaActualBitacora = '';
             const input = document.getElementById('buscarBitacora');
             if (input) input.value = '';
+            const selectRegistros = document.getElementById('registros_por_pagina_bitacora');
+            if (selectRegistros) selectRegistros.value = registrosPorPaginaBitacora;
+            const url = new URL(window.location.href);
+            ['usuario', 'modulo', 'accion', 'page', 'per_page'].forEach(function(campo) {
+                if (filtros.has(campo) && filtros.get(campo)) url.searchParams.set(campo, filtros.get(campo));
+                else url.searchParams.delete(campo);
+            });
+            window.history.replaceState({}, '', url.pathname + url.search);
             renderizarBitacoras(todasLasBitacoras);
         })
-        .catch(err => console.error('Error cargando bitácora:', err));
+        .catch(err => {
+            const form = document.getElementById('formFiltrosBitacora');
+            if (!form) {
+                console.error('Error cargando bitácora:', err);
+                return;
+            }
+            let aviso = form.querySelector('.ajax-form-feedback');
+            if (!aviso) {
+                aviso = document.createElement('div');
+                aviso.className = 'ajax-form-feedback alert alert-danger mt-3';
+                aviso.setAttribute('role', 'alert');
+                form.appendChild(aviso);
+            }
+            aviso.textContent = err.message;
+        });
 }
 
 document.getElementById('tbody_bitacora').addEventListener('click', function(event) {

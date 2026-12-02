@@ -303,6 +303,19 @@ class EmpresaModel(BaseModel):
         """Método público para obtener todas las empresas activas."""
         return self.__obtener_todas_empresas_db()
 
+    def listar_todas(self):
+        """Alias público para listar todas las empresas activas."""
+        return self.obtener_todas()
+
+    def buscar_por_rif(self, rif):
+        """Alias público para consultar una empresa por su RIF."""
+        sql = """
+            SELECT rif, nombre_empresa, telefono, domicilio_fiscal, cumple_requisitos
+            FROM empresa
+            WHERE rif = %s AND estado = 1
+        """
+        return self.__ejecutar_consulta(sql, (rif,), un_solo_registro=True)
+
     def registrar(self, datos):
         """Método público para registrar empresa."""
         try:
