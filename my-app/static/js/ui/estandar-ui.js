@@ -175,9 +175,11 @@
      ------------------------------------------------------------------- */
   function encabezadoConColor(header) {
     if (!header) return true;
+    var clases = header.className || '';
+    if (/(^|\s)(bg-light|bg-white|bg-warning|text-dark)(\s|$)/.test(clases)) return false;
     var style = header.getAttribute('style') || '';
     if (style.indexOf('background') !== -1) return true;
-    return /(^|\s)bg-[a-z-]+(\s|$)/.test(header.className || '');
+    return /(^|\s)bg-[a-z-]+(\s|$)/.test(clases);
   }
 
   function normalizarModales(raiz) {

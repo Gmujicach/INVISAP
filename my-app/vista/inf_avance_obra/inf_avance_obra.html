@@ -1033,7 +1033,16 @@ async function eliminarInformeSeleccionado() {
     const modal = bootstrap.Modal.getInstance(document.getElementById('modalConfirmarEliminarInforme'));
     if (modal) modal.hide();
 
-    window.location.reload();
+    const fila = Array.from(document.querySelectorAll('#tablaInformes tbody tr.fila-informe'))
+      .find(elemento => elemento.cells[0] && elemento.cells[0].textContent.trim() === String(informeIdAEliminar));
+    informeIdAEliminar = null;
+    if (fila) {
+      fila.remove();
+      actualizarContadorInformes();
+      inicializarPaginacionInformes();
+    } else {
+      await recargarTablaInformes();
+    }
   } catch (error) {
     console.error('Error al eliminar informe:', error);
     alert(error.message || 'No se pudo eliminar el informe');
@@ -1154,33 +1163,31 @@ document.addEventListener('DOMContentLoaded', function() {
       .then(response => {
         const contentType = response.headers.get('content-type');
         if (!contentType || !contentType.includes('application/json')) {
-          location.reload();
-          return;
+          throw new Error('El servidor devolvio una respuesta inesperada al registrar el informe.');
         }
-        if (!response.ok) {
-          return response.json().then(data => {
-            throw new Error(data.message || 'Error en el servidor');
-          });
-        }
-        return response.json();
+        return response.json().then(data => {
+          if (!response.ok) throw new Error(data.message || 'Error en el servidor');
+          return data;
+        });
       })
-        .then(data => {
+        .then(async data => {
             if (data && (data.success === true || data.id_informe)) {
                 const modalEl = document.getElementById('modalRegistrarInforme');
-                const modal = bootstrap.Modal.getInstance(modalEl);
-                if (modal) {
-                    modal.hide();
-                    modalEl.addEventListener('hidden.bs.modal', function handler() {
-                        modalEl.removeEventListener('hidden.bs.modal', handler);
-                        location.reload();
-                    });
-                } else {
-                    location.reload();
-                }
+                const modal = modalEl ? bootstrap.Modal.getInstance(modalEl) : null;
+                if (modal) modal.hide();
+                formInforme.reset();
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalContent;
+                formInforme.classList.remove('was-validated');
+                formInforme.querySelectorAll('.is-valid, .is-invalid').forEach(elemento => {
+                  elemento.classList.remove('is-valid', 'is-invalid');
+                });
+                await recargarTablaInformes();
+                inicializarPaginacionInformes();
             } else if (data && data.message) {
                 throw new Error(data.message);
             } else {
-                location.reload();
+                throw new Error('El servidor no confirmó el registro del informe.');
             }
         })
       .catch(error => {

@@ -470,10 +470,7 @@ async function registrarInspeccionFetch(event) {
         console.log('[DEBUG] Response body:', result);
 
         if (result.status === 'success') {
-            mostrarExito(result.message);
-            setTimeout(() => {
-                window.location.href = '/inspecciones/';
-            }, 1500);
+            mostrarExito(result.message, '/inspecciones/');
         } else {
             mostrarError('Error: ' + result.message);
             btnGuardar.disabled = false;
@@ -536,10 +533,7 @@ async function actualizarInspeccionFetch(event) {
         console.log('[DEBUG] Response body:', result);
 
         if (result.status === 'success') {
-            mostrarExito(result.message);
-            setTimeout(() => {
-                window.location.href = '/inspecciones/';
-            }, 1500);
+            mostrarExito(result.message, '/inspecciones/');
         } else {
             mostrarError('Error: ' + result.message);
             btnActualizar.disabled = false;
@@ -586,7 +580,7 @@ function eliminarInspeccionJS(id_inspeccion) {
                             } else if (window.INVISAP_AJAX) {
                                 window.INVISAP_AJAX.refrescarListadoActual('tablaInspecciones', { origen: 'inspecciones' });
                             } else {
-                                setTimeout(function() { location.reload(); }, 1200);
+                                console.error('No se pudo actualizar la tabla de inspecciones: el refresco AJAX no esta disponible.');
                             }
                         } else {
                             Swal.fire({
@@ -620,7 +614,7 @@ function eliminarInspeccionJS(id_inspeccion) {
                         } else if (window.INVISAP_AJAX) {
                             window.INVISAP_AJAX.refrescarListadoActual('tablaInspecciones', { origen: 'inspecciones' });
                         } else {
-                            setTimeout(function() { location.reload(); }, 800);
+                            console.error('No se pudo actualizar la tabla de inspecciones: el refresco AJAX no esta disponible.');
                         }
                     } else {
                         alert((data && data.message) || 'No se pudo desactivar.');
@@ -633,15 +627,21 @@ function eliminarInspeccionJS(id_inspeccion) {
     }
 }
 
-function mostrarExito(mensaje) {
+function mostrarExito(mensaje, urlListado) {
     if (typeof Swal !== 'undefined') {
-        Swal.fire({
+        const resultado = Swal.fire({
             icon: 'success',
             title: 'Exito!',
             text: mensaje,
-            timer: 2000,
-            showConfirmButton: false
+            showCancelButton: Boolean(urlListado),
+            confirmButtonText: urlListado ? 'Ver inspecciones' : 'Aceptar',
+            cancelButtonText: 'Continuar aquí'
         });
+        if (urlListado) {
+            resultado.then(respuesta => {
+                if (respuesta.isConfirmed) window.location.assign(urlListado);
+            });
+        }
     } else {
         alert(mensaje);
     }

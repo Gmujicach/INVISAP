@@ -9,37 +9,52 @@ document.addEventListener('DOMContentLoaded', function () {
     let isEditMode = formEvidencias && formEvidencias.id === 'formEvidenciasUpdate';
     const MIN_IMAGENES = 3;
     const MAX_IMAGENES = 50;
+    let archivoEvidenciaModificado = false;
 
-    /**
-     * Refresca la tabla de evidencias sin recargar la pagina.
-     * En la vista de registro no existe tabla, por lo que se vuelve al
-     * listado; en la vista de edicion basta con actualizar el fragmento.
-     */
+    function establecerEstadoArchivo(esValido, mensaje) {
+        const ayuda = document.getElementById('fileInputHint');
+        const feedback = document.getElementById('fileInputFeedback');
+        if (dropZone) dropZone.classList.remove('is-valid', 'is-invalid');
+
+        if (esValido === null) {
+            if (ayuda) ayuda.style.display = '';
+            if (feedback) {
+                feedback.className = 'file-input-feedback';
+                feedback.textContent = '';
+            }
+            return;
+        }
+
+        if (dropZone) dropZone.classList.add(esValido ? 'is-valid' : 'is-invalid');
+        if (ayuda) ayuda.style.display = 'none';
+        if (feedback) {
+            feedback.className = 'file-input-feedback ' + (esValido ? 'is-valid' : 'is-invalid');
+            feedback.textContent = mensaje;
+        }
+    }
+
+    /** Refresca la tabla de evidencias cuando esta presente en la vista actual. */
     function refrescarListadoEvidencias() {
-        const hayTabla = !!document.getElementById('tablaEvidencias');
-        if (hayTabla && window.INVISAP_AJAX) {
+        if (document.getElementById('tablaEvidencias') && window.INVISAP_AJAX) {
             window.INVISAP_AJAX.refrescarListadoActual('tablaEvidencias', { origen: 'evidencias' });
-            return;
+        } else if (document.getElementById('tablaEvidencias')) {
+            console.error('No se pudo actualizar la tabla de evidencias: el refresco AJAX no esta disponible.');
         }
-        if (!hayTabla && window.INVISAP_AJAX) {
-            window.INVISAP_AJAX.refrescarListadoDesde('/evidencias/listar', 'tablaEvidencias', { origen: 'evidencias' })
-                .then(function (ok) {
-                    if (ok) window.location.href = '/evidencias/listar';
-                });
-            return;
-        }
-        window.location.href = '/evidencias/listar';
     }
 
     /** Limpia el formulario de carga para permitir registrar otra evidencia. */
     function limpiarFormularioEvidencia() {
         if (formEvidencias) formEvidencias.reset();
         selectedFiles = [];
+        archivoEvidenciaModificado = false;
         if (imagePreviewContainer) imagePreviewContainer.innerHTML = '';
         if (fileInput) fileInput.value = '';
         if (dropZone) dropZone.classList.remove('dragover');
+        establecerEstadoArchivo(null);
+        const helpEtapa = document.getElementById('helpEtapa');
+        if (helpEtapa) helpEtapa.classList.add('d-none');
         if (btnSubmit) {
-            btnSubmit.disabled = false;
+            btnSubmit.disabled = true;
             btnSubmit.innerHTML = '<i class="bi bi-upload me-1"></i>Subir Evidencias';
         }
     }
@@ -49,10 +64,10 @@ document.addEventListener('DOMContentLoaded', function () {
         const existingUrls = window.evidenciaData.url_archivos ? window.evidenciaData.url_archivos.split(',') : [];
         if (existingUrls.length >= 1) {
             btnSubmit.disabled = false;
-            if (dropZone) dropZone.style.borderColor = '#08b324';
+            establecerEstadoArchivo(true, 'Formato correcto.');
         } else {
             btnSubmit.disabled = true;
-            if (dropZone) dropZone.style.borderColor = '#dc3545';
+            establecerEstadoArchivo(false, 'Debe seleccionar una imagen.');
         }
     }
 
@@ -78,41 +93,44 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function handleFiles(files) {
+        const nuevosArchivos = Array.from(files);
+        if (nuevosArchivos.length === 0) return;
+        archivoEvidenciaModificado = true;
+
+        if (nuevosArchivos.some(file => !file.type.startsWith('image/'))) {
+            establecerEstadoArchivo(false, 'Seleccione solo archivos de imagen.');
+            btnSubmit.disabled = true;
+            mostrarError('Seleccione solo archivos de imagen.');
+            return;
+        }
+
         if (isEditMode) {
-            if (files.length > 1) {
+            if (nuevosArchivos.length > 1) {
+                establecerEstadoArchivo(false, 'Solo se permite una imagen.');
+                btnSubmit.disabled = true;
                 mostrarError('Solo se permite una imagen para modificar');
                 return;
             }
-            if (files.length > 0) {
-                selectedFiles = [files[0]];
-            }
+            selectedFiles = [nuevosArchivos[0]];
         } else {
             // SOLUCIÓN 1: Concatenar archivos en lugar de sobreescribir (Permite selección individual)
-            const newFiles = Array.from(files);
-            if (selectedFiles.length + newFiles.length > MAX_IMAGENES) {
+            if (selectedFiles.length + nuevosArchivos.length > MAX_IMAGENES) {
                 mostrarError(`Límite alcanzado. Solo puedes tener un máximo de ${MAX_IMAGENES} imágenes.`);
                 const allowed = MAX_IMAGENES - selectedFiles.length;
-                selectedFiles = selectedFiles.concat(newFiles.slice(0, allowed));
+                selectedFiles = selectedFiles.concat(nuevosArchivos.slice(0, allowed));
             } else {
-                selectedFiles = selectedFiles.concat(newFiles);
+                selectedFiles = selectedFiles.concat(nuevosArchivos);
             }
         }
         
         updatePreviews();
         validateFileCount();
         
-        const helpEtapa = document.getElementById('helpEtapa');
-        if (helpEtapa) {
-            if (selectedFiles.length > 0) {
-                helpEtapa.classList.remove('d-none');
-            } else if (!isEditMode) {
-                helpEtapa.classList.add('d-none');
-            }
-        }
     }
 
     // Nueva función para eliminar imágenes seleccionadas individualmente
     window.removeFile = function(index) {
+        archivoEvidenciaModificado = true;
         selectedFiles.splice(index, 1);
         updatePreviews();
         validateFileCount();
@@ -185,36 +203,54 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function validateFileCount() {
         const count = selectedFiles.length;
+        const helpEtapa = document.getElementById('helpEtapa');
         if (isEditMode) {
+            const existingUrls = window.evidenciaData && window.evidenciaData.url_archivos
+                ? window.evidenciaData.url_archivos.split(',')
+                : [];
+            const hayImagen = count === 1 || (count === 0 && existingUrls.length > 0);
+            if (hayImagen) {
+                establecerEstadoArchivo(true, 'Formato correcto.');
+            } else if (archivoEvidenciaModificado) {
+                establecerEstadoArchivo(false, 'Debe seleccionar una imagen.');
+            } else {
+                establecerEstadoArchivo(null);
+            }
+
             if (count === 1) {
                 const select = document.querySelector('select[data-index]');
                 btnSubmit.disabled = !(select && select.value);
-                if (dropZone) dropZone.style.borderColor = '#08b324';
             } else {
-                btnSubmit.disabled = true;
-                if (dropZone) dropZone.style.borderColor = '#dc3545';
+                btnSubmit.disabled = !hayImagen;
             }
+            const etapaSeleccionada = document.querySelector('select[data-index]');
+            if (helpEtapa) helpEtapa.classList.toggle('d-none', !(count === 1 && etapaSeleccionada && !etapaSeleccionada.value));
             return;
         }
         
-        // Validación del límite (3 a 5 imágenes)
-        if (count >= MIN_IMAGENES && count <= MAX_IMAGENES) {
-            const allSelects = document.querySelectorAll('select[data-index]');
-            let allSelected = true;
-            allSelects.forEach(s => {
-                if (!s.value) allSelected = false;
-            });
-            
-            if (allSelected && allSelects.length > 0) {
+        const fileCountValid = count >= MIN_IMAGENES && count <= MAX_IMAGENES;
+        const allSelects = document.querySelectorAll('select[data-index]');
+        const allSelected = allSelects.length > 0 && Array.from(allSelects).every(select => select.value);
+
+        if (fileCountValid) {
+            establecerEstadoArchivo(true, 'Formato correcto.');
+            if (allSelected) {
                 btnSubmit.disabled = false;
-                if (dropZone) dropZone.style.borderColor = '#08b324';
             } else {
                 btnSubmit.disabled = true;
-                if (dropZone) dropZone.style.borderColor = '#ffc107'; // Amarillo si falta etapa
             }
-        } else {
+            if (helpEtapa) helpEtapa.classList.toggle('d-none', allSelected);
+        } else if (archivoEvidenciaModificado) {
+            const mensaje = count < MIN_IMAGENES
+                ? `Debe seleccionar entre ${MIN_IMAGENES} y ${MAX_IMAGENES} imágenes.`
+                : `No puede seleccionar más de ${MAX_IMAGENES} imágenes.`;
+            establecerEstadoArchivo(false, mensaje);
             btnSubmit.disabled = true;
-            if (dropZone) dropZone.style.borderColor = '#dc3545';
+            if (helpEtapa) helpEtapa.classList.add('d-none');
+        } else {
+            establecerEstadoArchivo(null);
+            btnSubmit.disabled = true;
+            if (helpEtapa) helpEtapa.classList.add('d-none');
         }
     }
 
@@ -359,7 +395,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             } else if (window.INVISAP_AJAX) {
                                 window.INVISAP_AJAX.refrescarListadoActual('tablaEvidencias', { origen: 'evidencias' });
                             } else {
-                                setTimeout(function() { location.reload(); }, 1200);
+                                console.error('No se pudo actualizar la tabla de evidencias: el refresco AJAX no esta disponible.');
                             }
                         } else {
                             Swal.fire({

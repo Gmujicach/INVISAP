@@ -25,7 +25,7 @@
             </div>
 
             <div class="col-md-6">
-                <label for="telefono" class="form-label">Teléfono</label>
+                <label for="numero_telefono" class="form-label">Teléfono</label>
                 <div class="input-group">
                     <select class="form-select custom-placeholder" id="prefijo_telefono" style="max-width: 100px;">
                         <option value="0414">0414</option>
@@ -35,7 +35,7 @@
                         <option value="0426">0426</option>
                         <option value="0422">0422</option>
                     </select>
-                    <input type="text" class="form-control custom-placeholder" id="numero_telefono" placeholder="1234567" minlength="7" maxlength="7" required>
+                    <input type="text" class="form-control custom-placeholder" id="numero_telefono" placeholder="1234567" inputmode="numeric" pattern="^\d{7}$" title="Ingrese los 7 dígitos del teléfono." minlength="7" maxlength="7" required>
                     <input type="hidden" name="telefono" id="telefono_final" value="{{ empresa.telefono }}">
                 </div>
             </div>

@@ -29,7 +29,7 @@ function eliminarEmpleado(id_empleado, foto_empleado) {
           } else if (window.INVISAP_AJAX) {
             window.INVISAP_AJAX.refrescarListadoActual('tablaEmpleados', { origen: 'home' });
           } else {
-            location.reload();
+            console.error('No se pudo actualizar la tabla de empleados: el refresco AJAX no esta disponible.');
           }
         } else {
           alert(data && data.message ? data.message : 'Error al eliminar');

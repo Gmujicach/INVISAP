@@ -371,9 +371,18 @@
       if (data.success) {
         btn.innerHTML = '<i class="bi bi-check2-circle me-1"></i> Guardado';
         btn.classList.add('btn-success');
-        setTimeout(() => {
-          window.location.href = '/prioridad/detalle/{{ detalle.id_gestion_prioridad }}';
-        }, 700);
+        Swal.fire({
+          icon: 'success',
+          title: 'Cambios guardados',
+          text: data.message || 'La prioridad se actualizo correctamente.',
+          showCancelButton: true,
+          confirmButtonText: 'Ver detalle',
+          cancelButtonText: 'Continuar aqui'
+        }).then((resultado) => {
+          if (resultado.isConfirmed) {
+            window.location.assign('/prioridad/detalle/{{ detalle.id_gestion_prioridad }}');
+          }
+        });
       } else {
         alert(data.message || 'Error al guardar la prioridad.');
       }

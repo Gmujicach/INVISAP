@@ -4,6 +4,34 @@
  * Lista automática desde la tabla respaldo_bd
  */
 
+function actualizarEstadoArchivoRespaldo(input, dropZone) {
+    const feedback = document.getElementById('archivoRespaldoFeedback');
+    const hint = document.getElementById('archivoRespaldoHint');
+    const archivo = input && input.files && input.files.length ? input.files[0] : null;
+
+    if (!archivo) {
+        if (dropZone) dropZone.classList.remove('is-valid', 'is-invalid');
+        if (hint) hint.style.display = '';
+        if (feedback) {
+            feedback.className = 'file-input-feedback';
+            feedback.textContent = '';
+        }
+        return false;
+    }
+
+    const esValido = /\.sql$/i.test(archivo.name);
+    if (dropZone) {
+        dropZone.classList.remove('is-valid', 'is-invalid');
+        dropZone.classList.add(esValido ? 'is-valid' : 'is-invalid');
+    }
+    if (hint) hint.style.display = 'none';
+    if (feedback) {
+        feedback.className = 'file-input-feedback ' + (esValido ? 'is-valid' : 'is-invalid');
+        feedback.textContent = esValido ? 'Formato correcto.' : 'Seleccione un archivo con extensión .sql.';
+    }
+    return esValido;
+}
+
 function inicializarModuloRespaldo() {
     const dropZone = document.getElementById('dropZoneImportar');
     const inputImportar = document.getElementById('archivoRespaldo');
@@ -13,27 +41,32 @@ function inicializarModuloRespaldo() {
         dropZone.addEventListener('click', () => inputImportar.click());
         dropZone.addEventListener('dragover', (e) => {
             e.preventDefault();
-            dropZone.style.borderColor = 'var(--respaldo-verde)';
+            dropZone.classList.add('dragover');
             dropZone.style.backgroundColor = 'rgba(82, 183, 120, 0.12)';
         });
         dropZone.addEventListener('dragleave', () => {
-            dropZone.style.borderColor = '';
+            dropZone.classList.remove('dragover');
             dropZone.style.backgroundColor = '';
         });
         dropZone.addEventListener('drop', (e) => {
             e.preventDefault();
-            dropZone.style.borderColor = '';
+            dropZone.classList.remove('dragover');
             dropZone.style.backgroundColor = '';
             if (e.dataTransfer.files.length) {
                 inputImportar.files = e.dataTransfer.files;
                 mostrarNombreArchivo(e.dataTransfer.files[0].name);
             }
+            actualizarEstadoArchivoRespaldo(inputImportar, dropZone);
         });
         inputImportar.addEventListener('change', function () {
             if (this.files.length) {
                 mostrarNombreArchivo(this.files[0].name);
+            } else {
+                mostrarNombreArchivo('');
             }
+            actualizarEstadoArchivoRespaldo(this, dropZone);
         });
+        actualizarEstadoArchivoRespaldo(inputImportar, dropZone);
     }
 
     const formExportar = document.getElementById('formExportarRespaldo');
@@ -103,8 +136,13 @@ window.exportarRespaldo = function () {
 
 window.importarRespaldo = function () {
     const input = document.getElementById('archivoRespaldo');
+    const dropZone = document.getElementById('dropZoneImportar');
     if (!input || !input.files.length) {
         mostrarAlerta('warning', 'Seleccione un archivo .sql para importar');
+        return;
+    }
+    if (!actualizarEstadoArchivoRespaldo(input, dropZone)) {
+        mostrarAlerta('warning', 'Seleccione un archivo con extensión .sql.');
         return;
     }
     const btn = document.getElementById('btnImportar');
@@ -129,6 +167,7 @@ window.importarRespaldo = function () {
                 if (modal) modal.hide();
                 form.reset();
                 setTextoArchivo('');
+                actualizarEstadoArchivoRespaldo(input, document.getElementById('dropZoneImportar'));
             }, 1200);
         } else {
             mostrarAlerta('error', result.message || 'Error al importar respaldo');

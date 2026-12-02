@@ -85,6 +85,7 @@ def cpanelResgisterUserBD():
             flash('La cuenta fue creada correctamente.', 'success')
             return redirect(url_for('login_bp.inicio'))
         else:
+            flash('No se pudo crear la cuenta. Verifica los datos e inténtalo nuevamente.', 'danger')
             return redirect(url_for('login_bp.inicio'))
     else:
         flash('El método HTTP es incorrecto.', 'danger')

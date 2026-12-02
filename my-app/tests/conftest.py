@@ -14,6 +14,7 @@ from app import app as flask_app
 
 
 UNIT_MODULES = {
+    'test_ajax_form_responses.py': 'Envíos de formularios AJAX',
     'test_administracion_respaldos.py': 'Administración de Respaldos',
     'test_bitacora.py': 'Bitácora',
     'test_contratacion.py': 'Contratación',
@@ -111,6 +112,9 @@ API_MODULES = {
 }
 
 TEST_DESCRIPTIONS = {
+    'test_ajax_redirect_con_mensaje_exitoso_se_convierte_a_json': 'respuesta AJAX JSON para redirecciones exitosas',
+    'test_ajax_respuesta_con_error_se_convierte_a_json_sin_redireccion': 'respuesta AJAX de error sin navegación',
+    'test_ajax_no_convierte_respuestas_de_archivos': 'conservación de descargas de archivos en solicitudes AJAX',
     'test_limpia_nombre_de_archivo_de_respaldo': 'limpieza segura del nombre del archivo de respaldo',
     'test_formatea_tamano_de_respaldo': 'conversión del tamaño del respaldo a unidades legibles',
     'test_bitacora_acepta_texto_y_usuario_validos': 'aceptación de texto y usuario válidos en bitácora',

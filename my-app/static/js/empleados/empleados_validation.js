@@ -93,10 +93,7 @@ async function registrarEmpleadoFetch(event) {
         const result = await response.json();
         
         if (result.status === 'success') {
-            mostrarExito(result.message);
-            setTimeout(() => {
-                window.location.href = '/empleados/';
-            }, 1500);
+            mostrarExito(result.message, '/empleados/');
         } else {
             form.classList.add('was-validated');
             mostrarError('Error: ' + result.message);
@@ -161,10 +158,7 @@ async function actualizarEmpleadoFetch(event) {
         const result = await response.json();
         
         if (result.status === 'success') {
-            mostrarExito(result.message);
-            setTimeout(() => {
-                window.location.href = '/empleados/';
-            }, 1500);
+            mostrarExito(result.message, '/empleados/');
         } else {
             form.classList.add('was-validated');
             mostrarError('Error: ' + result.message);
@@ -215,7 +209,7 @@ function eliminarEmpleadoJS(id_empleado) {
                             } else if (window.INVISAP_AJAX) {
                                 window.INVISAP_AJAX.refrescarListadoActual('tablaEmpleados', { origen: 'empleados' });
                             } else {
-                                setTimeout(function() { location.reload(); }, 1200);
+                                console.error('No se pudo actualizar la tabla de empleados: el refresco AJAX no esta disponible.');
                             }
                         } else {
                             Swal.fire({
@@ -249,7 +243,7 @@ function eliminarEmpleadoJS(id_empleado) {
                         } else if (window.INVISAP_AJAX) {
                             window.INVISAP_AJAX.refrescarListadoActual('tablaEmpleados', { origen: 'empleados' });
                         } else {
-                            setTimeout(function() { location.reload(); }, 800);
+                            console.error('No se pudo actualizar la tabla de empleados: el refresco AJAX no esta disponible.');
                         }
                     } else {
                         alert((data && data.message) || 'No se pudo desactivar el empleado.');
@@ -265,15 +259,21 @@ function eliminarEmpleadoJS(id_empleado) {
 /**
  * Funciones de notificación
  */
-function mostrarExito(mensaje) {
+function mostrarExito(mensaje, urlListado) {
     if (typeof Swal !== 'undefined') {
-        Swal.fire({
+        const resultado = Swal.fire({
             icon: 'success',
             title: '¡Éxito!',
             text: mensaje,
-            timer: 2000,
-            showConfirmButton: false
+            showCancelButton: Boolean(urlListado),
+            confirmButtonText: urlListado ? 'Ver empleados' : 'Aceptar',
+            cancelButtonText: 'Continuar aquí'
         });
+        if (urlListado) {
+            resultado.then(respuesta => {
+                if (respuesta.isConfirmed) window.location.assign(urlListado);
+            });
+        }
     } else {
         alert(mensaje);
     }

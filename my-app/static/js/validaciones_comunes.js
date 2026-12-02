@@ -9,10 +9,10 @@
   const VALIDACIONES = {
     /**
      * Inicializa validaciones de selects en un formulario.
-     * Marca con borde rojo los selects que tienen la opción por defecto vacía.
+     * Marca con borde rojo los selects requeridos que tienen la opción por defecto vacía.
      * @param {HTMLFormElement} form
      * @param {Object} [opts]
-     * @param {string} [opts.selector='select'] - Selector de selects a validar.
+     * @param {string} [opts.selector='select[required]'] - Selector de selects a validar.
      * @param {string} [opts.claseError='is-invalid'] - Clase para marcar error.
      * @param {string} [opts.claseOk='is-valid'] - Clase para marcar válido.
      * @param {boolean} [opts.validarAlCambio=true] - Si debe validar en change.
@@ -22,7 +22,7 @@
       if (!form) return;
       const config = Object.assign(
         {
-          selector: 'select',
+          selector: 'select[required]',
           claseError: 'is-invalid',
           claseOk: 'is-valid',
           validarAlCambio: true,
@@ -131,16 +131,16 @@
     },
 
     /**
-     * Marca todos los selects vacíos de un formulario con clase de error.
+     * Marca los selects requeridos vacíos de un formulario con clase de error.
      * @param {HTMLFormElement} form
      * @param {Object} [opts]
-     * @returns {boolean} true si todos los selects tienen valor.
+     * @returns {boolean} true si todos los selects requeridos tienen valor.
      */
     validarSelectsVacios: function (form, opts) {
       if (!form) return false;
       const config = Object.assign(
         {
-          selector: 'select',
+          selector: 'select[required]',
           claseError: 'is-invalid',
           mensaje: 'Debe seleccionar una opción válida en todos los campos desplegables.',
         },

@@ -124,14 +124,12 @@
 
 <div class="modal fade" id="modalRegistrarProyecto" tabindex="-1" aria-labelledby="modalRegistrarProyectoLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg">
-    <div class="modal-content" style="border-radius: 0px !important">
+    <div class="modal-content">
       <div class="modal-header bg-light">
         <h5 class="modal-title fw-bold text-secondary" id="modalRegistrarProyectoLabel">
           <i class="bx bx-folder-plus me-1 text-primary"></i> Generar un nuevo Proyecto
         </h5>
-<button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
-    <i class="bx bx-x" style="font-size: 24px;"></i>
-</button>
+        <button type="button" class="btn-close-custom btn-close-dark" data-bs-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
       </div>
 
       <form class="form-horizontal" method="POST" action="/form-registrar-proyecto" autocomplete="off" id="formRegistrarProyecto">
@@ -290,7 +288,7 @@
 
 <div class="modal fade" id="modalSolicitudes" tabindex="-1" aria-labelledby="modalSolicitudesLabel" aria-hidden="true" style="background-color: rgba(0,0,0,0.4);">
   <div class="modal-dialog modal-xl modal-dialog-scrollable modal-dialog-centered"> 
-    <div class="modal-content" style="border-radius: 0px !important; box-shadow: 0 5px 15px rgba(0,0,0,0.5);">
+    <div class="modal-content" style="box-shadow: 0 5px 15px rgba(0,0,0,0.5);">
       <div class="modal-header bg-dark text-white">
         <div>
           <h5 class="modal-title fw-bold text-white" id="modalSolicitudesLabel">
@@ -299,8 +297,6 @@
           <small class="text-light-50">Solicitudes con estado 'Pendiente' disponibles para asociar a proyecto</small>
         </div>
         <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
-    <i class="bx bx-x" style="font-size: 24px;"></i>
-</button>
       </div>
       <div class="modal-body">
         <div class="table-responsive">
@@ -335,7 +331,7 @@
 
 <div class="modal fade" id="modalDetalleProyecto" tabindex="-1" aria-labelledby="modalDetalleProyectoLabel" aria-hidden="true">
   <div class="modal-dialog modal-lg">
-    <div class="modal-content" style="border-radius: 0px !important">
+    <div class="modal-content">
       <div class="modal-header bg-info text-white">
         <h5 class="modal-title fw-bold" id="modalDetalleProyectoLabel">
           <i class="bx bx-info-circle me-1"></i> RESUMEN DEL PROYECTO: <span id="det_codigo_title"></span>

@@ -444,7 +444,7 @@
             if (helpAuth) helpAuth.classList.add('d-none');
             procesando = false;
             if (btnSubmit) btnSubmit.disabled = false;
-            form.submit();
+            form.requestSubmit(btnSubmit);
           } else {
             passwordAuthInput.classList.add('is-invalid');
             errorAuth.textContent = data.message || 'Contraseña incorrecta.';

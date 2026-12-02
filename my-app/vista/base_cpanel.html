@@ -30,6 +30,23 @@
       .ls-1 { letter-spacing: 1px; }
       .bg-label-primary { background-color: #e7e7ff; color: #696cff; }
 
+      /* Mantener los indicadores de validación junto a la etiqueta, no dentro del campo. */
+      .form-control.is-valid,
+      .form-control.is-invalid,
+      .was-validated .form-control:valid,
+      .was-validated .form-control:invalid {
+        background-image: none !important;
+      }
+      .form-select.is-valid,
+      .form-select.is-invalid,
+      .was-validated .form-select:valid,
+      .was-validated .form-select:invalid {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='rgba%2867,89,113,0.6%29' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: right 0.875rem center !important;
+        background-size: 17px 12px !important;
+      }
+
       /* Versión del sistema (footer del modal) */
       .developers-version {
         font-size: 0.85rem;
@@ -41,18 +58,18 @@
       }
 
       /* --- Pantalla de Configuración (Hub) --- */
-      #modalConfig .modal-content { border-radius: 20px; }
+      #modalConfig .modal-content { border-radius: var(--inv-modal-radius); }
       .config-hero {
-        border-top-left-radius: 20px;
-        border-top-right-radius: 20px;
+        border-top-left-radius: var(--inv-modal-radius);
+        border-top-right-radius: var(--inv-modal-radius);
       }
       #modalAccesibilidad .modal-header {
-        border-top-left-radius: 20px;
-        border-top-right-radius: 20px;
+        border-top-left-radius: var(--inv-modal-radius);
+        border-top-right-radius: var(--inv-modal-radius);
       }
       #modalAbout .modal-content > .position-relative {
-        border-top-left-radius: 20px;
-        border-top-right-radius: 20px;
+        border-top-left-radius: var(--inv-modal-radius);
+        border-top-right-radius: var(--inv-modal-radius);
       }
       #modalConfig .modal-dialog,
       #modalAccesibilidad .modal-dialog,
@@ -146,7 +163,7 @@
       }
 
       /* --- Modal Accesibilidad --- */
-      #modalAccesibilidad .modal-content { border-radius: 16px; }
+      #modalAccesibilidad .modal-content { border-radius: var(--inv-modal-radius); }
       #modalAccesibilidad code {
         background: #f1f1f7;
         padding: 1px 5px;
@@ -160,7 +177,7 @@
       }
 
       /* --- Modal Acerca de --- */
-      #modalAbout .modal-content { border-radius: 20px; }
+      #modalAbout .modal-content { border-radius: var(--inv-modal-radius); }
       .about-logo {
         width: 84px; height: 84px;
         border-radius: 24px;
@@ -1181,9 +1198,13 @@
       <!-- Tours base: 'home' para el dashboard y 'default' como respaldo universal -->
       <script src="{{ url_for('static', filename='js/tour/home/tour.js') }}"></script>
       <script src="{{ url_for('static', filename='js/tour/default/tour.js') }}"></script>
+      <script src="{{ url_for('static', filename='js/ui/date-defaults.js') }}"></script>
+      <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+      <script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
       {% block customJS %} {% endblock %}
       <!-- Notificaciones: carga, render y acciones -->
       <script src="{{ url_for('static', filename='js/cpanel-utility.js') }}"></script>
       <script src="{{ url_for('static', filename='js/cpanel-notifications.js') }}"></script>
+      <script src="{{ url_for('static', filename='js/ajax_formularios.js') }}"></script>
     </body>
 </html>

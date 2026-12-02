@@ -29,6 +29,7 @@
           <!-- Formulario -->
           <form
             class="mb-3"
+            data-ajax-follow-redirect
             action="{{ url_for('login_bp.cpanelResgisterUserBD') }}"
             method="POST">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

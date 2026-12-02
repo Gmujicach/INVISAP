@@ -135,7 +135,7 @@ body.dark-mode .gravedad-modal {
 .gravedad-mobile-meta { color: var(--gravedad-muted); font-size: .75rem; overflow-wrap: anywhere; }
 .gravedad-mobile-criticidad { margin-block: 1rem; padding: .75rem; background: var(--gravedad-guide-bg); border-radius: var(--gravedad-control-radius); }
 
-.gravedad-modal .modal-content { --bs-modal-bg: var(--gravedad-surface); background: var(--gravedad-surface); border: 1px solid var(--gravedad-border); border-radius: var(--gravedad-radius); }
+.gravedad-modal .modal-content { --bs-modal-bg: var(--gravedad-surface); background: var(--gravedad-surface); border: 1px solid var(--gravedad-border); border-radius: var(--inv-modal-radius); }
 .gravedad-modal .modal-header { background: var(--gravedad-guide-bg); border-bottom: 2px solid var(--gravedad-accent); }
 .gravedad-modal .modal-title { font-size: 1.125rem; color: var(--gravedad-text); }
 .gravedad-modal .modal-title .bi { color: var(--gravedad-primary); }

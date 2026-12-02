@@ -21,7 +21,7 @@
           <div class="row"> 
             
             <div class="col-md-4"> 
-              <label for="rif" class="form-label">RIF Empresa</label> 
+              <label for="numero_rif" class="form-label">RIF Empresa</label>
               <div class="input-group"> 
                 <select class="form-select" id="tipo_rif" style="max-width: 80px;"> 
                   <option value="J">J</option> 
@@ -29,7 +29,7 @@
                   <option value="G">G</option> 
                   <option value="E">E</option> 
                 </select> 
-                <input type="text" class="form-control custom-placeholder" id="numero_rif" placeholder="123456780" maxlength="9" required /> 
+                <input type="text" class="form-control custom-placeholder" id="numero_rif" placeholder="123456780" inputmode="numeric" pattern="^\d{9}$" title="Ingrese los 9 dígitos del RIF." maxlength="9" required />
                 <input type="hidden" name="rif" id="rif_final" value="{{ datos_form.rif if datos_form else '' }}">
               </div> 
             </div> 
@@ -40,7 +40,7 @@
             </div> 
 
             <div class="col-md-4"> 
-              <label for="telefono" class="form-label fw-semibold">Teléfono</label> 
+              <label for="numero_telefono" class="form-label fw-semibold">Teléfono</label>
               <div class="input-group"> 
                 <select class="form-select" id="prefijo_telefono" style="max-width: 100px;"> 
                   <option value="0414">0414</option> 
@@ -50,7 +50,7 @@
                   <option value="0426">0426</option> 
                   <option value="0422">0422</option> 
                 </select> 
-                <input type="text" class="form-control custom-placeholder" id="numero_telefono" placeholder="1234567" minlength="7" maxlength="7" required /> 
+                <input type="text" class="form-control custom-placeholder" id="numero_telefono" placeholder="1234567" inputmode="numeric" pattern="^\d{7}$" title="Ingrese los 7 dígitos del teléfono." minlength="7" maxlength="7" required />
                 <input type="hidden" name="telefono" id="telefono_final" value="{{ datos_form.telefono if datos_form else '' }}"> 
               </div> 
             </div> 

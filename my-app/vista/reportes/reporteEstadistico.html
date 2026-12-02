@@ -12,9 +12,17 @@
           </h4>
           <p class="text-white-50 small mb-0 mt-1">Generador de reportes estadísticos para apoyo a la toma de decisiones</p>
         </div>
-        <button type="button" id="btnDescargarPDF" class="btn btn-light text-primary fw-bold shadow-sm">
-          <i class="bi bi-file-earmark-pdf me-1"></i> Descargar PDF
-        </button>
+        <div class="text-end">
+          <button type="button" id="btnDescargarPDF" class="btn btn-light text-primary fw-bold shadow-sm">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Descargar PDF
+          </button>
+          <div id="estadoGeneracionPDF" class="small text-white-50 mt-2" role="status" aria-live="polite"></div>
+          <div id="contenedorProgresoPDF" class="progress mt-2 d-none" role="progressbar"
+               aria-label="Progreso de generación del PDF" aria-valuemin="0" aria-valuemax="100">
+            <div id="barraProgresoPDF" class="progress-bar progress-bar-striped progress-bar-animated"
+                 style="width: 100%"></div>
+          </div>
+        </div>
       </div>
       <div class="card-body mt-4 p-5">
         <form id="formEstadisticos" method="POST" action="{{ url_for('reporte_estadistico_bp.generarReporteEstadistico') }}" style="display:none;">
@@ -26,16 +34,32 @@
            <div class="col-md-4">
              <label class="form-label fw-bold text-dark">Tipo de Reporte Estadístico</label>
              <select name="tipo_reporte" id="tipoReporteEst" class="form-select form-select-lg shadow-sm" required>
+               <option value="general">Reporte General</option>
                <option value="solicitudes">Solicitudes</option>
+               <option value="gravedad_obra">Gravedad de la Obra</option>
+               <option value="prioridad">Prioridad</option>
+               <option value="asignar_proyectos">Asignar Proyectos</option>
+               <option value="maquinaria">Maquinaria</option>
+               <option value="contrataciones">Contratación</option>
+               <option value="empresas">Empresas</option>
                <option value="obras">Obras</option>
-               <option value="empleados">Personal / Empleados</option>
-               <option value="contrataciones">Contrataciones</option>
+               <option value="empleados">Empleados</option>
+               <option value="inspecciones">Inspecciones</option>
+               <option value="evidencias">Evidencias</option>
+               <option value="informe_avance">Informe Avance de Obras</option>
                <option value="publicaciones">Publicaciones</option>
+               <option value="reportes_excel">Reportes Excel</option>
+               <option value="reportes_pdf">Reportes PDF</option>
+               <option value="reportes_estadisticos">Reportes Estadísticos</option>
+               <option value="usuarios">Usuarios</option>
+               <option value="permisos_rol">Permisos por Rol</option>
+               <option value="administrar_respaldos">Administrar Respaldos</option>
+               <option value="bitacora">Bitácora</option>
              </select>
            </div>
            <div class="col-md-3">
              <label class="form-label fw-bold text-dark">Agrupación Temporal</label>
-             <select name="agrupacion" id="agrupacionEst" class="form-select form-select-lg shadow-sm">
+             <select name="agrupacion" id="agrupacionEst" class="form-select form-select-lg shadow-sm" required>
                <option value="dia">Por Día</option>
                <option value="semana">Por Semana</option>
                <option value="mes">Por Mes</option>
@@ -67,7 +91,7 @@
              </div>
              <div class="col-md-3">
                <label class="form-label fw-semibold small">Correo</label>
-               <input type="text" name="correo" class="form-control form-control-sm filtro-estad" placeholder="Correo...">
+               <input type="email" name="correo" class="form-control form-control-sm filtro-estad" placeholder="correo@dominio.com">
              </div>
              <div class="col-md-3">
                <label class="form-label fw-semibold small">Dominio Correo (Gmail)</label>
@@ -208,7 +232,7 @@
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold small">Correo</label>
-              <input type="text" name="correo" class="form-control form-control-sm filtro-estad" placeholder="Correo...">
+              <input type="email" name="correo" class="form-control form-control-sm filtro-estad" placeholder="correo@dominio.com">
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold small">Dirección</label>
@@ -352,7 +376,7 @@
             <div class="card shadow border-0 h-100">
               <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
                 <h6 class="fw-bold mb-0 text-primary" id="chart1Title"><i class="bi bi-bar-chart-fill me-2"></i>Tipo de Solicitud</h6>
-                <select class="form-select form-select-sm chart-type-select" data-target="chart1" style="width: auto;">
+                <select class="form-select form-select-sm chart-type-select" data-target="chart1" style="width: auto;" required>
                   <option value="bar">Barra</option>
                   <option value="line">Línea</option>
                   <option value="pie">Circular</option>
@@ -370,7 +394,7 @@
             <div class="card shadow border-0 h-100">
               <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
                 <h6 class="fw-bold mb-0 text-success" id="chart2Title"><i class="bi bi-check-circle-fill me-2"></i>Estatus de Solicitud</h6>
-                <select class="form-select form-select-sm chart-type-select" data-target="chart2" style="width: auto;">
+                <select class="form-select form-select-sm chart-type-select" data-target="chart2" style="width: auto;" required>
                   <option value="bar">Barra</option>
                   <option value="line">Línea</option>
                   <option value="pie">Circular</option>
@@ -388,7 +412,7 @@
             <div class="card shadow border-0">
               <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center">
                 <h6 class="fw-bold mb-0 text-danger" id="chart3Title"><i class="bi bi-calendar-check me-2"></i>Tendencia por Fecha</h6>
-                <select class="form-select form-select-sm chart-type-select" data-target="chart3" style="width: auto;">
+                <select class="form-select form-select-sm chart-type-select" data-target="chart3" style="width: auto;" required>
                   <option value="line">Línea</option>
                   <option value="bar">Barra</option>
                   <option value="pie">Circular</option>
@@ -428,8 +452,71 @@
   var btnAplicar = document.getElementById('btnAplicarFiltro');
   var btnPDF = document.getElementById('btnDescargarPDF');
   var hiddenForm = document.getElementById('estadisticoHiddenInputs');
+  var contenedorProgresoPDF = document.getElementById('contenedorProgresoPDF');
+  var barraProgresoPDF = document.getElementById('barraProgresoPDF');
+  var estadoPDF = document.getElementById('estadoGeneracionPDF');
+
+  function actualizarProgresoPDF(porcentaje, recibidos, total) {
+    contenedorProgresoPDF.classList.remove('d-none');
+    if (porcentaje === null) {
+      contenedorProgresoPDF.removeAttribute('aria-valuenow');
+      barraProgresoPDF.classList.add('progress-bar-striped', 'progress-bar-animated');
+      barraProgresoPDF.style.width = '100%';
+      estadoPDF.textContent = 'Preparando el PDF en el servidor...';
+      if (recibidos) {
+        estadoPDF.textContent = 'Recibiendo PDF: ' + Math.ceil(recibidos / 1024) + ' KB.';
+      }
+      return;
+    }
+
+    contenedorProgresoPDF.setAttribute('aria-valuenow', String(porcentaje));
+    barraProgresoPDF.classList.remove('progress-bar-striped', 'progress-bar-animated');
+    barraProgresoPDF.style.width = porcentaje + '%';
+    estadoPDF.textContent = total
+      ? 'Descargando PDF: ' + porcentaje + '% (' + Math.ceil(recibidos / 1024) + ' de ' + Math.ceil(total / 1024) + ' KB).'
+      : 'Finalizando descarga del PDF...';
+  }
+
+  function leerPDFConProgreso(response) {
+    var total = Number(response.headers.get('Content-Length')) || 0;
+    if (!response.body || !response.body.getReader) {
+      return response.blob().then(function(blob) {
+        actualizarProgresoPDF(100, blob.size, blob.size);
+        return blob;
+      });
+    }
+
+    var lector = response.body.getReader();
+    var partes = [];
+    var recibidos = 0;
+    return new Promise(function(resolve, reject) {
+      function leerSiguienteBloque() {
+        lector.read().then(function(resultado) {
+          if (resultado.done) {
+            actualizarProgresoPDF(100, recibidos, total || recibidos);
+            resolve(new Blob(partes, { type: 'application/pdf' }));
+            return;
+          }
+
+          partes.push(resultado.value);
+          recibidos += resultado.value.byteLength;
+          var porcentaje = total > 0
+            ? Math.min(99, Math.floor((recibidos / total) * 100))
+            : null;
+          actualizarProgresoPDF(porcentaje, recibidos, total);
+          leerSiguienteBloque();
+        }).catch(reject);
+      }
+      leerSiguienteBloque();
+    });
+  }
 
   var CHART_TITLES = {
+    'general': {
+      chart1: { texto: '<i class="bi bi-bar-chart-fill me-2"></i>Registros por Módulo', color: 'text-primary' },
+      chart2: { texto: '<i class="bi bi-check-circle-fill me-2"></i>Registros por Tabla', color: 'text-success' },
+      chart3: { texto: '<i class="bi bi-calendar-check me-2"></i>Registros por Fecha', color: 'text-danger' }
+    },
     'solicitudes': {
       chart1: { texto: '<i class="bi bi-bar-chart-fill me-2"></i>Tipo de Solicitud', color: 'text-primary' },
       chart2: { texto: '<i class="bi bi-check-circle-fill me-2"></i>Estatus de Solicitud', color: 'text-success' },
@@ -488,6 +575,30 @@
       if (filtros[k]) params.append(k, filtros[k]);
     });
     return params;
+  }
+
+  function validarSelect(select, mensaje) {
+    if (!select) return false;
+    var valor = select.value.trim();
+    var opcionValida = Array.from(select.options).some(function(opcion) {
+      return !opcion.disabled && opcion.value === valor;
+    });
+    select.setCustomValidity(opcionValida ? '' : mensaje);
+    if (!select.checkValidity()) {
+      select.classList.add('is-invalid');
+      select.reportValidity();
+      return false;
+    }
+    select.classList.remove('is-invalid');
+    return true;
+  }
+
+  function validarOpcionesReporte() {
+    if (!validarSelect(tipoReporte, 'Selecciona un tipo de reporte válido.')) return false;
+    if (!validarSelect(document.getElementById('agrupacionEst'), 'Selecciona una agrupación válida.')) return false;
+    return Array.from(document.querySelectorAll('.chart-type-select')).every(function(select) {
+      return validarSelect(select, 'Selecciona un tipo de gráfico válido.');
+    });
   }
 
   function mostrarNotificacion(mensaje, tipo) {
@@ -574,7 +685,7 @@
   }
 
   function actualizarTitulos(tipo, agrupacion, dataKeys) {
-    var datos = CHART_TITLES[tipo] || CHART_TITLES['solicitudes'];
+    var datos = CHART_TITLES[tipo] || CHART_TITLES['general'];
     var agrupacionTexto = agrupacion === 'semana' ? 'por Semana' : agrupacion === 'mes' ? 'por Mes' : 'por Día';
     var temporalKey = null;
     var otrasKeys = [];
@@ -594,7 +705,14 @@
     asignaciones.forEach(function(item, idx) {
       var el = document.getElementById(item.chart + 'Title');
       if (el) {
-        var texto = datos[item.chart] ? datos[item.chart].texto : STAT_TITLES_FALLBACK[item.key] || item.key.replace('_', ' ').title();
+        var texto;
+        if (item.key === 'por_modulo') {
+          texto = '<i class="bi bi-bar-chart-fill me-2"></i>Registros por Módulo';
+        } else if (item.key === 'por_tabla') {
+          texto = '<i class="bi bi-bar-chart-fill me-2"></i>Registros por Tabla';
+        } else {
+          texto = datos[item.chart] ? datos[item.chart].texto : STAT_TITLES_FALLBACK[item.key] || item.key.replace('_', ' ').title();
+        }
         if (item.key === 'por_fecha' || item.key === 'por_fecha_ingreso' || item.key === 'por_mes' || item.key === 'por_semana') {
           texto = '<i class=\"bi bi-calendar-check me-2\"></i>Tendencia ' + agrupacionTexto;
         }
@@ -629,10 +747,13 @@
     'por_empresa': 'Distribución por Empresa',
     'por_autor': 'Distribución por Autor',
     'por_tipo_pub': 'Distribución por Tipo de Publicación',
+    'por_modulo': 'Registros por Módulo',
+    'por_tabla': 'Registros por Tabla',
   };
 
   function cargarDatos(filtros) {
     destruirTodosLosGraficos();
+    ajustarDashboard();
     var params = construirParams(filtros);
 
     fetch('{{ url_for("reporte_estadistico_bp.datosEstadisticos") }}?' + params.toString())
@@ -681,8 +802,25 @@
     }
   }
 
+  function ajustarDashboard() {
+    var tipo = obtenerTipoReporte();
+    var reporteGeneralizado = tipo === 'general' || !CHART_TITLES[tipo];
+    ['chart2', 'chart3'].forEach(function(id) {
+      var canvas = document.getElementById(id);
+      var columna = canvas ? canvas.closest('.col-md-12') : null;
+      if (columna) columna.style.display = reporteGeneralizado ? 'none' : '';
+    });
+    var canvasPrincipal = document.getElementById('chart1');
+    var columnaPrincipal = canvasPrincipal ? canvasPrincipal.closest('.col-md-12') : null;
+    if (columnaPrincipal) {
+      columnaPrincipal.classList.toggle('col-lg-6', !reporteGeneralizado);
+      columnaPrincipal.classList.toggle('col-lg-12', reporteGeneralizado);
+    }
+  }
+
   if (btnAplicar) {
     btnAplicar.addEventListener('click', function() {
+      if (!validarOpcionesReporte()) return;
       var filtros = colectarFiltros();
       cargarDatos(filtros);
     });
@@ -690,6 +828,8 @@
 
   if (btnPDF) {
     btnPDF.addEventListener('click', function() {
+      if (btnPDF.disabled) return;
+      if (!validarOpcionesReporte()) return;
       var filtros = colectarFiltros();
       hiddenForm.innerHTML = '';
       Object.keys(filtros).forEach(function(k) {
@@ -699,24 +839,94 @@
         input.value = filtros[k];
         hiddenForm.appendChild(input);
       });
-      document.getElementById('formEstadisticos').submit();
+      document.querySelectorAll('.chart-type-select').forEach(function(select) {
+        var input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = select.getAttribute('data-target') + '_type';
+        input.value = select.value;
+        hiddenForm.appendChild(input);
+      });
+
+      var form = document.getElementById('formEstadisticos');
+      var contenidoOriginal = btnPDF.innerHTML;
+      btnPDF.disabled = true;
+      btnPDF.setAttribute('aria-busy', 'true');
+      btnPDF.innerHTML = '<span class="spinner-border spinner-border-sm text-primary me-2" aria-hidden="true"></span> Generando PDF...';
+      contenedorProgresoPDF.classList.remove('d-none');
+      contenedorProgresoPDF.removeAttribute('aria-valuenow');
+      barraProgresoPDF.classList.add('progress-bar-striped', 'progress-bar-animated');
+      barraProgresoPDF.style.width = '100%';
+      estadoPDF.textContent = 'Generando el reporte; esto puede tardar unos segundos.';
+
+      fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form)
+      })
+        .then(function(response) {
+          if (response.status === 204) {
+            throw new Error('No hay datos para generar el reporte.');
+          }
+          if (!response.ok) {
+            throw new Error('El servidor respondió con el estado ' + response.status + '.');
+          }
+          var contentType = response.headers.get('Content-Type') || '';
+          if (contentType.indexOf('application/pdf') === -1) {
+            throw new Error('El servidor no devolvió un archivo PDF válido.');
+          }
+          var disposition = response.headers.get('Content-Disposition') || '';
+          var coincidencia = disposition.match(/filename="?([^";]+)"?/i);
+          return leerPDFConProgreso(response).then(function(blob) {
+            return {
+              blob: blob,
+              nombre: coincidencia ? coincidencia[1] : 'Reporte_Estadistico_' + obtenerTipoReporte() + '.pdf'
+            };
+          });
+        })
+        .then(function(archivo) {
+          var urlTemporal = URL.createObjectURL(archivo.blob);
+          var enlace = document.createElement('a');
+          enlace.href = urlTemporal;
+          enlace.download = archivo.nombre;
+          document.body.appendChild(enlace);
+          enlace.click();
+          enlace.remove();
+          setTimeout(function() { URL.revokeObjectURL(urlTemporal); }, 1000);
+          estadoPDF.textContent = 'PDF generado; descarga iniciada.';
+        })
+        .catch(function(error) {
+          console.error('Error al generar el reporte PDF:', error);
+          contenedorProgresoPDF.classList.add('d-none');
+          estadoPDF.textContent = error.message || 'No se pudo generar el PDF.';
+          mostrarNotificacion('No se pudo generar el PDF. Verifica tu conexión e inténtalo nuevamente.', 'danger');
+        })
+        .then(function() {
+          btnPDF.disabled = false;
+          btnPDF.removeAttribute('aria-busy');
+          btnPDF.innerHTML = contenidoOriginal;
+        });
     });
   }
 
   var agrupacionSelect = document.getElementById('agrupacionEst');
   if (agrupacionSelect) {
     agrupacionSelect.addEventListener('change', function() {
+      if (!validarOpcionesReporte()) return;
       var filtros = colectarFiltros();
       cargarDatos(filtros);
     });
   }
 
   if (tipoReporte) {
-    tipoReporte.addEventListener('change', toggleFiltros);
+    tipoReporte.addEventListener('change', function() {
+      if (!validarOpcionesReporte()) return;
+      toggleFiltros();
+      cargarDatos(colectarFiltros());
+    });
   }
 
   document.querySelectorAll('.chart-type-select').forEach(function(select) {
     select.addEventListener('change', function() {
+      if (!validarOpcionesReporte()) return;
       var filtros = colectarFiltros();
       cargarDatos(filtros);
     });
@@ -725,15 +935,5 @@
   toggleFiltros();
   cargarDatos(colectarFiltros());
 })();
-</script>
-<script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
-<script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const formEstadisticos = document.getElementById('formEstadisticos');
-    if (formEstadisticos) {
-      ValidacionesComunes.initSelects(formEstadisticos);
-      ValidacionesComunes.initBotonesSubmit(formEstadisticos, { textoGuardando: 'Generando...' });
-    }
-  });
 </script>
 {% endblock %}

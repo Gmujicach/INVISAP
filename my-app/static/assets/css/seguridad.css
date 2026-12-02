@@ -89,8 +89,8 @@
 
 #tablaPermisos td:nth-child(n+2) { text-align: center; }
 
-.modal-content { border-radius: 16px; border: none; box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
-.modal-header { background: #f8fafc; border-bottom: 2px solid #f1c40f; border-radius: 16px 16px 0 0; position: relative; }
+.modal-content { border-radius: var(--inv-modal-radius); border: none; box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
+.modal-header { background: #f8fafc; border-bottom: 2px solid #f1c40f; border-radius: var(--inv-modal-radius) var(--inv-modal-radius) 0 0; position: relative; }
 .modal-close-btn {
   width: 2.2rem; height: 2.2rem;
   border-radius: 50%;

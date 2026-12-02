@@ -19,7 +19,6 @@
   const OPCIONES_POR_DEFECTO = {
     url: null,
     origen: null,
-    esperaSilenciosa: false,
     alTerminar: null,
     alFallar: null
   };
@@ -123,6 +122,8 @@
       .then(function (ok) {
         if (ok) {
           console.info('[INVISAP_AJAX] Listado "' + referencia + '" actualizado sin recargar (' + origen + ').');
+        } else {
+          console.error('[INVISAP_AJAX] La respuesta no contiene el listado "' + referencia + '".');
         }
         if (typeof cfg.alTerminar === 'function') {
           cfg.alTerminar(ok);
@@ -131,10 +132,6 @@
       })
       .catch(function (error) {
         console.error('[INVISAP_AJAX] No se pudo refrescar "' + referencia + '":', error);
-        if (cfg.esperaSilenciosa && typeof cfg.alFallar !== 'function') {
-          return false;
-        }
-        refrescoDeEmergencia(destino);
         if (typeof cfg.alFallar === 'function') {
           cfg.alFallar(error);
         }
@@ -215,15 +212,6 @@
         }
         return true;
       });
-  }
-
-  /** Ultimo recurso: recargar la pagina de forma controlada. */
-  function refrescoDeEmergencia(url) {
-    if (url && url !== urlActual()) {
-      global.location.href = url;
-    } else {
-      global.location.reload();
-    }
   }
 
   global.INVISAP_AJAX = {
