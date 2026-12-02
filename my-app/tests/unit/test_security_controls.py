@@ -17,13 +17,14 @@ class RecaptchaSecurityTestCase(unittest.TestCase):
 
     def test_no_acepta_verificacion_si_google_no_responde(self):
         with patch.object(funciones_login, 'SKIP_RECAPTCHA', False):
-            with patch.object(funciones_login, 'RECAPTCHA_SECRET_KEY', 'secreto-de-prueba'):
-                with patch.object(
-                    funciones_login.urllib.request,
-                    'urlopen',
-                    side_effect=OSError('sin red'),
-                ):
-                    valido, mensaje = funciones_login.verificar_recaptcha('token-de-prueba')
+            with patch.object(funciones_login, 'RECAPTCHA_SITE_KEY', 'sitio-de-prueba'):
+                with patch.object(funciones_login, 'RECAPTCHA_SECRET_KEY', 'secreto-de-prueba'):
+                    with patch.object(
+                        funciones_login.urllib.request,
+                        'urlopen',
+                        side_effect=OSError('sin red'),
+                    ):
+                        valido, mensaje = funciones_login.verificar_recaptcha('token-de-prueba')
 
         self.assertFalse(valido)
         self.assertIn('No se pudo validar', mensaje)

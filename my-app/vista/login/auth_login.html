@@ -85,8 +85,17 @@
 
             <!-- Google reCAPTCHA v2 (protección contra bots / ataques automatizados) -->
             <div class="mb-3">
-              <div class="g-recaptcha" data-sitekey="{{ config['RECAPTCHA_SITE_KEY'] }}"></div>
-              <div id="captcha-error" class="captcha-error text-danger small mt-1" style="display: none;"></div>
+              {% if config['RECAPTCHA_CONFIGURED'] %}
+              <div
+                class="g-recaptcha"
+                data-sitekey="{{ config['RECAPTCHA_SITE_KEY'] }}"
+                data-error-callback="invisapRecaptchaError"></div>
+              <div id="captcha-error" class="captcha-error text-danger small mt-1" style="display: none;" role="alert"></div>
+              {% else %}
+              <div id="captcha-error" class="captcha-error text-danger small mt-1" role="alert">
+                reCAPTCHA no está configurado. Añade el par de claves v2 (sitio y secreta) a .env, autoriza localhost y reinicia el servidor.
+              </div>
+              {% endif %}
             </div>
 
             <div class="mb-3 pt-2">
@@ -114,7 +123,5 @@
   </div>
 </div>
 
-<!-- API oficial de Google reCAPTCHA (no usa CDN de terceros) -->
-<script src="https://www.google.com/recaptcha/api.js" async defer></script>
-<script src="{{ url_for('static', filename='js/login/login.js') }}"></script>
+<script src="{{ url_for('static', filename='js/login/login.js', v='3') }}"></script>
 {% endblock %}

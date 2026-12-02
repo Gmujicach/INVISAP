@@ -19,7 +19,7 @@ import urllib.request
 from urllib.parse import urlparse
 
 # Claves de seguridad locales (reCAPTCHA) almacenadas en archivo propio
-from claveApi import RECAPTCHA_SECRET_KEY, RECAPTCHA_VERIFY_URL
+from claveApi import RECAPTCHA_SECRET_KEY, RECAPTCHA_SITE_KEY, RECAPTCHA_VERIFY_URL
 
 # Permite omitir reCAPTCHA en entornos de desarrollo/pruebas locales.
 # Actívalo añadiendo SKIP_RECAPTCHA=true en el archivo .env.
@@ -61,7 +61,7 @@ def verificar_recaptcha(token):
         return True, 'OK'
     if not token:
         return False, 'Debes completar el desafío reCAPTCHA (marca "No soy un robot").'
-    if not RECAPTCHA_SECRET_KEY:
+    if not RECAPTCHA_SITE_KEY or not RECAPTCHA_SECRET_KEY:
         return False, 'La verificación reCAPTCHA no está configurada.'
     if not _validar_url_recaptcha(RECAPTCHA_VERIFY_URL):
         return False, 'URL de verificación reCAPTCHA inválida.'

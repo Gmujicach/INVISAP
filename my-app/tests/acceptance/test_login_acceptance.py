@@ -1,5 +1,6 @@
 from routers import router_home, router_login
-from models.model_seguridad import RolPermisoModel
+from models.model_seguridad import ModuloModel, RolPermisoModel
+from mysql.connector import Error as MySQLDatabaseError
 
 
 def test_usuario_inicia_sesion_y_consulta_solicitudes_autorizadas(
@@ -27,6 +28,11 @@ def test_usuario_inicia_sesion_y_consulta_solicitudes_autorizadas(
         RolPermisoModel,
         'obtener_nombres_modulos_por_rol',
         lambda self, rol: ['solicitudes'],
+    )
+    monkeypatch.setattr(
+        ModuloModel,
+        'consultar_activos',
+        lambda self: [{'url': '/api/obtener-solicitudes-json', 'nombre': 'solicitudes'}],
     )
     monkeypatch.setattr(router_login, 'info_perfil_session', lambda: [])
     monkeypatch.setattr(
@@ -81,3 +87,34 @@ def test_login_ajax_devuelve_json_al_rechazar_recaptcha(client, monkeypatch):
     assert respuesta.is_json
     assert respuesta.get_json()['success'] is False
     assert 'reCAPTCHA' in respuesta.get_json()['message']
+
+
+def test_login_ajax_informa_si_mysql_no_esta_disponible(client, monkeypatch):
+    monkeypatch.setattr(
+        router_login,
+        'verificar_recaptcha',
+        lambda token: (True, 'válido'),
+    )
+
+    def error_mysql(username, password):
+        raise MySQLDatabaseError('conexión no disponible')
+
+    monkeypatch.setattr(router_login.auth_context, 'login', error_mysql)
+
+    respuesta = client.post(
+        '/login',
+        data={
+            'nombre': 'usuario-prueba',
+            'pass_user': 'clave-de-prueba',
+            'g-recaptcha-response': 'token-de-prueba',
+        },
+        headers={
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+    )
+
+    assert respuesta.status_code == 503
+    assert respuesta.is_json
+    assert respuesta.get_json()['success'] is False
+    assert 'base de datos' in respuesta.get_json()['message']

@@ -4,6 +4,38 @@
 
 'use strict';
 
+let recaptchaLoadFailed = false;
+
+window.invisapRecaptchaError = function () {
+    recaptchaLoadFailed = true;
+    const captchaError = document.getElementById('captcha-error');
+    if (!captchaError) return;
+
+    captchaError.style.display = 'block';
+    captchaError.textContent = 'No se pudo cargar reCAPTCHA. Verifica la conexión o permite google.com y recaptcha.net en el navegador.';
+    if (recaptchaWidgetOnPage) recaptchaWidgetOnPage.style.display = 'none';
+};
+
+const recaptchaWidgetOnPage = document.querySelector('.g-recaptcha');
+if (recaptchaWidgetOnPage) {
+    const cargarRecaptcha = (url, respaldo) => {
+        const recaptchaScript = document.createElement('script');
+        recaptchaScript.src = url;
+        recaptchaScript.async = true;
+        recaptchaScript.defer = true;
+        recaptchaScript.onerror = function () {
+            if (respaldo) cargarRecaptcha(respaldo, null);
+            else window.invisapRecaptchaError();
+        };
+        document.head.appendChild(recaptchaScript);
+    };
+
+    cargarRecaptcha(
+        'https://www.recaptcha.net/recaptcha/api.js',
+        'https://www.google.com/recaptcha/api.js'
+    );
+}
+
 document.addEventListener('DOMContentLoaded', function () {
     // Buscar todas las moléculas de password en la página
     const passwordFields = document.querySelectorAll('.molecule-password-field');
@@ -201,7 +233,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 e.preventDefault();
                 if (captchaError) {
                     captchaError.style.display = 'block';
-                    captchaError.textContent = 'Por favor, confirma que no eres un robot.';
+                    captchaError.textContent = recaptchaLoadFailed
+                        ? 'No se pudo cargar reCAPTCHA. Verifica la conexión o permite google.com y recaptcha.net en el navegador.'
+                        : recaptchaWidget
+                            ? 'Por favor, confirma que no eres un robot.'
+                            : 'reCAPTCHA no está disponible. Verifica las claves configuradas en .env.';
                 }
                 if (recaptchaWidget) recaptchaWidget.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return false;

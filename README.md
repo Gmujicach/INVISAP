@@ -126,7 +126,7 @@ RECAPTCHA_SECRET_KEY=tu_clave_secreta_de_recaptcha
 SESSION_COOKIE_SECURE=false
 ```
 
-Configura `RECAPTCHA_SITE_KEY` y `RECAPTCHA_SECRET_KEY` como el par de claves de reCAPTCHA v2 (checkbox) para los dominios donde se publica la aplicación.
+Configura `RECAPTCHA_SITE_KEY` y `RECAPTCHA_SECRET_KEY` como el par de claves de reCAPTCHA v2 (checkbox) para los dominios donde se publica la aplicación. Para desarrollo local, autoriza `localhost` y abre la aplicación mediante `http://localhost:5600`; usa `127.0.0.1` solo si también está autorizado en la consola de reCAPTCHA.
 Genera valores propios para las claves y completa `MAIL_USERNAME` y `MAIL_PASSWORD` si vas a utilizar el envío de correos. No publiques credenciales reales ni secretos en el repositorio.
 Si modificas `my-app/.env` mientras la aplicación está ejecutándose, detén y vuelve a iniciar `python run.py` para que Flask cargue los nuevos valores.
 
