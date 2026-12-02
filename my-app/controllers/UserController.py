@@ -109,52 +109,85 @@ def show_register_form():
 
 @user_bp.route('/users/register', methods=['POST'])
 def register_user():
+    # Detección de petición asíncrona (Fetch / AJAX) para respuesta dual (Fallback)
+    is_async = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
+
     if 'conectado' not in session:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
         flash('Primero debes iniciar sesión.', 'error')
         return redirect(url_for('login_bp.inicio'))
     if not verificar_permiso('usuarios'):
+        if is_async:
+            return jsonify({'success': False, 'message': 'No tienes permiso para registrar usuarios.'}), 403
         flash('No tienes permiso para registrar usuarios.', 'error')
         return redirect(url_for('login_bp.inicio'))
     if not verificar_permiso_accion('usuarios', 'crear'):
+        if is_async:
+            return jsonify({'success': False, 'message': 'No tienes permiso para registrar usuarios.'}), 403
         flash('No tienes permiso para registrar usuarios.', 'error')
         return redirect(url_for('user_bp.list_users'))
-    
+
     name_surname = request.form.get('nombre')
     email_user = request.form.get('correo')
     pass_user = request.form.get('pass_user')
     cedula = request.form.get('cedula_usuario')
     rol = request.form.get('rol')
-    
+
     # Validar datos obligatorios
     if not all([name_surname, email_user, cedula, rol]):
+        if is_async:
+            return jsonify({'success': False, 'message': 'Todos los campos son obligatorios.'}), 400
         flash('Todos los campos son obligatorios.', 'error')
         return render_template('usuarios/form_user.html')
-    
+
     # No permitir registrar Super Usuario
     if rol.strip().lower() == 'super usuario':
+        if is_async:
+            return jsonify({'success': False, 'message': 'No está permitido registrar usuarios con el rol Super Usuario.'}), 400
         flash('🔒 No está permitido registrar usuarios con el rol Super Usuario.', 'error')
         return render_template('usuarios/form_user.html', nombre=name_surname)
-    
+
     # Validar si ya existe el correo o cédula
     if user_model.validar_duplicados(email_user, cedula):
+        if is_async:
+            return jsonify({'success': False, 'message': 'Ya existe un usuario con este correo o cédula.'}), 400
         flash('Ya existe un usuario con este correo o cédula.', 'error')
         return render_template('usuarios/form_user.html', nombre=name_surname)
-    
-    result = user_model.incluir({
-        'nombre': name_surname,
-        'correo': email_user,
-        'pass_user': pass_user,
-        'cedula_usuario': cedula,
-        'rol': rol
-    })
-    
+
+    try:
+        result = user_model.incluir({
+            'nombre': name_surname,
+            'correo': email_user,
+            'pass_user': pass_user,
+            'cedula_usuario': cedula,
+            'rol': rol
+        })
+    except ValueError as ve:
+        # Validación Regex / campo obligatorio / duplicado lanzada por el modelo (SRP)
+        if is_async:
+            return jsonify({'success': False, 'message': str(ve)}), 400
+        flash(str(ve), 'error')
+        return render_template('usuarios/form_user.html', nombre=name_surname)
+    except Exception as e:
+        print(f"[UserController] Error al registrar usuario: {e}")
+        if is_async:
+            return jsonify({'success': False, 'message': 'Error interno del servidor al procesar el usuario.'}), 500
+        flash('Ocurrió un error inesperado en el servidor.', 'error')
+        return redirect(url_for('user_bp.list_users'))
+
     if result:
         BitacoraService.registrar_accion(
             session, 'Usuarios', 'CREAR',
             f'Registró el usuario: {email_user}'
         )
-        flash('Usuario registrado correctamente.', 'success')
+        msg = 'Usuario registrado correctamente.'
+        if is_async:
+            return jsonify({'success': True, 'message': msg, 'redirect': url_for('user_bp.list_users')}), 200
+        flash(msg, 'success')
     else:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Error al registrar el usuario. Verifique los datos.'}), 400
         flash('Error al registrar el usuario. Verifique los datos.', 'error')
     return redirect(url_for('user_bp.list_users'))
 
@@ -216,13 +249,22 @@ def verify_password():
 
 @user_bp.route('/users/update', methods=['POST'])
 def update_user():
+    # Detección de petición asíncrona (Fetch / AJAX) para respuesta dual (Fallback)
+    is_async = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
+
     if 'conectado' not in session:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
         flash('Primero debes iniciar sesión.', 'error')
         return redirect(url_for('login_bp.inicio'))
     if not verificar_permiso('usuarios'):
+        if is_async:
+            return jsonify({'success': False, 'message': 'No tienes permiso para modificar usuarios.'}), 403
         flash('No tienes permiso para modificar usuarios.', 'error')
         return redirect(url_for('login_bp.inicio'))
     if not verificar_permiso_accion('usuarios', 'editar'):
+        if is_async:
+            return jsonify({'success': False, 'message': 'No tienes permiso para modificar usuarios.'}), 403
         flash('No tienes permiso para modificar usuarios.', 'error')
         return redirect(url_for('user_bp.list_users'))
 
@@ -237,10 +279,14 @@ def update_user():
     user_to_update = user_model.buscar_por_id(user_id)
     if user_to_update and user_to_update['rol'] == 'Super Usuario':
         if str(session.get('id')) != str(user_id):
+            if is_async:
+                return jsonify({'success': False, 'message': 'El Super Usuario no puede ser modificado por razones de seguridad.'}), 403
             flash('El Super Usuario no puede ser modificado por razones de seguridad.', 'error')
             return redirect(url_for('user_bp.list_users'))
 
     if (not user_to_update or user_to_update['rol'] != 'Super Usuario') and rol and rol.strip().lower() == 'super usuario':
+        if is_async:
+            return jsonify({'success': False, 'message': 'No está permitido asignar el rol Super Usuario a otro usuario.'}), 400
         flash('No está permitido asignar el rol Super Usuario a otro usuario.', 'error')
         return redirect(url_for('user_bp.list_users'))
 
@@ -249,34 +295,63 @@ def update_user():
 
     if new_password:
         if session.get('rol', '').strip().lower() != 'super usuario':
+            if is_async:
+                return jsonify({'success': False, 'message': 'No tienes permisos para cambiar contraseñas. Solo el Super Usuario puede realizar esta acción.'}), 403
             flash('No tienes permisos para cambiar contraseñas. Solo el Super Usuario puede realizar esta acción.', 'error')
             return redirect(url_for('user_bp.list_users'))
 
         if not current_password:
+            if is_async:
+                return jsonify({'success': False, 'message': 'Debes ingresar la contraseña actual para cambiarla.'}), 400
             flash('Debes ingresar la contraseña actual para cambiarla.', 'error')
             return redirect(url_for('user_bp.list_users'))
 
         logged_user = user_model.buscar_por_id_con_contrasena(session.get('id'))
         current_hash = logged_user.get('contrasena') if logged_user else None
         if not current_hash or not check_password_hash(current_hash, current_password):
+            if is_async:
+                return jsonify({'success': False, 'message': 'La contraseña actual es incorrecta.'}), 401
             flash('La contraseña actual es incorrecta.', 'error')
             return redirect(url_for('user_bp.list_users'))
 
         if not PASSWORD_REGEX.fullmatch(new_password):
+            if is_async:
+                return jsonify({'success': False, 'message': 'La nueva contraseña debe tener de 8 a 12 caracteres, al menos una letra y un símbolo. Ejemplo: Invi2026*'}), 400
             flash('La nueva contraseña debe tener de 8 a 12 caracteres, al menos una letra y un símbolo. Ejemplo: Invi2026*', 'error')
             return redirect(url_for('user_bp.list_users'))
 
-    if user_model.actualizar(user_id, nombre, correo, cedula, rol, new_password if new_password else None):
-        BitacoraService.registrar_accion(
-            session, 'Usuarios', 'EDITAR',
-            f'Actualizó el usuario ID: {user_id}'
-        )
-        if new_password and user_to_update and user_to_update['rol'] == 'Super Usuario':
-            flash('La contraseña del Super Usuario se modificó correctamente.', 'success')
+    try:
+        if user_model.actualizar(user_id, nombre, correo, cedula, rol, new_password if new_password else None):
+            BitacoraService.registrar_accion(
+                session, 'Usuarios', 'EDITAR',
+                f'Actualizó el usuario ID: {user_id}'
+            )
+            if new_password and user_to_update and user_to_update['rol'] == 'Super Usuario':
+                msg = 'La contraseña del Super Usuario se modificó correctamente.'
+            else:
+                msg = 'Usuario actualizado correctamente.'
+            
+            if is_async:
+                return jsonify({'success': True, 'message': msg, 'redirect': url_for('user_bp.list_users')}), 200
+            
+            if new_password and user_to_update and user_to_update['rol'] == 'Super Usuario':
+                flash('La contraseña del Super Usuario se modificó correctamente.', 'success')
+            else:
+                flash('Usuario actualizado correctamente.', 'success')
         else:
-            flash('Usuario actualizado correctamente.', 'success')
-    else:
-        flash('Error al actualizar el usuario.', 'error')
+            if is_async:
+                return jsonify({'success': False, 'message': 'Error al actualizar el usuario.'}), 400
+            flash('Error al actualizar el usuario.', 'error')
+    except ValueError as ve:
+        if is_async:
+            return jsonify({'success': False, 'message': str(ve)}), 400
+        flash(str(ve), 'error')
+    except Exception as e:
+        print(f"[UserController] Error al actualizar usuario: {e}")
+        if is_async:
+            return jsonify({'success': False, 'message': 'Error interno del servidor al procesar el usuario.'}), 500
+        flash('Ocurrió un error inesperado en el servidor.', 'error')
+    
     return redirect(url_for('user_bp.list_users'))
 
 

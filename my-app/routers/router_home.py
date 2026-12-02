@@ -196,7 +196,12 @@ def api_eliminar_solicitud(id_solicitud):
 
 @home_bp.route('/form-registrar-solicitud', methods=['POST'])
 def formSolicitud():
+    # Detección de petición asíncrona (Fetch / AJAX) para respuesta dual (Fallback)
+    is_async = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
+
     if 'conectado' not in session:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
         flash('Primero debes iniciar sesión.', 'error')
         return redirect(url_for('login_bp.inicio'))
 
@@ -208,10 +213,15 @@ def formSolicitud():
         resultado = {'success': False, 'message': 'Error interno al registrar la solicitud.'}
 
     if resultado.get('success'):
+        if is_async:
+            return jsonify({'success': True, 'message': 'Solicitud registrada exitosamente.', 'redirect': url_for('lista_solicitudes')}), 200
         flash('Solicitud registrada exitosamente.', 'success')
         return redirect(url_for('lista_solicitudes'))
     else:
-        flash(resultado.get('message') or 'La solicitud NO fue registrada. Verifique los datos ingresados.', 'error')
+        msg = resultado.get('message') or 'La solicitud NO fue registrada. Verifique los datos ingresados.'
+        if is_async:
+            return jsonify({'success': False, 'message': msg}), 400
+        flash(msg, 'error')
         return redirect(url_for('home_bp.viewFormSolicitud'))
 
 @app.route('/lista-de-solicitudes', methods=['GET'])
@@ -231,7 +241,12 @@ def lista_solicitudes():
 
 @app.route('/eliminar-solicitud/<int:id_solicitud>', methods=['GET'])
 def eliminar_solicitud_route(id_solicitud):
+    # Detección de petición asíncrona (Fetch / AJAX) para respuesta dual (Fallback)
+    is_async = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
+
     if 'conectado' not in session:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
         flash('Primero debes iniciar sesión.', 'error')
         return redirect(url_for('login_bp.inicio'))
 
@@ -242,8 +257,12 @@ def eliminar_solicitud_route(id_solicitud):
         success = bool(resultado)
 
     if success:
+        if is_async:
+            return jsonify({'success': True, 'message': 'Solicitud eliminada correctamente.', 'redirect': url_for('lista_solicitudes')})
         flash('Solicitud eliminada correctamente.', 'success')
     else:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Error al intentar eliminar la solicitud.'})
         flash('Error al intentar eliminar la solicitud.', 'error')
     return redirect(url_for('lista_solicitudes'))
 
@@ -264,8 +283,14 @@ def viewEditarSolicitud(id_solicitud):
 
 @app.route('/update-solicitud', methods=['POST'])
 def update_solicitud():
+    # Detección de petición asíncrona (Fetch / AJAX) para respuesta dual (Fallback)
+    is_async = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
+
     if 'conectado' not in session:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
         return redirect(url_for('login_bp.inicio'))
+
     id_solicitud = request.form.get('id_solicitud')
     resultado = actualizar_solicitud(id_solicitud, request.form, session)
     if isinstance(resultado, dict):
@@ -274,8 +299,12 @@ def update_solicitud():
         success = bool(resultado)
 
     if success:
+        if is_async:
+            return jsonify({'success': True, 'message': 'Solicitud actualizada correctamente.', 'redirect': url_for('lista_solicitudes')})
         flash('Solicitud actualizada correctamente.', 'success')
     else:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Error al actualizar la solicitud. Verifique los datos.'})
         flash('Error al actualizar la solicitud. Verifique los datos.', 'error')
     return redirect(url_for('lista_solicitudes'))
 
@@ -521,22 +550,34 @@ def viewFormProyectos():
 
 @home_bp.route('/form-registrar-proyecto', methods=['POST'])
 def formRegistrarProyecto():
+    # Detección de petición asíncrona (Fetch / AJAX) para respuesta dual (Fallback)
+    is_async = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
+
     if 'conectado' not in session:
-        return jsonify({'success': False, 'message': 'Sesión no iniciada'}), 401
-    
+        if is_async:
+            return jsonify({'success': False, 'message': 'Sesión no iniciada'}), 401
+        flash('Primero debes iniciar sesión.', 'error')
+        return redirect(url_for('login_bp.inicio'))
+
     resultado = registrar_proyecto_controller(request.form, session)
-    
+
     if resultado.get('success'):
         modelo = ProyectoModel()
         nuevo_proyecto = modelo.obtener_por_id(request.form.get('Codigo_p'))
-        
-        return jsonify({
-            'success': True, 
-            'message': resultado.get('message', 'Proyecto registrado correctamente'),
-            'data': nuevo_proyecto 
-        })
+
+        if is_async:
+            return jsonify({
+                'success': True,
+                'message': resultado.get('message', 'Proyecto registrado correctamente'),
+                'data': nuevo_proyecto
+            })
+        flash('Proyecto registrado correctamente', 'success')
+        return redirect(url_for('home_bp.viewFormProyectos'))
     else:
-        return jsonify({'success': False, 'message': resultado.get('message', 'Error al procesar el registro')})
+        if is_async:
+            return jsonify({'success': False, 'message': resultado.get('message', 'Error al procesar el registro')})
+        flash(resultado.get('message', 'Error al procesar el registro'), 'error')
+        return redirect(url_for('home_bp.viewFormProyectos'))
 
 @home_bp.route('/api/proyecto/validar-codigo/<string:codigo>', methods=['GET'])
 def api_validar_codigo_proyecto(codigo):
@@ -605,34 +646,53 @@ def viewEditarProyecto(codigo_proyecto):
 
 @home_bp.route('/actualizar-proyecto', methods=['POST'])
 def formActualizarProyecto():
-    if 'conectado' in session:
-        
-        from controllers.funciones_proyecto import actualizar_proyecto_controller
-        
-        codigo_proyecto_actual = request.form.get('codigo_proyecto_actual')
+    # Detección de petición asíncrona (Fetch / AJAX) para respuesta dual (Fallback)
+    is_async = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
 
-        if actualizar_proyecto_controller(codigo_proyecto_actual, request.form, session):
-            flash('Proyecto actualizado satisfactoriamente.', 'success')
-        else:
-            flash('Error al actualizar el proyecto.', 'error')
-            
-        return redirect(url_for('home_bp.viewFormProyectos'))
-    return redirect(url_for('login_bp.inicio'))
+    if 'conectado' not in session:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Sesión no iniciada'}), 401
+        flash('Primero debes iniciar sesión.', 'error')
+        return redirect(url_for('login_bp.inicio'))
+
+    from controllers.funciones_proyecto import actualizar_proyecto_controller
+
+    codigo_proyecto_actual = request.form.get('codigo_proyecto_actual')
+
+    if actualizar_proyecto_controller(codigo_proyecto_actual, request.form, session):
+        if is_async:
+            return jsonify({'success': True, 'message': 'Proyecto actualizado satisfactoriamente.', 'redirect': url_for('home_bp.viewFormProyectos')})
+        flash('Proyecto actualizado satisfactoriamente.', 'success')
+    else:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Error al actualizar el proyecto.'})
+        flash('Error al actualizar el proyecto.', 'error')
+
+    return redirect(url_for('home_bp.viewFormProyectos'))
 
 @home_bp.route('/eliminar-proyecto/<string:codigo_proyecto>', methods=['GET'])
 def eliminarProyecto(codigo_proyecto):
-    if 'conectado' in session:
-        
-        from controllers.funciones_proyecto import eliminar_proyecto_controller
-        
-        
-        if eliminar_proyecto_controller(codigo_proyecto, session):
-            flash('Proyecto eliminado correctamente.', 'success')
-        else:
-            flash('Error al intentar eliminar el proyecto.', 'error')
-            
-        return redirect(url_for('home_bp.viewFormProyectos'))
-    return redirect(url_for('login_bp.inicio'))
+    # Detección de petición asíncrona (Fetch / AJAX) para respuesta dual (Fallback)
+    is_async = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
+
+    if 'conectado' not in session:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Sesión no iniciada'}), 401
+        flash('Primero debes iniciar sesión.', 'error')
+        return redirect(url_for('login_bp.inicio'))
+
+    from controllers.funciones_proyecto import eliminar_proyecto_controller
+
+    if eliminar_proyecto_controller(codigo_proyecto, session):
+        if is_async:
+            return jsonify({'success': True, 'message': 'Proyecto eliminado correctamente.', 'redirect': url_for('home_bp.viewFormProyectos')})
+        flash('Proyecto eliminado correctamente.', 'success')
+    else:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Error al intentar eliminar el proyecto.'})
+        flash('Error al intentar eliminar el proyecto.', 'error')
+
+    return redirect(url_for('home_bp.viewFormProyectos'))
 
 @home_bp.route('/api/obtener-solicitudes-json', methods=['GET'])
 def api_obtener_solicitudes_json():
@@ -878,6 +938,11 @@ def eliminar_contratacion(id):
 
 """Modulo de Empresas"""
 
+def _is_async_request(request):
+    """Detecta si la petición es asíncrona (Fetch/AJAX)."""
+    return request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
+
+
 @home_bp.route('/registrar-empresas', methods=['GET'])
 def viewFormEmpresa():
     if 'conectado' in session:
@@ -888,23 +953,41 @@ def viewFormEmpresa():
         
         return render_template(f'{PATH_URLE}/form_empresa.html', datos_form=datos_formulario)
     else:
+        if _is_async_request(request):
+            return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
         flash('Primero debes iniciar sesión.', 'error')
         return redirect(url_for('login_bp.inicio'))
 
+
 @app.route('/form-registrar-empresas', methods=['POST'])
 def procesar_registro():
+    is_async = _is_async_request(request)
+    
     if 'conectado' not in session:
-        return jsonify({'exito': False, 'mensaje': 'Debes iniciar sesión.', 'categoria': 'error'}), 401
+        if is_async:
+            return jsonify({'success': False, 'message': 'Debes iniciar sesión.'}), 401
+        flash('Primero debes iniciar sesión.', 'error')
+        return redirect(url_for('login_bp.inicio'))
     
     from controllers.controller_empresa import procesar_registro_empresa
     
     exito, mensaje, categoria = procesar_registro_empresa(request.form)
     
-    return jsonify({
-        'exito': exito,
-        'mensaje': mensaje,
-        'categoria': categoria
-    })
+    if is_async:
+        return jsonify({
+            'success': exito,
+            'message': mensaje,
+            'redirect': url_for('lista_empresas') if exito else None
+        }), 200 if exito else 400
+    
+    if exito:
+        flash(mensaje, 'success')
+        return redirect(url_for('lista_empresas'))
+    else:
+        flash(mensaje, 'error')
+        session['form_empresa'] = request.form.to_dict()
+        return redirect(url_for('home_bp.viewFormEmpresa'))
+
 
 @app.route('/lista-empresas', methods=['GET'])
 def lista_empresas():
@@ -912,8 +995,11 @@ def lista_empresas():
         from controllers.controller_empresa import obtener_todas_las_empresas
         return render_template(f'{PATH_URLE}/lista_empresas.html', empresas=obtener_todas_las_empresas())
     else:
+        if _is_async_request(request):
+            return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
         flash('Primero debes iniciar sesión.', 'error')
         return redirect(url_for('login_bp.inicio'))
+
 
 @app.route('/edi-empresas/<string:rif>', methods=['GET'])
 def viewEditarEmpresa(rif):
@@ -926,65 +1012,106 @@ def viewEditarEmpresa(rif):
         if empresa:
             return render_template(f'{PATH_URLE}/edi_empresas.html', empresa=empresa)
         else:
+            if _is_async_request(request):
+                return jsonify({'success': False, 'message': 'La empresa no existe.'}), 404
             flash('La empresa no existe.', 'error')
             return redirect(url_for('lista_empresas'))
+    if _is_async_request(request):
+        return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
     return redirect(url_for('login_bp.inicio'))
+
 
 @app.route('/update-empresa', methods=['POST'])
 def update_empresa():
-    from controllers.controller_empresa import update_empresa
+    is_async = _is_async_request(request)
     
-    if update_empresa(request.form):
-        return jsonify({'exito': True, 'mensaje': 'Empresa actualizada correctamente.'})
+    from controllers.controller_empresa import update_empresa as update_empresa_func
+    
+    if update_empresa_func(request.form):
+        if is_async:
+            return jsonify({
+                'success': True,
+                'message': 'Empresa actualizada correctamente.',
+                'redirect': url_for('lista_empresas')
+            }), 200
+        flash('Empresa actualizada correctamente.', 'success')
+        return redirect(url_for('lista_empresas'))
     else:
-        return jsonify({'exito': False, 'mensaje': 'Error al actualizar la empresa.', 'categoria': 'error'})
+        if is_async:
+            return jsonify({
+                'success': False,
+                'message': 'Error al actualizar la empresa.'
+            }), 500
+        flash('Error al actualizar la empresa.', 'error')
+        return redirect(url_for('home_bp.viewEditarEmpresa', rif=request.form.get('rif')))
 
-@app.route('/eliminar-empresa/<string:rif>', methods=['GET'])
+
+@app.route('/eliminar-empresa/<string:rif>', methods=['GET', 'POST'])
 def eliminar_empresa(rif):
+    is_async = _is_async_request(request)
+    
     if 'conectado' in session:
         from controllers.controller_empresa import eliminar_empresa_por_rif
         
         if eliminar_empresa_por_rif(rif):
-            return jsonify({'exito': True, 'mensaje': 'Empresa eliminada correctamente.'})
+            if is_async:
+                return jsonify({
+                    'success': True,
+                    'message': 'Empresa eliminada correctamente.',
+                    'redirect': url_for('lista_empresas')
+                }), 200
+            flash('Empresa eliminada correctamente.', 'success')
+            return redirect(url_for('lista_empresas'))
         else:
-            return jsonify({'exito': False, 'mensaje': 'Error al intentar eliminar la empresa.', 'categoria': 'error'})
+            if is_async:
+                return jsonify({
+                    'success': False,
+                    'message': 'Error al intentar eliminar la empresa.'
+                }), 500
+            flash('Error al intentar eliminar la empresa.', 'error')
+            return redirect(url_for('lista_empresas'))
     else:
-        return jsonify({'exito': False, 'mensaje': 'Debes iniciar sesión.', 'categoria': 'error'})
+        if is_async:
+            return jsonify({'success': False, 'message': 'Debes iniciar sesión.'}), 401
+        flash('Primero debes iniciar sesión.', 'error')
+        return redirect(url_for('login_bp.inicio'))
+
 
 @app.route('/api/empresas/<string:rif>', methods=['GET'])
 def api_detalle_empresa(rif):
     """Detalle de una empresa para el boton Ver (sin recargar la pagina)."""
     if 'conectado' not in session:
-        return jsonify({'exito': False, 'mensaje': 'Debes iniciar sesión.'}), 401
+        return jsonify({'success': False, 'message': 'Debes iniciar sesión.'}), 401
 
     from controllers.controller_empresa import obtener_empresa_por_rif
 
     empresa = obtener_empresa_por_rif(rif)
     if not empresa:
-        return jsonify({'exito': False, 'mensaje': 'La empresa no existe.'}), 404
+        return jsonify({'success': False, 'message': 'La empresa no existe.'}), 404
 
-    return jsonify({'exito': True, 'empresa': empresa})
+    return jsonify({'success': True, 'empresa': empresa})
+
 
 @app.route('/api/empresas/<string:rif>/requisitos', methods=['GET'])
 def api_requisitos_empresa(rif):
     if 'conectado' not in session:
-        return jsonify({'exito': False, 'mensaje': 'Debes iniciar sesión.'}), 401
+        return jsonify({'success': False, 'message': 'Debes iniciar sesión.'}), 401
 
     from models.model_empresas import EmpresaModel
 
     try:
         requisitos = EmpresaModel().obtener_requisitos(rif)
     except RuntimeError as error:
-        return jsonify({'exito': False, 'mensaje': str(error)}), 500
+        return jsonify({'success': False, 'message': str(error)}), 500
     if requisitos is None:
-        return jsonify({'exito': False, 'mensaje': 'La empresa no existe o está inactiva.'}), 404
-    return jsonify({'exito': True, 'requisitos': requisitos})
+        return jsonify({'success': False, 'message': 'La empresa no existe o está inactiva.'}), 404
+    return jsonify({'success': True, 'requisitos': requisitos})
 
 
 @app.route('/marcar-cumple-requisitos/<string:rif>', methods=['POST'])
 def marcar_cumple_requisitos(rif):
     if 'conectado' not in session:
-        return jsonify({'exito': False, 'mensaje': 'Debes iniciar sesión.', 'categoria': 'error'}), 401
+        return jsonify({'success': False, 'message': 'Debes iniciar sesión.'}), 401
 
     from models.model_empresas import REQUISITOS_EMPRESA
     from controllers.controller_empresa import guardar_requisitos_empresa
@@ -994,17 +1121,18 @@ def marcar_cumple_requisitos(rif):
     if (not isinstance(requisitos, dict)
             or set(requisitos) != set(REQUISITOS_EMPRESA)
             or any(type(valor) is not bool for valor in requisitos.values())):
-        return jsonify({'exito': False, 'mensaje': 'La lista de requisitos enviada no es válida.'}), 400
+        return jsonify({'success': False, 'message': 'La lista de requisitos enviada no es válida.'}), 400
 
     if not guardar_requisitos_empresa(rif, requisitos):
-        return jsonify({'exito': False, 'mensaje': 'Error al actualizar los requisitos de la empresa.'}), 500
+        return jsonify({'success': False, 'message': 'Error al actualizar los requisitos de la empresa.'}), 500
 
     cumple = int(all(requisitos.values()))
     return jsonify({
-        'exito': True,
-        'mensaje': 'Requisitos legales actualizados.',
+        'success': True,
+        'message': 'Requisitos legales actualizados.',
         'valor': cumple
     })
+
 
 """Modulo de Empresas - Fin"""
 
@@ -1159,24 +1287,33 @@ def api_eliminar_publicacion(id_pub):
 @home_bp.route('/form-registrar-publicacion', methods=['POST'])
 def formRegistrarPublicacion():
     # Importamos datetime aquí para asegurar que funcione sin modificar la cabecera del archivo
-    from datetime import datetime 
+    from datetime import datetime
+
+    # Detección de petición asíncrona (Fetch / AJAX) para respuesta dual (Fallback)
+    is_async = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
 
     if 'conectado' not in session:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
         flash('Primero debes iniciar sesión.', 'error')
         return redirect(url_for('login_bp.inicio'))
-    
+
     try:
         data = request.form
         modelo = PublicacionModel()
-        
+
         id_inf = data.get('informe_avance_obra_id_informe') or data.get('id_informe') or data.get('evidencias')
-        
+
         if not id_inf:
+            if is_async:
+                return jsonify({'success': False, 'message': 'Debe seleccionar un Informe de Avance de Obra válido.'}), 400
             flash('Debe seleccionar un Informe de Avance de Obra válido.', 'warning')
             return redirect(url_for('home_bp.viewFormPublicaciones'))
 
         # Validación 2: Verificar que el informe existe en la BD
         if not modelo.validar_informe_activo(id_inf):
+            if is_async:
+                return jsonify({'success': False, 'message': 'El informe seleccionado no existe o fue eliminado.'}), 400
             flash('El informe seleccionado no existe o fue eliminado.', 'error')
             return redirect(url_for('home_bp.viewFormPublicaciones'))
 
@@ -1189,21 +1326,26 @@ def formRegistrarPublicacion():
             'informe_avance_obra_id_informe': id_inf,
             'cuerpo_publicacion': data.get('cuerpo_publicacion', 'Contenido pendiente')
         }
-        
+
         # Llamamos a la BD
         resultado = modelo.registrar_publicacion(datos_insertar)
-        
+
         if resultado:
+            if is_async:
+                return jsonify({'success': True, 'message': 'Publicación registrada correctamente', 'redirect': url_for('home_bp.lista_publicaciones')}), 200
             flash('Publicación registrada correctamente', 'success')
         else:
+            if is_async:
+                return jsonify({'success': False, 'message': 'Error al guardar la publicación. Revisa la consola para más detalles.'}), 400
             flash('Error al guardar la publicación. Revisa la consola para más detalles.', 'error')
-            
+
     except Exception as e:
         # Imprimimos en consola para ti como desarrollador
         print(f"Error CRÍTICO al registrar publicación: {e}")
-        # Mostramos el error real en la pantalla para no tener que adivinar
+        if is_async:
+            return jsonify({'success': False, 'message': f'Error del sistema: {str(e)}'}), 500
         flash(f'Error del sistema: {str(e)}', 'error')
-        
+
     return redirect(url_for('home_bp.lista_publicaciones'))
 
 @home_bp.route('/editar-publicacion/<int:id_publicacion>', methods=['GET'])
@@ -1220,7 +1362,13 @@ def viewEditarPublicacion(id_publicacion):
 
 @home_bp.route('/actualizar-publicacion', methods=['POST'])
 def formActualizarPublicacion():
+    # Detección de petición asíncrona (Fetch / AJAX) para respuesta dual (Fallback)
+    is_async = request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
+
     if 'conectado' not in session:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
+        flash('Primero debes iniciar sesión.', 'error')
         return redirect(url_for('login_bp.inicio'))
 
     try:
@@ -1228,18 +1376,26 @@ def formActualizarPublicacion():
         id_pub = data.get('id_publicacion')
 
         if not id_pub:
+            if is_async:
+                return jsonify({'success': False, 'message': 'Error: No se pudo identificar la publicación a actualizar.'}), 400
             flash('Error: No se pudo identificar la publicación a actualizar.', 'error')
             return redirect(url_for('home_bp.viewFormPublicaciones'))
 
         modelo = PublicacionModel()
 
         if modelo.actualizar_publicacion(id_pub, data):
+            if is_async:
+                return jsonify({'success': True, 'message': 'Publicación actualizada correctamente', 'redirect': url_for('home_bp.viewFormPublicaciones')}), 200
             flash('Publicación actualizada correctamente', 'success')
         else:
+            if is_async:
+                return jsonify({'success': False, 'message': 'No se realizaron cambios o hubo un error en la base de datos.'}), 400
             flash('No se realizaron cambios o hubo un error en la base de datos.', 'warning')
 
     except Exception as e:
         print(f"Error técnico en actualización: {e}")
+        if is_async:
+            return jsonify({'success': False, 'message': f'Error al actualizar: {str(e)}'}), 500
         flash(f'Error al actualizar: {str(e)}', 'error')
 
     return redirect(url_for('home_bp.viewFormPublicaciones'))

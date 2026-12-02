@@ -65,6 +65,7 @@
 <script src="{{ url_for('static', filename ='js/file.js') }}"></script>
 <script src="{{ url_for('static', filename ='js/empresas/empresa.js') }}"></script>
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+<script src="{{ url_for('static', filename='js/empresas/empresas_forms.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   const form = document.getElementById('formEditarEmpresa');
@@ -78,14 +79,17 @@ document.addEventListener('DOMContentLoaded', function() {
     ValidacionesRegex.initFormulario(form);
   }
 
-  form.addEventListener('submit', function() {
-    const prefijoTelefono = document.getElementById('prefijo_telefono');
-    const numeroTelefono = document.getElementById('numero_telefono');
-    const telefonoFinal = document.getElementById('telefono_final');
-    if (prefijoTelefono && numeroTelefono && telefonoFinal) {
-      telefonoFinal.value = prefijoTelefono.value + numeroTelefono.value;
+  // Pre-llenar prefijo y número de teléfono desde el valor oculto
+  const telefonoFinal = document.getElementById('telefono_final');
+  const prefijoTelefono = document.getElementById('prefijo_telefono');
+  const numeroTelefono = document.getElementById('numero_telefono');
+  if (telefonoFinal && telefonoFinal.value && prefijoTelefono && numeroTelefono) {
+    const partes = telefonoFinal.value.split('-');
+    if (partes.length === 2) {
+      prefijoTelefono.value = partes[0];
+      numeroTelefono.value = partes[1];
     }
-  });
+  }
 });
 </script>
 {% endblock %}

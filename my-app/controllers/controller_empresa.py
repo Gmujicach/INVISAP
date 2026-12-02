@@ -1,9 +1,7 @@
-from flask import Blueprint, session, request, flash, redirect, url_for
+from flask import Blueprint, session, request, flash, redirect, url_for, jsonify
 from models.model_empresas import EmpresaModel
 from services.bitacora_service import BitacoraService
 from conexion.conexionBD import ConexionBD
-from flask import Blueprint, session, request, flash, redirect, url_for
-from flask import request, flash, redirect, url_for, session
 import re
 
 # Definir blueprint
@@ -14,8 +12,14 @@ class _EmpresaDatabase(ConexionBD):
     """Acceso heredado a la base de datos para este módulo."""
 
 
+def _is_async_request(request):
+    """Detecta si la petición es asíncrona (Fetch/AJAX)."""
+    return request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
+
+
 def obtener_todas_las_empresas():
     return EmpresaModel().obtener_todas()
+
 
 def obtener_empresa_por_rif(rif):
     conexion = None
@@ -29,6 +33,7 @@ def obtener_empresa_por_rif(rif):
         return None
     finally:
         if conexion: conexion.close()
+
 
 def procesar_registro_empresa(formulario):
     rif = formulario.get('rif')
@@ -76,6 +81,7 @@ def procesar_registro_empresa(formulario):
     else:
         return False, 'Error interno del servidor al intentar guardar la empresa.', 'error'
 
+
 def update_empresa(datos):
     resultado = EmpresaModel().actualizar(datos)
     if resultado:
@@ -84,6 +90,7 @@ def update_empresa(datos):
             f'Actualizó la empresa con RIF: {datos.get("rif")}'
         )
     return resultado
+
 
 def eliminar_empresa_por_rif(rif):
     try:
@@ -99,6 +106,7 @@ def eliminar_empresa_por_rif(rif):
     except Exception as e:
         print(f"DEBUG: ERROR CRÍTICO AL ELIMINAR -> {str(e)}")
         return False
+
 
 def guardar_requisitos_empresa(rif, requisitos):
     try:

@@ -80,6 +80,7 @@
 <script src="{{ url_for('static', filename ='js/empresas/empresa.js') }}"></script>
 <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
 <script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
+<script src="{{ url_for('static', filename='js/empresas/empresas_forms.js') }}"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   const form = document.getElementById('formRegistroEmpresa');
@@ -98,14 +99,14 @@ document.addEventListener('DOMContentLoaded', function() {
     const numeroRif = document.getElementById('numero_rif');
     const rifFinal = document.getElementById('rif_final');
     if (tipoRif && numeroRif && rifFinal) {
-      rifFinal.value = tipoRif.value + numeroRif.value;
+      rifFinal.value = tipoRif.value + '-' + numeroRif.value;
     }
 
     const prefijoTelefono = document.getElementById('prefijo_telefono');
     const numeroTelefono = document.getElementById('numero_telefono');
     const telefonoFinal = document.getElementById('telefono_final');
     if (prefijoTelefono && numeroTelefono && telefonoFinal) {
-      telefonoFinal.value = prefijoTelefono.value + numeroTelefono.value;
+      telefonoFinal.value = prefijoTelefono.value + '-' + numeroTelefono.value;
     }
   });
 });

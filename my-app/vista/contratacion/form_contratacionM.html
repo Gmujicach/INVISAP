@@ -15,7 +15,7 @@
           </h5>
         </div>
         
-        <form class="form-horizontal" id="formContratacion" method="POST" action="{{ url_for('contrataciones_bp.procesar_actualizacion') }}" autocomplete="off">
+        <form class="form-horizontal" id="formContratacionM" method="POST" action="{{ url_for('contrataciones_bp.procesar_actualizacion') }}" autocomplete="off">
           <input type="hidden" name="id_contratacion" value="{{ contratacion.id_contratacion }}">
           
           <div class="card-body">
@@ -202,8 +202,9 @@
 <script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
 <script src="{{ url_for('static', filename='js/tour/contratacion/tour.js') }}"></script>
 <script src="{{ url_for('static', filename ='js/contratacion/contratacion.js') }}"></script>
+<script src="{{ url_for('static', filename='js/contratacion/contratacion_forms.js') }}"></script>
 <script>
-  const formContratacion = document.getElementById('formContratacion');
+  const formContratacion = document.getElementById('formContratacionM');
   if (formContratacion) {
     ValidacionesComunes.initSelects(formContratacion);
     ValidacionesComunes.initBotonesSubmit(formContratacion, { textoGuardando: 'Guardando...' });

@@ -3,11 +3,20 @@ from models.model_contratacion import ContratacionModel
 
 contrataciones_bp = Blueprint('contrataciones_bp', __name__)
 
+
+def _is_async_request(request):
+    """Detecta si la petición es asíncrona (Fetch/AJAX)."""
+    return request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json
+
+
 @contrataciones_bp.route('/form-contratacion', methods=['GET'])
 def viewFormContratacion():
     if 'conectado' in session:
         return render_template('contratacion/form_contratacion.html')
+    if _is_async_request(request):
+        return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
     return redirect(url_for('login_bp.inicio'))
+
 
 @contrataciones_bp.route('/contrataciones', methods=['GET'])
 def gestionar_contrataciones():
@@ -15,7 +24,10 @@ def gestionar_contrataciones():
         modelo = ContratacionModel()
         lista = modelo.obtener_todas()
         return render_template('contratacion/form_contratacion.html', contrataciones=lista)
+    if _is_async_request(request):
+        return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
     return redirect(url_for('login_bp.inicio'))
+
 
 @contrataciones_bp.route('/editar-contratacion/<int:id>', methods=['GET'])
 def vista_editar(id):
@@ -34,42 +46,106 @@ def vista_editar(id):
             
             return render_template('contratacion/form_contratacionM.html', contratacion=contratacion_data)
         
+        if _is_async_request(request):
+            return jsonify({'success': False, 'message': 'Contratación no encontrada o ha sido eliminada.'}), 404
+        flash('Contratación no encontrada o ha sido eliminada.', 'error')
         return redirect(url_for('contrataciones_bp.gestionar_contrataciones'))
+    if _is_async_request(request):
+        return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
     return redirect(url_for('login_bp.inicio'))
+
 
 @contrataciones_bp.route('/api/obtener-empresas-json', methods=['GET'])
 def obtener_empresas_json():
     if 'conectado' in session:
         modelo = ContratacionModel()
         empresas = modelo.obtener_empresas()
-        return jsonify(empresas)
-    return jsonify([]), 401
+        return jsonify({'success': True, 'empresas': empresas})
+    return jsonify({'success': False, 'message': 'Sesión no válida'}), 401
+
 
 @contrataciones_bp.route('/registrar-contratacion', methods=['POST'])
 def procesar_registro():
-    if 'conectado' in session:
-        modelo = ContratacionModel()
-        exito, mensaje = modelo.registrar(request.form)
+    is_async = _is_async_request(request)
+    
+    if 'conectado' not in session:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Sesión expirada.'}), 401
+        flash('Sesión expirada.', 'error')
+        return redirect(url_for('login_bp.inicio'))
+    
+    modelo = ContratacionModel()
+    exito, mensaje = modelo.registrar(request.form)
+    
+    if is_async:
         if exito:
-            return jsonify({'status': 'success', 'message': mensaje})
-        return jsonify({'status': 'error', 'message': mensaje})
-    return jsonify({'status': 'error', 'message': 'Sesión expirada.'}), 401
+            return jsonify({
+                'success': True,
+                'message': mensaje,
+                'redirect': url_for('contrataciones_bp.gestionar_contrataciones')
+            }), 200
+        return jsonify({'success': False, 'message': mensaje}), 400
+    
+    if exito:
+        flash(mensaje, 'success')
+        return redirect(url_for('contrataciones_bp.gestionar_contrataciones'))
+    else:
+        flash(mensaje, 'error')
+        return redirect(url_for('contrataciones_bp.viewFormContratacion'))
+
 
 @contrataciones_bp.route('/procesar-actualizacion', methods=['POST'])
 def procesar_actualizacion():
-    if 'conectado' in session:
-        modelo = ContratacionModel()
-        exito, mensaje = modelo.actualizar(request.form) 
+    is_async = _is_async_request(request)
+    
+    if 'conectado' not in session:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Sesión expirada.'}), 401
+        flash('Sesión expirada.', 'error')
+        return redirect(url_for('login_bp.inicio'))
+    
+    modelo = ContratacionModel()
+    exito, mensaje = modelo.actualizar(request.form) 
+    
+    if is_async:
         if exito:
-            return jsonify({'status': 'success', 'message': mensaje, 'redirect': url_for('contrataciones_bp.gestionar_contrataciones')})
-        return jsonify({'status': 'error', 'message': mensaje})
-    return jsonify({'status': 'error', 'message': 'Sesión expirada.'}), 401
+            return jsonify({
+                'success': True,
+                'message': mensaje,
+                'redirect': url_for('contrataciones_bp.gestionar_contrataciones')
+            }), 200
+        return jsonify({'success': False, 'message': mensaje}), 400
+    
+    if exito:
+        flash(mensaje, 'success')
+        return redirect(url_for('contrataciones_bp.gestionar_contrataciones'))
+    else:
+        flash(mensaje, 'error')
+        return redirect(url_for('contrataciones_bp.vista_editar', id=request.form.get('id_contratacion')))
 
-@contrataciones_bp.route('/eliminar-contratacion/<int:id>', methods=['POST'])
+
+@contrataciones_bp.route('/eliminar-contratacion/<int:id>', methods=['POST', 'GET'])
 def eliminar_contratacion(id):
-    if 'conectado' in session:
-        modelo = ContratacionModel()
-        if modelo.eliminar(id):
-            return jsonify({'exito': True, 'mensaje': 'Contratación eliminada correctamente.'})
-        return jsonify({'exito': False, 'mensaje': 'Error al intentar eliminar el registro.'})
-    return jsonify({'exito': False, 'mensaje': 'Sesión expirada.'}), 401
+    is_async = _is_async_request(request)
+    
+    if 'conectado' not in session:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Sesión expirada.'}), 401
+        flash('Sesión expirada.', 'error')
+        return redirect(url_for('login_bp.inicio'))
+    
+    modelo = ContratacionModel()
+    if modelo.eliminar(id):
+        if is_async:
+            return jsonify({
+                'success': True,
+                'message': 'Contratación eliminada correctamente.',
+                'redirect': url_for('contrataciones_bp.gestionar_contrataciones')
+            }), 200
+        flash('Contratación eliminada correctamente.', 'success')
+    else:
+        if is_async:
+            return jsonify({'success': False, 'message': 'Error al intentar eliminar el registro.'}), 500
+        flash('Error al intentar eliminar el registro.', 'error')
+    
+    return redirect(url_for('contrataciones_bp.gestionar_contrataciones'))
