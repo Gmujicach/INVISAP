@@ -161,9 +161,10 @@ def loginCliente():
                 flash(mensaje_recaptcha, 'danger')
                 return render_template(f'{PATH_URL_LOGIN}/base_login.html')
 
-            account = auth_context.login(nombre_usuario, pass_user)
+            result = auth_context.login(nombre_usuario, pass_user)
 
-            if account:
+            if result['status'] == 'ok':
+                account = result['account']
                 session['conectado'] = True
                 session['id'] = account['id_usuarios']
                 session['name_surname'] = account['nombre']
@@ -198,6 +199,9 @@ def loginCliente():
                 )
 
                 return redirect(url_for('login_bp.inicio'))
+            elif result['status'] == 'inactivo':
+                flash('Tu usuario se encuentra inactivo. Contacta al administrador para reactivarlo.', 'danger')
+                return render_template(f'{PATH_URL_LOGIN}/base_login.html')
             else:
                 flash('Credenciales incorrectas o usuario inactivo.', 'danger')
                 return render_template(f'{PATH_URL_LOGIN}/base_login.html')
