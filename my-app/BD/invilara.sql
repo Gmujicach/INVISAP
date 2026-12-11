@@ -2,10 +2,10 @@
 -- version 5.2.3
 -- https://www.phpmyadmin.net/
 --
--- Host: localhost:3306
--- Generation Time: Sep 18, 2026 at 09:26 PM
--- Server version: 9.7.1
--- PHP Version: 8.3.33
+-- Servidor: localhost:3306
+-- Tiempo de generación: 11-12-2026 a las 01:33:53
+-- Versión del servidor: 9.7.1
+-- Versión de PHP: 8.3.30
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `invilara`
+-- Base de datos: `invilara`
 --
 CREATE DATABASE IF NOT EXISTS `invilara` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE `invilara`;
@@ -26,7 +26,7 @@ USE `invilara`;
 -- --------------------------------------------------------
 
 --
--- Table structure for table `avance`
+-- Estructura de tabla para la tabla `avance`
 --
 
 CREATE TABLE `avance` (
@@ -43,17 +43,17 @@ CREATE TABLE `avance` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `avance`
+-- Volcado de datos para la tabla `avance`
 --
 
 INSERT INTO `avance` (`id_avance`, `porcentaje_avance`, `descripcion`, `gerente`, `fecha_avance`, `obra_id_obra`, `obra_estado`, `obra_contratacion_id_contratacion`, `obra_gestionar_proyectos_codigo_proyecto`, `estado`) VALUES
-('c61bac2ca9c7', 68, 'Se observo que el lateral de la quebrada se mantiene estable aun cuando se le coloco el material aislante, la mezcla se adhirió a la pared de la falla y no cede a la inclinación.', 6, '2026-09-17', 26, 3, 7, 'PRY-001', 1),
+('c61bac2ca9c7', 40, 'Se observo que el lateral de la quebrada se mantiene estable aun cuando se le coloco el material aislante, la mezcla se adhirió a la pared de la falla y no cede a la inclinación.', 6, '2026-09-17', 26, 3, 7, 'PRY-001', 1),
 ('d0436184a5a2', 68, 'Se observo que el lateral de la quebrada se m', 6, '2026-09-17', 26, 3, 7, 'PRY-001', 1);
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `catalogo_cargos`
+-- Estructura de tabla para la tabla `catalogo_cargos`
 --
 
 CREATE TABLE `catalogo_cargos` (
@@ -64,7 +64,7 @@ CREATE TABLE `catalogo_cargos` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Catálogo de cargos institucionales';
 
 --
--- Dumping data for table `catalogo_cargos`
+-- Volcado de datos para la tabla `catalogo_cargos`
 --
 
 INSERT INTO `catalogo_cargos` (`id_cargo`, `nombre_cargo`, `descripcion`, `estado`) VALUES
@@ -78,7 +78,7 @@ INSERT INTO `catalogo_cargos` (`id_cargo`, `nombre_cargo`, `descripcion`, `estad
 -- --------------------------------------------------------
 
 --
--- Table structure for table `comunidad`
+-- Estructura de tabla para la tabla `comunidad`
 --
 
 CREATE TABLE `comunidad` (
@@ -91,7 +91,7 @@ CREATE TABLE `comunidad` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `comunidad`
+-- Volcado de datos para la tabla `comunidad`
 --
 
 INSERT INTO `comunidad` (`id_comunidad`, `nombre_comunidad`, `ambito`, `sector`, `persona_id_persona`, `estado`) VALUES
@@ -99,12 +99,14 @@ INSERT INTO `comunidad` (`id_comunidad`, `nombre_comunidad`, `ambito`, `sector`,
 (2, 'carorita', 'cuji', 'la playa', 4, 1),
 (3, 'hskHJS', 'ihjdsk', 'hjajda', 5, 1),
 (4, 'Nuevo Horizonte', 'San Francisco', 'Oeste', 6, 1),
-(5, 'Gato Negro', 'Rural', 'Rastrojitos', 22, 1);
+(5, 'Gato Negro', 'Rural', 'Rastrojitos', 22, 1),
+(6, 'La mata', 'Urbano', 'acañada grande', 23, 1),
+(7, 'COMUNA DR. ANTONIO MARIA PINEDA', 'COMUNA', 'ANDRES BELLO II', 24, 1);
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `contratacion`
+-- Estructura de tabla para la tabla `contratacion`
 --
 
 CREATE TABLE `contratacion` (
@@ -125,7 +127,7 @@ CREATE TABLE `contratacion` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Tabla de contrataciones';
 
 --
--- Dumping data for table `contratacion`
+-- Volcado de datos para la tabla `contratacion`
 --
 
 INSERT INTO `contratacion` (`id_contratacion`, `descripcion`, `empresa_ganadora`, `numero_contrato`, `monto`, `fecha_inicio_procedimiento`, `fecha_adjudicacion`, `tipo_contrato`, `modalidad`, `objeto`, `observacion`, `fecha_registro`, `empresa_rif`, `estado`) VALUES
@@ -141,7 +143,7 @@ INSERT INTO `contratacion` (`id_contratacion`, `descripcion`, `empresa_ganadora`
 -- --------------------------------------------------------
 
 --
--- Table structure for table `empleados`
+-- Estructura de tabla para la tabla `empleados`
 --
 
 CREATE TABLE `empleados` (
@@ -155,7 +157,7 @@ CREATE TABLE `empleados` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `empleados`
+-- Volcado de datos para la tabla `empleados`
 --
 
 INSERT INTO `empleados` (`id_empleados`, `nombre_empleado`, `cargo`, `fecha_ingreso`, `gerencia_asignada`, `persona_id_persona`, `estado`) VALUES
@@ -172,7 +174,7 @@ INSERT INTO `empleados` (`id_empleados`, `nombre_empleado`, `cargo`, `fecha_ingr
 (12, 'Carlos Eduardo Gómez Linares', 'Ingeniero', '2026-08-01', 'Gerencia de Tecnología', 20, 1);
 
 --
--- Triggers `empleados`
+-- Disparadores `empleados`
 --
 DELIMITER $$
 CREATE TRIGGER `trg_borrado_logico_empleados` BEFORE DELETE ON `empleados` FOR EACH ROW BEGIN
@@ -185,7 +187,7 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Table structure for table `empresa`
+-- Estructura de tabla para la tabla `empresa`
 --
 
 CREATE TABLE `empresa` (
@@ -198,21 +200,7 @@ CREATE TABLE `empresa` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Table structure for table `empresa_requisito`
---
-
-CREATE TABLE `empresa_requisito` (
-  `rif` varchar(12) NOT NULL,
-  `requisito` varchar(50) NOT NULL,
-  `verificado` tinyint(1) NOT NULL DEFAULT '0',
-  PRIMARY KEY (`rif`, `requisito`),
-  CONSTRAINT `fk_empresa_requisito_empresa`
-    FOREIGN KEY (`rif`) REFERENCES `empresa` (`rif`)
-    ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
---
--- Dumping data for table `empresa`
+-- Volcado de datos para la tabla `empresa`
 --
 
 INSERT INTO `empresa` (`rif`, `nombre_empresa`, `telefono`, `domicilio_fiscal`, `cumple_requisitos`, `estado`) VALUES
@@ -227,7 +215,64 @@ INSERT INTO `empresa` (`rif`, `nombre_empresa`, `telefono`, `domicilio_fiscal`, 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `evidencia`
+-- Estructura de tabla para la tabla `empresa_requisito`
+--
+
+CREATE TABLE `empresa_requisito` (
+  `rif` varchar(12) NOT NULL,
+  `requisito` varchar(50) NOT NULL,
+  `verificado` tinyint(1) NOT NULL DEFAULT '0'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+--
+-- Volcado de datos para la tabla `empresa_requisito`
+--
+
+INSERT INTO `empresa_requisito` (`rif`, `requisito`, `verificado`) VALUES
+('J-304521897', 'req_acta_asamblea', 1),
+('J-304521897', 'req_acta_constitutiva', 1),
+('J-304521897', 'req_cedula_representante', 1),
+('J-304521897', 'req_clasificacion', 1),
+('J-304521897', 'req_declaracion_islr', 1),
+('J-304521897', 'req_estados_financieros', 1),
+('J-304521897', 'req_nomina_personal', 1),
+('J-304521897', 'req_poder_representante', 1),
+('J-304521897', 'req_relacion_equipos', 1),
+('J-304521897', 'req_relacion_experiencia', 1),
+('J-304521897', 'req_rif', 1),
+('J-304521897', 'req_solvencia_ivss', 1),
+('J-304521897', 'req_solvencia_seniat', 1),
+('J-408912345', 'req_acta_asamblea', 1),
+('J-408912345', 'req_acta_constitutiva', 1),
+('J-408912345', 'req_cedula_representante', 1),
+('J-408912345', 'req_clasificacion', 1),
+('J-408912345', 'req_declaracion_islr', 1),
+('J-408912345', 'req_estados_financieros', 1),
+('J-408912345', 'req_nomina_personal', 1),
+('J-408912345', 'req_poder_representante', 1),
+('J-408912345', 'req_relacion_equipos', 1),
+('J-408912345', 'req_relacion_experiencia', 1),
+('J-408912345', 'req_rif', 1),
+('J-408912345', 'req_solvencia_ivss', 1),
+('J-408912345', 'req_solvencia_seniat', 1),
+('J-74438453', 'req_acta_asamblea', 1),
+('J-74438453', 'req_acta_constitutiva', 1),
+('J-74438453', 'req_cedula_representante', 1),
+('J-74438453', 'req_clasificacion', 1),
+('J-74438453', 'req_declaracion_islr', 1),
+('J-74438453', 'req_estados_financieros', 1),
+('J-74438453', 'req_nomina_personal', 1),
+('J-74438453', 'req_poder_representante', 1),
+('J-74438453', 'req_relacion_equipos', 1),
+('J-74438453', 'req_relacion_experiencia', 1),
+('J-74438453', 'req_rif', 1),
+('J-74438453', 'req_solvencia_ivss', 1),
+('J-74438453', 'req_solvencia_seniat', 1);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `evidencia`
 --
 
 CREATE TABLE `evidencia` (
@@ -240,7 +285,7 @@ CREATE TABLE `evidencia` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `evidencia`
+-- Volcado de datos para la tabla `evidencia`
 --
 
 INSERT INTO `evidencia` (`id_evidencia`, `fotos`, `url_archivos`, `fecha_registro`, `estado`, `etapa`) VALUES
@@ -268,7 +313,7 @@ INSERT INTO `evidencia` (`id_evidencia`, `fotos`, `url_archivos`, `fecha_registr
 (33, 'Captura de pantalla (14).png', 'uploads/evidencias/3473673dd86d_Captura_de_pantalla_14.jpg', '2026-09-17 13:37:49', 1, 'despues');
 
 --
--- Triggers `evidencia`
+-- Disparadores `evidencia`
 --
 DELIMITER $$
 CREATE TRIGGER `trg_limite_evidencias` BEFORE INSERT ON `evidencia` FOR EACH ROW BEGIN
@@ -285,7 +330,7 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Table structure for table `gravedad_obra`
+-- Estructura de tabla para la tabla `gravedad_obra`
 --
 
 CREATE TABLE `gravedad_obra` (
@@ -296,7 +341,7 @@ CREATE TABLE `gravedad_obra` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `gravedad_obra`
+-- Volcado de datos para la tabla `gravedad_obra`
 --
 
 INSERT INTO `gravedad_obra` (`id_gravedad`, `nivel_gravedad`, `criticidad`, `estado`) VALUES
@@ -306,7 +351,7 @@ INSERT INTO `gravedad_obra` (`id_gravedad`, `nivel_gravedad`, `criticidad`, `est
 -- --------------------------------------------------------
 
 --
--- Table structure for table `gravedad_obra_has_prioridad`
+-- Estructura de tabla para la tabla `gravedad_obra_has_prioridad`
 --
 
 CREATE TABLE `gravedad_obra_has_prioridad` (
@@ -318,7 +363,7 @@ CREATE TABLE `gravedad_obra_has_prioridad` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `informe_avance_obra`
+-- Estructura de tabla para la tabla `informe_avance_obra`
 --
 
 CREATE TABLE `informe_avance_obra` (
@@ -335,13 +380,13 @@ CREATE TABLE `informe_avance_obra` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Tabla de informes de avances de obras';
 
 --
--- Dumping data for table `informe_avance_obra`
+-- Volcado de datos para la tabla `informe_avance_obra`
 --
 
 INSERT INTO `informe_avance_obra` (`id_informe`, `fecha`, `estado`, `poblacion_beneficiada`, `tipo_informe`, `evidencia_antes`, `evidencia_durante`, `evidencia_despues`, `avance_id_avance`, `estado_registro`) VALUES
 (1, '2026-06-30 21:13:31', 'Aprobado', 'Pueblo Nuevo Avenida 4 con Calle 5', 'Menor', '12', '15', '', 'fef7ab9d0883', 1),
 (2, '2026-06-30 22:12:15', 'En Ejecucion', 'Cabudares', 'Mayor', '12', '16', '', 'b70e531c3f5f', 1),
-(18, '2026-07-01 22:31:07', 'Culminado', 'Luis Hurtado', 'Ficha Inspeccion Tecnica', '12', '17', '14', '22a8d98cd659', 1),
+(18, '2026-07-01 22:31:07', 'Culminado', 'Luis Hurtado', 'Ficha Inspeccion Tecnica', '', '', '', '22a8d98cd659', 1),
 (23, '2026-07-02 20:28:32', 'En Ejecucion', 'Comunidad Nuevo Horizonte en Iribarren', 'Avance Mensual', '21', '18', '24', 'a09e4dfbbe8c', 1),
 (25, '2026-07-03 00:12:09', 'En Ejecucion', 'Palavecino Av. Intercomunal, Conjunto Res', 'Menor', '19', '16', '', 'ad20d3759114', 1),
 (26, '2026-07-03 00:12:14', 'En Ejecucion', 'Palavecino Av. Intercomunal, Conjunto Res', 'Menor', '19', '16', '', 'b07c92e0e7ff', 1),
@@ -364,13 +409,13 @@ INSERT INTO `informe_avance_obra` (`id_informe`, `fecha`, `estado`, `poblacion_b
 (53, '2026-07-07 20:04:11', 'En Ejecucion', 'La Salle por donde los edificios', 'Avance Mensual', '19,20,21', '18,13', '', 'bc2a0329e738', 1),
 (54, '2026-08-10 18:48:21', 'Aprobado', 'Comunidad la Salle, El Cuji', 'Ficha Inspeccion Tecnica', '', '16,15,28', '', '8c961919a946', 1),
 (55, '2026-08-18 03:31:50', 'Culminado', 'Comunidad santa la Rosa', 'Avance Mensual', '19,12,30', '16', '', '9a6e2816e7f4', 1),
-(56, '2026-08-18 03:31:51', 'Culminado', 'Comunidad santa la Rosa', 'Avance Mensual', '19,12,30', '16', '', '86e4fcc4dfbe', 1),
-(57, '2026-09-17 12:08:39', 'En Ejecucion', 'Santa Elena', 'Mayor', '', '15', '14', 'c61bac2ca9c7', 1);
+(56, '2026-08-18 03:31:51', 'Culminado', 'Comunidad santa la Rosa', 'Avance Mensual', '', '', '', '86e4fcc4dfbe', 1),
+(57, '2026-09-17 12:08:39', 'Culminado', 'Santa Elena 2', 'Mayor', '', '', '', 'c61bac2ca9c7', 1);
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `inspeccion`
+-- Estructura de tabla para la tabla `inspeccion`
 --
 
 CREATE TABLE `inspeccion` (
@@ -393,14 +438,14 @@ CREATE TABLE `inspeccion` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `inspeccion`
+-- Volcado de datos para la tabla `inspeccion`
 --
 
 INSERT INTO `inspeccion` (`id_inspeccion`, `inspector`, `fecha_inspeccion`, `tipo_inspeccion`, `observaciones`, `obra_id_obra`, `obra_estado`, `obra_contratacion_id_contratacion`, `obra_gestionar_proyectos_codigo_proyecto`, `obra_id_obra1`, `obra_estado1`, `obra_contratacion_id_contratacion1`, `obra_gestionar_proyectos_codigo_proyecto1`, `evidencia_id_evidencia`, `estado`, `evidencias_adicionales`) VALUES
 (1, 6, '2026-09-17', 'Inicial', 'Se observo que la zona aledaña al sitio de la obra presenta irregularidades en cuanto a la estabilidad del suelo por eso recomendamos nivelar el suelo antes de proceder a la colocación de la capa asfáltica.', 26, 3, 7, 'PRY-001', 26, 3, 7, 'PRY-001', 30, 1, '');
 
 --
--- Triggers `inspeccion`
+-- Disparadores `inspeccion`
 --
 DELIMITER $$
 CREATE TRIGGER `trg_cambiar_estatus_solicitud` AFTER INSERT ON `inspeccion` FOR EACH ROW BEGIN
@@ -431,7 +476,7 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Table structure for table `institucion`
+-- Estructura de tabla para la tabla `institucion`
 --
 
 CREATE TABLE `institucion` (
@@ -443,7 +488,7 @@ CREATE TABLE `institucion` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `institucion`
+-- Volcado de datos para la tabla `institucion`
 --
 
 INSERT INTO `institucion` (`id_institucion`, `nombre_representante`, `razon_social`, `persona_id_persona`, `estado`) VALUES
@@ -452,7 +497,7 @@ INSERT INTO `institucion` (`id_institucion`, `nombre_representante`, `razon_soci
 -- --------------------------------------------------------
 
 --
--- Table structure for table `maquinaria`
+-- Estructura de tabla para la tabla `maquinaria`
 --
 
 CREATE TABLE `maquinaria` (
@@ -463,7 +508,7 @@ CREATE TABLE `maquinaria` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `maquinaria`
+-- Volcado de datos para la tabla `maquinaria`
 --
 
 INSERT INTO `maquinaria` (`id_maquinaria`, `nombre_maquinaria`, `tipo_maquinaria`, `estado`) VALUES
@@ -497,7 +542,7 @@ INSERT INTO `maquinaria` (`id_maquinaria`, `nombre_maquinaria`, `tipo_maquinaria
 -- --------------------------------------------------------
 
 --
--- Table structure for table `obra`
+-- Estructura de tabla para la tabla `obra`
 --
 
 CREATE TABLE `obra` (
@@ -520,7 +565,7 @@ CREATE TABLE `obra` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Tabla de las inspecciones';
 
 --
--- Dumping data for table `obra`
+-- Volcado de datos para la tabla `obra`
 --
 
 INSERT INTO `obra` (`id_obra`, `titulo_obra`, `ubicacion_obra`, `periodo_ejecucion`, `fecha_inicio`, `fecha_fin`, `mediciones_obra`, `valuaciones`, `modificaciones_contrato`, `certificaciones_obras_ejecutadas`, `numero_contrato`, `porcentaje_avance_obra`, `estado`, `contratacion_id_contratacion`, `gestionar_proyectos_codigo_proyecto`, `activo`) VALUES
@@ -528,7 +573,7 @@ INSERT INTO `obra` (`id_obra`, `titulo_obra`, `ubicacion_obra`, `periodo_ejecuci
 (26, 'REHABILITACION DEL DISTRIBUIDOR BELLAS ARTES', 'AV. RIBEREÑA', '3 SEMANAS', '2026-09-17', '2026-10-07', '500 ton asfalto', '13.723.319,93', 'N/A', 0, 'INV-OB-006', 27, 3, 7, 'PRY-001', 1);
 
 --
--- Triggers `obra`
+-- Disparadores `obra`
 --
 DELIMITER $$
 CREATE TRIGGER `actualizar_semaforo_obra` BEFORE UPDATE ON `obra` FOR EACH ROW BEGIN
@@ -542,7 +587,7 @@ DELIMITER ;
 -- --------------------------------------------------------
 
 --
--- Table structure for table `particular`
+-- Estructura de tabla para la tabla `particular`
 --
 
 CREATE TABLE `particular` (
@@ -554,7 +599,7 @@ CREATE TABLE `particular` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `particular`
+-- Volcado de datos para la tabla `particular`
 --
 
 INSERT INTO `particular` (`id_particular`, `nombre`, `apellido`, `persona_id_persona`, `estado`) VALUES
@@ -566,7 +611,7 @@ INSERT INTO `particular` (`id_particular`, `nombre`, `apellido`, `persona_id_per
 -- --------------------------------------------------------
 
 --
--- Table structure for table `persona`
+-- Estructura de tabla para la tabla `persona`
 --
 
 CREATE TABLE `persona` (
@@ -581,7 +626,7 @@ CREATE TABLE `persona` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `persona`
+-- Volcado de datos para la tabla `persona`
 --
 
 INSERT INTO `persona` (`id_persona`, `cedula_persona`, `direccion`, `parroquia`, `municipio`, `telefono`, `correo`, `estado`) VALUES
@@ -604,12 +649,14 @@ INSERT INTO `persona` (`id_persona`, `cedula_persona`, `direccion`, `parroquia`,
 (19, 28456734, 'Urb. Sucre, Avenida 27 con calle 30, Casa #15', 'Catedral', 'Iribarren', '04121234567', 'maria.perez@ejemplo.com', 1),
 (20, 22345678, 'Urb. Valle Hondo, Calle 3, Quinta La Perla', 'Cabudare', 'Palavecino', '04129876543', 'CarlosGomezIng@gmail.com', 1),
 (21, 29057934, 'Calle 5 con carrera 6B', 'Cabudare', 'Palavecino', '04128763478', 'Susanita@gmail.com', 1),
-(22, 17478142, 'Rural', 'Morán', 'Morán', '0424-5130057', 'danielacarrasco@gmail.com', 1);
+(22, 17478142, 'Rural', 'Morán', 'Morán', '0424-5130057', 'danielacarrasco@gmail.com', 1),
+(23, 2225788, 'Urbano', 'Aguedo Felipe Alvarado', 'Iribarren', '0412-5569878', 'lamata@gmail.com', 1),
+(24, 9543017, 'COMUNA', 'Catedral', 'Iribarren', '04145265983', 'raizachirinos63@gmail.com', 1);
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `prioridad`
+-- Estructura de tabla para la tabla `prioridad`
 --
 
 CREATE TABLE `prioridad` (
@@ -625,26 +672,28 @@ CREATE TABLE `prioridad` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `prioridad`
+-- Volcado de datos para la tabla `prioridad`
 --
 
 INSERT INTO `prioridad` (`id_gestion_prioridad`, `rango_prioridad`, `tipo_obra`, `gravedad_sugerida`, `origen`, `fecha_asignacion`, `responsable_ajuste`, `justificacion_cambio`, `estado`) VALUES
-(1, 0.3, NULL, NULL, 'manual', '2026-06-15 16:38:02', 'admin', 'La comunidad no tiene acceso a servicios básicos de agua, lo que representa un problema de seguridad', 1),
+(1, 0.8, 'Obra Menor', 'Baja', 'ia', '2026-06-15 16:38:02', 'admin', 'IA: tipo_obra_valor=1, gravedad_valor=1, es_zona_agricola=1.', 1),
 (2, 0.7, 'Obra Mayor', 'Baja', 'ia', '2026-09-02 01:23:47', 'Test', 'Prueba', 1),
 (3, 0.7, 'Obra Mayor', 'Baja', 'ia', '2026-09-02 01:24:56', 'Test', 'No hay necesidad de intervención urgente en este caso, ya que el problema es un simple ', 1),
-(4, 0.3, 'Obra Mayor', 'Alta', 'ia', '2026-09-02 01:25:42', 'Test', 'La solicitud corresponde a una obra mayor debido a la naturaleza de los servicios básicos (agua, luz', 1),
-(5, 0, 'Obra Mayor', 'Alta', 'ia', '2026-09-02 01:25:46', 'Test', 'Necesidad de vacunación en la comunidad para proteger la salud y la asistencia médica', 1),
-(6, 0, 'Obra Mayor', 'Alta', 'ia', '2026-09-02 01:25:50', 'Test', 'La magnitud del problema corresponde a una ', 1),
-(7, 0, 'Obra Mayor', 'Alta', 'ia', '2026-09-02 01:25:54', 'Test', 'Reconstrucción de carreteras y pavimentación de vías principales', 1),
-(8, 0.7, 'Obra Mayor', 'Baja', 'ia', '2026-09-02 01:25:59', 'Test', 'La solicitud corresponde a una mejora de servicios básicos en la ciudad de Santa Ana, Venezuela.', 1),
-(9, 0.15, 'Obra Mayor', 'Alta', 'ia', '2026-09-02 01:26:05', 'Test', 'Riesgo inminente a personas y infraestructura crítica debido a la naturaleza del bacheo y las filtra', 1),
-(10, 0.3, 'Obra Mayor', 'Alta', 'ia', '2026-09-02 01:26:09', 'Test', 'Solicitación de vacunación en todo el estado Lara, Venezuela.', 1),
-(11, 0.7, 'Obra Mayor', 'Baja', 'ia', '2026-09-02 01:26:15', 'Test', 'La comunidad no tiene acceso a servicios básicos de agua, lo que representa un problema de seguridad', 1);
+(4, 0.65, 'Obra Menor', 'Alta', 'ia', '2026-09-02 01:25:42', 'admin', 'IA: tipo_obra_valor=1, gravedad_valor=3, es_zona_agricola=1.', 1),
+(5, 0.45, 'Obra Menor', 'Alta', 'ia', '2026-09-02 01:25:46', 'admin', 'IA: tipo_obra_valor=1, gravedad_valor=3, es_zona_agricola=1.', 1),
+(6, 0.45, 'Obra Menor', 'Alta', 'ia', '2026-09-02 01:25:50', 'admin', 'IA: tipo_obra_valor=1, gravedad_valor=3, es_zona_agricola=1.', 1),
+(7, 0.45, 'Obra Menor', 'Alta', 'ia', '2026-09-02 01:25:54', 'admin', 'IA: tipo_obra_valor=1, gravedad_valor=3, es_zona_agricola=1.', 1),
+(8, 0.65, 'Obra Menor', 'Alta', 'ia', '2026-09-02 01:25:59', 'admin', 'IA: tipo_obra_valor=1, gravedad_valor=3, es_zona_agricola=1.', 1),
+(9, 0.55, 'Obra Menor', 'Alta', 'ia', '2026-09-02 01:26:05', 'admin', 'IA: tipo_obra_valor=1, gravedad_valor=3, es_zona_agricola=1.', 1),
+(10, 0.65, 'Obra Menor', 'Alta', 'ia', '2026-09-02 01:26:09', 'admin', 'IA: tipo_obra_valor=1, gravedad_valor=3, es_zona_agricola=1.', 1),
+(11, 1, 'Obra Menor', 'Baja', 'ia', '2026-09-02 01:26:15', 'admin', 'IA: tipo_obra_valor=1, gravedad_valor=1, es_zona_agricola=1.', 1),
+(12, 0.45, 'Obra Menor', 'Alta', 'ia', '2026-10-03 18:14:44', 'admin', 'IA: tipo_obra_valor=1, gravedad_valor=3, es_zona_agricola=1.', 1),
+(13, 0.5, 'Obra Mayor', 'Baja', 'ia', '2026-12-02 17:27:13', 'IA-Batch', 'IA: tipo_obra_valor=3, gravedad_valor=1, es_zona_agricola=1.', 1);
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `proyecto`
+-- Estructura de tabla para la tabla `proyecto`
 --
 
 CREATE TABLE `proyecto` (
@@ -658,7 +707,7 @@ CREATE TABLE `proyecto` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Tabla de gestion de proyectos';
 
 --
--- Dumping data for table `proyecto`
+-- Volcado de datos para la tabla `proyecto`
 --
 
 INSERT INTO `proyecto` (`codigo_proyecto`, `fecha_planificacion`, `descripcion_tecnica`, `computos_metricos`, `estimacion_costo`, `proyecto_has_empleado`, `estado`) VALUES
@@ -668,7 +717,7 @@ INSERT INTO `proyecto` (`codigo_proyecto`, `fecha_planificacion`, `descripcion_t
 -- --------------------------------------------------------
 
 --
--- Table structure for table `proyecto_has_maquinaria`
+-- Estructura de tabla para la tabla `proyecto_has_maquinaria`
 --
 
 CREATE TABLE `proyecto_has_maquinaria` (
@@ -678,7 +727,7 @@ CREATE TABLE `proyecto_has_maquinaria` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `proyecto_has_maquinaria`
+-- Volcado de datos para la tabla `proyecto_has_maquinaria`
 --
 
 INSERT INTO `proyecto_has_maquinaria` (`proyecto_codigo_proyecto`, `maquinaria_id_maquinaria`, `estado`) VALUES
@@ -695,7 +744,7 @@ INSERT INTO `proyecto_has_maquinaria` (`proyecto_codigo_proyecto`, `maquinaria_i
 -- --------------------------------------------------------
 
 --
--- Table structure for table `proyecto_has_solicitudes`
+-- Estructura de tabla para la tabla `proyecto_has_solicitudes`
 --
 
 CREATE TABLE `proyecto_has_solicitudes` (
@@ -707,7 +756,7 @@ CREATE TABLE `proyecto_has_solicitudes` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `proyecto_has_solicitudes`
+-- Volcado de datos para la tabla `proyecto_has_solicitudes`
 --
 
 INSERT INTO `proyecto_has_solicitudes` (`proyecto_codigo_proyecto`, `solicitudes_id_solicitudes`, `solicitudes_persona_id_persona`, `solicitudes_prioridad_id_gestion_prioridad`, `estado`) VALUES
@@ -719,7 +768,7 @@ INSERT INTO `proyecto_has_solicitudes` (`proyecto_codigo_proyecto`, `solicitudes
 -- --------------------------------------------------------
 
 --
--- Table structure for table `publicacion`
+-- Estructura de tabla para la tabla `publicacion`
 --
 
 CREATE TABLE `publicacion` (
@@ -734,17 +783,18 @@ CREATE TABLE `publicacion` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `publicacion`
+-- Volcado de datos para la tabla `publicacion`
 --
 
 INSERT INTO `publicacion` (`id_publicacion`, `titulo_publicacion`, `nombre_responsable`, `tipo_publicacion`, `fecha_publicacion`, `informe_avance_obra_id_informe`, `cuerpo_publicacion`, `estado`) VALUES
 (1, 'Cabudares esta en escaces de agua por varias semanas', 'Administrador', 'General', '2026-07-07 00:55:59', 2, 'Gracias a las orientaciones del gobernador Cmdte. Luis Reyes Reyes, seguimos activos y avanzando con el despliegue estrategico para la reconstrucción y sustitución de las estructuras de alcantarillas en diferentes sectores de la parroquia Cabudare del municipio Palavecino, Estado Lara.', 1),
-(2, 'Trabajos concluidos en la Comunidad Santa Rosa', 'Dayana Azuaje', 'General', '2026-09-17 10:49:58', 56, 'Desde el Instituto Vial del Estado Lara (INVILARA), seguimos trabajando incansablemente para garantizar la movilidad, seguridad y bienestar de nuestras comunidades.\r\n\r\nEn esta oportunidad, informamos la culminación exitosa de los trabajos de inspección, canalización y adecuación del terreno en el sector de la Comunidad Santa Rosa. Gracias al despliegue de maquinaria y nuestro equipo técnico, logramos transformar este espacio para el beneficio directo de las familias del sector.\r\n\r\n📍 Ubicación: Comunidad Santa Rosa, Lara.\r\n\r\n✅ Estado: Obra Culminada.\r\n\r\n¡Avanzamos a paso firme por una mejor vialidad para todos!', 1);
+(2, 'Trabajos concluidos en la Comunidad Santa Rosa', 'Dayana Azuaje', 'General', '2026-09-17 10:49:58', 56, 'Desde el Instituto Vial del Estado Lara (INVILARA), seguimos trabajando incansablemente para garantizar la movilidad, seguridad y bienestar de nuestras comunidades.\r\n\r\nEn esta oportunidad, informamos la culminación exitosa de los trabajos de inspección, canalización y adecuación del terreno en el sector de la Comunidad Santa Rosa. Gracias al despliegue de maquinaria y nuestro equipo técnico, logramos transformar este espacio para el beneficio directo de las familias del sector.\r\n\r\n📍 Ubicación: Comunidad Santa Rosa, Lara.\r\n\r\n✅ Estado: Obra Culminada.\r\n\r\n¡Avanzamos a paso firme por una mejor vialidad para todos!', 1),
+(3, 'Haciendo una publicación de prueba', 'Administrador', 'General', '2026-11-11 18:52:14', 1, 'Publicando pruebas :)', 1);
 
 -- --------------------------------------------------------
 
 --
--- Table structure for table `recurso_obra`
+-- Estructura de tabla para la tabla `recurso_obra`
 --
 
 CREATE TABLE `recurso_obra` (
@@ -759,7 +809,7 @@ CREATE TABLE `recurso_obra` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `reporte`
+-- Estructura de tabla para la tabla `reporte`
 --
 
 CREATE TABLE `reporte` (
@@ -777,7 +827,7 @@ CREATE TABLE `reporte` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `semaforo`
+-- Estructura de tabla para la tabla `semaforo`
 --
 
 CREATE TABLE `semaforo` (
@@ -789,7 +839,7 @@ CREATE TABLE `semaforo` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Dumping data for table `semaforo`
+-- Volcado de datos para la tabla `semaforo`
 --
 
 INSERT INTO `semaforo` (`id_semaforo`, `estado`, `color`, `descripcion`, `estado_registro`) VALUES
@@ -800,7 +850,7 @@ INSERT INTO `semaforo` (`id_semaforo`, `estado`, `color`, `descripcion`, `estado
 -- --------------------------------------------------------
 
 --
--- Table structure for table `solicitudes`
+-- Estructura de tabla para la tabla `solicitudes`
 --
 
 CREATE TABLE `solicitudes` (
@@ -815,7 +865,7 @@ CREATE TABLE `solicitudes` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Tabla general de las solicitudes';
 
 --
--- Dumping data for table `solicitudes`
+-- Volcado de datos para la tabla `solicitudes`
 --
 
 INSERT INTO `solicitudes` (`id_solicitudes`, `fecha`, `tipo_solicitud`, `estatus_solicitud`, `problematica`, `persona_id_persona`, `prioridad_id_gestion_prioridad`, `estado`) VALUES
@@ -827,13 +877,15 @@ INSERT INTO `solicitudes` (`id_solicitudes`, `fecha`, `tipo_solicitud`, `estatus
 (9, '2026-07-05 22:32:39', 'Institucion', 'En Proceso', '[Infraestructura y Vialidad] Reparación de bacheo profundo en el acceso principal de la institución por filtraciones.', 16, 9, 1),
 (10, '2026-07-07 19:59:35', 'Particular', 'En Proceso', '[Salud y Asistencia Médica] Se necesita una jornada de vacunacion', 18, 10, 1),
 (11, '2026-08-17 00:55:59', 'Particular', 'Pendiente', '[Servicios Básicos (Agua, Luz, Gas)] En la comunidad no hay agua', 21, 11, 1),
-(12, '2026-09-15 15:09:27', 'Comunidad', 'En Proceso', '[Otros] Se solicita la reconstruccion de alcantarilla en la entrada de la comunidad Gato Negro, la cual se encuentra en malas condiciones, ademas, parte de la misma se encuentra sobresaliendo de la via.', 22, 1, 1);
+(12, '2026-09-15 15:09:27', 'Comunidad', 'En Proceso', '[Otros] Se solicita la reconstruccion de alcantarilla en la entrada de la comunidad Gato Negro, la cual se encuentra en malas condiciones, ademas, parte de la misma se encuentra sobresaliendo de la via.', 22, 1, 1),
+(13, '2026-10-03 18:14:44', 'Comunidad', 'Pendiente', '[Educación y Deporte] registro de prueba', 23, 12, 1),
+(14, '2026-12-02 17:27:13', 'Comunidad', 'Pendiente', '[Infraestructura y Vialidad] SE SOLICITA LA RECONSTRUCCION DE LAS ACERAS Y BROCALES DE LA CARRERA 33 DESDE LA AV. CARABOBO HASTA LA AV ANDRES BELLO (CALLE 22), CUYO DETERIORO HA CAUSADO ACCIDENTES A LOS PEATONES QUE CIRCULAN POR DICHA VIA QUE CONDUCE AL HOSPITAL CENTRAL UNIVERSITARIO ENTONIO MARIA PINEDA', 24, 13, 1);
 
 -- --------------------------------------------------------
 
 --
--- Stand-in structure for view `vista_evidencia_informe`
--- (See below for the actual view)
+-- Estructura Stand-in para la vista `vista_evidencia_informe`
+-- (Véase abajo para la vista actual)
 --
 CREATE TABLE `vista_evidencia_informe` (
 `estado` tinyint
@@ -849,11 +901,11 @@ CREATE TABLE `vista_evidencia_informe` (
 );
 
 --
--- Indexes for dumped tables
+-- Índices para tablas volcadas
 --
 
 --
--- Indexes for table `avance`
+-- Indices de la tabla `avance`
 --
 ALTER TABLE `avance`
   ADD PRIMARY KEY (`id_avance`),
@@ -861,21 +913,21 @@ ALTER TABLE `avance`
   ADD KEY `fk_avance_empleado1_idx` (`gerente`);
 
 --
--- Indexes for table `catalogo_cargos`
+-- Indices de la tabla `catalogo_cargos`
 --
 ALTER TABLE `catalogo_cargos`
   ADD PRIMARY KEY (`id_cargo`),
   ADD UNIQUE KEY `nombre_cargo_UNIQUE` (`nombre_cargo`);
 
 --
--- Indexes for table `comunidad`
+-- Indices de la tabla `comunidad`
 --
 ALTER TABLE `comunidad`
   ADD PRIMARY KEY (`id_comunidad`,`persona_id_persona`),
   ADD KEY `fk_comunidad_persona1_idx` (`persona_id_persona`);
 
 --
--- Indexes for table `contratacion`
+-- Indices de la tabla `contratacion`
 --
 ALTER TABLE `contratacion`
   ADD PRIMARY KEY (`id_contratacion`),
@@ -883,7 +935,7 @@ ALTER TABLE `contratacion`
   ADD KEY `fk_contratacion_empresa1_idx` (`empresa_rif`);
 
 --
--- Indexes for table `empleados`
+-- Indices de la tabla `empleados`
 --
 ALTER TABLE `empleados`
   ADD PRIMARY KEY (`id_empleados`),
@@ -892,26 +944,32 @@ ALTER TABLE `empleados`
   ADD KEY `idx_empleados_cargo` (`cargo`);
 
 --
--- Indexes for table `empresa`
+-- Indices de la tabla `empresa`
 --
 ALTER TABLE `empresa`
   ADD PRIMARY KEY (`rif`),
   ADD UNIQUE KEY `rif_UNIQUE` (`rif`);
 
 --
--- Indexes for table `evidencia`
+-- Indices de la tabla `empresa_requisito`
+--
+ALTER TABLE `empresa_requisito`
+  ADD PRIMARY KEY (`rif`,`requisito`);
+
+--
+-- Indices de la tabla `evidencia`
 --
 ALTER TABLE `evidencia`
   ADD PRIMARY KEY (`id_evidencia`);
 
 --
--- Indexes for table `gravedad_obra`
+-- Indices de la tabla `gravedad_obra`
 --
 ALTER TABLE `gravedad_obra`
   ADD PRIMARY KEY (`id_gravedad`);
 
 --
--- Indexes for table `gravedad_obra_has_prioridad`
+-- Indices de la tabla `gravedad_obra_has_prioridad`
 --
 ALTER TABLE `gravedad_obra_has_prioridad`
   ADD PRIMARY KEY (`gravedad_obra_id_gravedad`,`prioridad_id_gestion_prioridad`),
@@ -919,7 +977,7 @@ ALTER TABLE `gravedad_obra_has_prioridad`
   ADD KEY `fk_gravedad_obra_has_prioridad_gravedad_obra1_idx` (`gravedad_obra_id_gravedad`);
 
 --
--- Indexes for table `informe_avance_obra`
+-- Indices de la tabla `informe_avance_obra`
 --
 ALTER TABLE `informe_avance_obra`
   ADD PRIMARY KEY (`id_informe`),
@@ -927,7 +985,7 @@ ALTER TABLE `informe_avance_obra`
   ADD KEY `idx_informe_estado_registro` (`estado_registro`);
 
 --
--- Indexes for table `inspeccion`
+-- Indices de la tabla `inspeccion`
 --
 ALTER TABLE `inspeccion`
   ADD PRIMARY KEY (`id_inspeccion`,`evidencia_id_evidencia`),
@@ -936,20 +994,20 @@ ALTER TABLE `inspeccion`
   ADD KEY `fk_inspeccion_empleado1_idx` (`inspector`);
 
 --
--- Indexes for table `institucion`
+-- Indices de la tabla `institucion`
 --
 ALTER TABLE `institucion`
   ADD PRIMARY KEY (`id_institucion`,`persona_id_persona`),
   ADD KEY `fk_institucion_persona1_idx` (`persona_id_persona`);
 
 --
--- Indexes for table `maquinaria`
+-- Indices de la tabla `maquinaria`
 --
 ALTER TABLE `maquinaria`
   ADD PRIMARY KEY (`id_maquinaria`);
 
 --
--- Indexes for table `obra`
+-- Indices de la tabla `obra`
 --
 ALTER TABLE `obra`
   ADD PRIMARY KEY (`id_obra`,`estado`,`contratacion_id_contratacion`,`gestionar_proyectos_codigo_proyecto`),
@@ -959,27 +1017,27 @@ ALTER TABLE `obra`
   ADD KEY `fk_obra_gestionar_proyectos1_idx` (`gestionar_proyectos_codigo_proyecto`);
 
 --
--- Indexes for table `particular`
+-- Indices de la tabla `particular`
 --
 ALTER TABLE `particular`
   ADD PRIMARY KEY (`id_particular`,`persona_id_persona`),
   ADD KEY `fk_particular_persona1_idx` (`persona_id_persona`);
 
 --
--- Indexes for table `persona`
+-- Indices de la tabla `persona`
 --
 ALTER TABLE `persona`
   ADD PRIMARY KEY (`id_persona`),
   ADD UNIQUE KEY `cedula_persona_UNIQUE` (`cedula_persona`);
 
 --
--- Indexes for table `prioridad`
+-- Indices de la tabla `prioridad`
 --
 ALTER TABLE `prioridad`
   ADD PRIMARY KEY (`id_gestion_prioridad`);
 
 --
--- Indexes for table `proyecto`
+-- Indices de la tabla `proyecto`
 --
 ALTER TABLE `proyecto`
   ADD PRIMARY KEY (`codigo_proyecto`),
@@ -987,7 +1045,7 @@ ALTER TABLE `proyecto`
   ADD KEY `fk_proyecto_empleado1_idx` (`proyecto_has_empleado`);
 
 --
--- Indexes for table `proyecto_has_maquinaria`
+-- Indices de la tabla `proyecto_has_maquinaria`
 --
 ALTER TABLE `proyecto_has_maquinaria`
   ADD PRIMARY KEY (`proyecto_codigo_proyecto`,`maquinaria_id_maquinaria`),
@@ -995,7 +1053,7 @@ ALTER TABLE `proyecto_has_maquinaria`
   ADD KEY `fk_proyecto_has_maquinaria_proyecto1_idx` (`proyecto_codigo_proyecto`);
 
 --
--- Indexes for table `proyecto_has_solicitudes`
+-- Indices de la tabla `proyecto_has_solicitudes`
 --
 ALTER TABLE `proyecto_has_solicitudes`
   ADD PRIMARY KEY (`proyecto_codigo_proyecto`,`solicitudes_id_solicitudes`,`solicitudes_persona_id_persona`,`solicitudes_prioridad_id_gestion_prioridad`),
@@ -1003,34 +1061,34 @@ ALTER TABLE `proyecto_has_solicitudes`
   ADD KEY `fk_proyecto_has_solicitudes_proyecto1_idx` (`proyecto_codigo_proyecto`);
 
 --
--- Indexes for table `publicacion`
+-- Indices de la tabla `publicacion`
 --
 ALTER TABLE `publicacion`
   ADD PRIMARY KEY (`id_publicacion`),
   ADD KEY `fk_publicacion_informe_avance_obra1_idx` (`informe_avance_obra_id_informe`);
 
 --
--- Indexes for table `recurso_obra`
+-- Indices de la tabla `recurso_obra`
 --
 ALTER TABLE `recurso_obra`
   ADD PRIMARY KEY (`id_recurso`),
   ADD KEY `fk_recurso_obra_informe_avance_obra1_idx` (`informe_avance_obra_id_informe`);
 
 --
--- Indexes for table `reporte`
+-- Indices de la tabla `reporte`
 --
 ALTER TABLE `reporte`
   ADD PRIMARY KEY (`id_reporte`),
   ADD KEY `fk_reporte_informe_avance_obra1_idx` (`informe_avance_obra_id_informe`);
 
 --
--- Indexes for table `semaforo`
+-- Indices de la tabla `semaforo`
 --
 ALTER TABLE `semaforo`
   ADD PRIMARY KEY (`id_semaforo`);
 
 --
--- Indexes for table `solicitudes`
+-- Indices de la tabla `solicitudes`
 --
 ALTER TABLE `solicitudes`
   ADD PRIMARY KEY (`id_solicitudes`,`persona_id_persona`,`prioridad_id_gestion_prioridad`),
@@ -1038,136 +1096,142 @@ ALTER TABLE `solicitudes`
   ADD KEY `fk_solicitudes_prioridad1_idx` (`prioridad_id_gestion_prioridad`);
 
 --
--- AUTO_INCREMENT for dumped tables
+-- AUTO_INCREMENT de las tablas volcadas
 --
 
 --
--- AUTO_INCREMENT for table `catalogo_cargos`
+-- AUTO_INCREMENT de la tabla `catalogo_cargos`
 --
 ALTER TABLE `catalogo_cargos`
   MODIFY `id_cargo` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
--- AUTO_INCREMENT for table `comunidad`
+-- AUTO_INCREMENT de la tabla `comunidad`
 --
 ALTER TABLE `comunidad`
-  MODIFY `id_comunidad` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id_comunidad` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
--- AUTO_INCREMENT for table `contratacion`
+-- AUTO_INCREMENT de la tabla `contratacion`
 --
 ALTER TABLE `contratacion`
   MODIFY `id_contratacion` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
--- AUTO_INCREMENT for table `empleados`
+-- AUTO_INCREMENT de la tabla `empleados`
 --
 ALTER TABLE `empleados`
   MODIFY `id_empleados` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
--- AUTO_INCREMENT for table `evidencia`
+-- AUTO_INCREMENT de la tabla `evidencia`
 --
 ALTER TABLE `evidencia`
   MODIFY `id_evidencia` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=34;
 
 --
--- AUTO_INCREMENT for table `gravedad_obra`
+-- AUTO_INCREMENT de la tabla `gravedad_obra`
 --
 ALTER TABLE `gravedad_obra`
   MODIFY `id_gravedad` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
--- AUTO_INCREMENT for table `informe_avance_obra`
+-- AUTO_INCREMENT de la tabla `informe_avance_obra`
 --
 ALTER TABLE `informe_avance_obra`
   MODIFY `id_informe` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=58;
 
 --
--- AUTO_INCREMENT for table `inspeccion`
+-- AUTO_INCREMENT de la tabla `inspeccion`
 --
 ALTER TABLE `inspeccion`
   MODIFY `id_inspeccion` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
--- AUTO_INCREMENT for table `institucion`
+-- AUTO_INCREMENT de la tabla `institucion`
 --
 ALTER TABLE `institucion`
   MODIFY `id_institucion` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
--- AUTO_INCREMENT for table `maquinaria`
+-- AUTO_INCREMENT de la tabla `maquinaria`
 --
 ALTER TABLE `maquinaria`
   MODIFY `id_maquinaria` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=27;
 
 --
--- AUTO_INCREMENT for table `obra`
+-- AUTO_INCREMENT de la tabla `obra`
 --
 ALTER TABLE `obra`
   MODIFY `id_obra` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=27;
 
 --
--- AUTO_INCREMENT for table `particular`
+-- AUTO_INCREMENT de la tabla `particular`
 --
 ALTER TABLE `particular`
   MODIFY `id_particular` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
--- AUTO_INCREMENT for table `persona`
+-- AUTO_INCREMENT de la tabla `persona`
 --
 ALTER TABLE `persona`
-  MODIFY `id_persona` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=23;
+  MODIFY `id_persona` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=25;
 
 --
--- AUTO_INCREMENT for table `prioridad`
+-- AUTO_INCREMENT de la tabla `prioridad`
 --
 ALTER TABLE `prioridad`
-  MODIFY `id_gestion_prioridad` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+  MODIFY `id_gestion_prioridad` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
--- AUTO_INCREMENT for table `publicacion`
+-- AUTO_INCREMENT de la tabla `publicacion`
 --
 ALTER TABLE `publicacion`
-  MODIFY `id_publicacion` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id_publicacion` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
--- AUTO_INCREMENT for table `reporte`
+-- AUTO_INCREMENT de la tabla `reporte`
 --
 ALTER TABLE `reporte`
   MODIFY `id_reporte` int NOT NULL AUTO_INCREMENT;
 
 --
--- AUTO_INCREMENT for table `semaforo`
+-- AUTO_INCREMENT de la tabla `semaforo`
 --
 ALTER TABLE `semaforo`
   MODIFY `id_semaforo` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
--- AUTO_INCREMENT for table `solicitudes`
+-- AUTO_INCREMENT de la tabla `solicitudes`
 --
 ALTER TABLE `solicitudes`
-  MODIFY `id_solicitudes` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+  MODIFY `id_solicitudes` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 -- --------------------------------------------------------
 
 --
--- Structure for view `vista_evidencia_informe`
+-- Estructura para la vista `vista_evidencia_informe`
 --
 DROP TABLE IF EXISTS `vista_evidencia_informe`;
 
 CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `vista_evidencia_informe`  AS SELECT `e`.`id_evidencia` AS `id_evidencia`, `e`.`fotos` AS `fotos`, `e`.`url_archivos` AS `url_archivos`, `e`.`fecha_registro` AS `fecha_registro`, `e`.`etapa` AS `etapa`, `e`.`estado` AS `estado`, `i`.`id_informe` AS `id_informe`, `i`.`fecha` AS `fecha_informe`, `i`.`tipo_informe` AS `tipo_informe`, `i`.`estado` AS `estado_informe` FROM (`evidencia` `e` left join `informe_avance_obra` `i` on((((`e`.`etapa` = 'antes') and (`i`.`evidencia_antes` like concat('%',`e`.`id_evidencia`,'%'))) or ((`e`.`etapa` = 'durante') and (`i`.`evidencia_durante` like concat('%',`e`.`id_evidencia`,'%'))) or ((`e`.`etapa` = 'despues') and (`i`.`evidencia_despues` like concat('%',`e`.`id_evidencia`,'%')))))) WHERE (`e`.`estado` = 1) ;
 
 --
--- Constraints for dumped tables
+-- Restricciones para tablas volcadas
 --
 
 --
--- Constraints for table `avance`
+-- Filtros para la tabla `avance`
 --
 ALTER TABLE `avance`
   ADD CONSTRAINT `fk_avance_empleado1` FOREIGN KEY (`gerente`) REFERENCES `empleados` (`id_empleados`),
   ADD CONSTRAINT `fk_avance_obra1` FOREIGN KEY (`obra_id_obra`,`obra_estado`,`obra_contratacion_id_contratacion`,`obra_gestionar_proyectos_codigo_proyecto`) REFERENCES `obra` (`id_obra`, `estado`, `contratacion_id_contratacion`, `gestionar_proyectos_codigo_proyecto`);
+
+--
+-- Filtros para la tabla `empresa_requisito`
+--
+ALTER TABLE `empresa_requisito`
+  ADD CONSTRAINT `fk_empresa_requisito_empresa` FOREIGN KEY (`rif`) REFERENCES `empresa` (`rif`) ON DELETE CASCADE ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
