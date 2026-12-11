@@ -1,102 +1,123 @@
 @echo off
 REM Evita mostrar cada comando mientras se ejecuta el archivo.
-REM Activa la expansion retardada para leer variables actualizadas dentro de bloques.
+REM Activa la expansion retardada para leer variables actualizadas.
 setlocal EnableDelayedExpansion
+title INVISAP - Servidor Flask
 
 REM ============================================================
 REM CONFIGURACION PARA CADA COMPUTADORA
 REM Cambia la siguiente ruta por la carpeta donde esta el proyecto
 REM en tu computadora. Debe ser la carpeta que contiene run.py,
-REM requirements-actualizado.txt y donde se creara o ya existe .venv.
+REM requirements.txt y donde se creara o ya existe .venv.
 REM Ejemplo: set "project_dir=C:\mis-proyectos\INVISAP\my-app"
 REM Este archivo .bat puede estar en otra carpeta, como el Escritorio.
+REM Si la ruta configurada no contiene run.py, se usa la carpeta
+REM donde esta este archivo .bat.
 REM ============================================================
-set "project_dir=C:\laragon\www\INVISAP\my-app"
 
-REM Comprueba que la ruta configurada sea correcta antes de continuar.
-if not exist "%project_dir%\run.py" (
-    echo ERROR: No se encontro run.py en "%project_dir%".
-    pause
-    exit /b 1
-)
+REM ============================================================
+REM Modifica esta ruta a la carpeta donde esta tu proyecto en tu computadora.
+REM No toques nada mas en este archivo si no sabes lo que haces :)
+REM ============================================================
+set "project_dir=D:\laragon\www\INVISAP\my-app"
+set "exit_code=0"
 
-REM Cambia la carpeta de trabajo al proyecto (tambien funciona si cambia de unidad).
+REM Si la ruta configurada no contiene run.py, se intenta con la carpeta del .bat.
+if exist "%project_dir%\run.py" goto :project_dir_ok
+set "project_dir=%~dp0"
+:project_dir_ok
+if exist "%project_dir%\run.py" goto :project_found
+echo ERROR: No se encontro run.py en "%project_dir%".
+echo Revisa la variable project_dir al inicio de este archivo.
+set "exit_code=1"
+goto :salir
+
+:project_found
+REM Cambia la carpeta de trabajo al proyecto, tambien si cambia de unidad.
 cd /d "%project_dir%"
-
-REM Recuerda si este script tuvo que crear el entorno virtual.
-REM Solo en ese caso se instalaran las dependencias desde el archivo de requirements.
-set "venv_created=0"
-if not exist ".venv\Scripts\activate.bat" (
-    echo No se encontro el entorno virtual. Creandolo en:
-    echo %CD%\.venv
-    REM Crea .venv dentro de la carpeta del proyecto; requiere Python instalado y disponible en PATH.
-    python -m venv .venv
-    if errorlevel 1 (
-        echo ERROR: No se pudo crear el entorno virtual. Verifica que Python este instalado.
-        pause
-        exit /b 1
-    )
-    set "venv_created=1"
-)
-
-REM Confirma que el entorno exista y tenga el archivo necesario para activarlo.
-if not exist ".venv\Scripts\activate.bat" (
-    echo ERROR: No se encontro el activador del entorno virtual despues de crearlo.
-    pause
-    exit /b 1
-)
-
-REM Activa el entorno virtual del proyecto para usar sus paquetes y su interprete de Python.
-call ".venv\Scripts\activate.bat"
-if errorlevel 1 (
-    echo ERROR: No se pudo activar el entorno virtual.
-    pause
-    exit /b 1
-)
-
-REM Instala las dependencias solamente cuando .venv se acaba de crear.
-if "!venv_created!"=="1" (
-    if not exist "requirements-actualizado.txt" (
-        echo ERROR: No se encontro requirements-actualizado.txt para instalar las dependencias.
-        pause
-        exit /b 1
-    )
-
-    echo Instalando las dependencias del proyecto. Esto puede tardar unos minutos...
-    REM requirements-actualizado.txt esta guardado en UTF-16.
-    REM Se convierte temporalmente a UTF-8 para que pip pueda leerlo sin modificar el original.
-    set "requirements_file=%TEMP%\invisap-requirements-%RANDOM%-%RANDOM%.txt"
-    powershell -NoProfile -Command "$content = [IO.File]::ReadAllText('requirements-actualizado.txt', [Text.Encoding]::Unicode); [IO.File]::WriteAllText('!requirements_file!', $content, [Text.UTF8Encoding]::new($false))"
-    if errorlevel 1 (
-        echo ERROR: No se pudo preparar requirements-actualizado.txt para pip.
-        pause
-        exit /b 1
-    )
-
-    REM Instala los paquetes enumerados en el archivo temporal dentro del entorno virtual.
-    python -m pip install -r "!requirements_file!"
-    set "install_exit_code=!ERRORLEVEL!"
-    REM Borra el archivo temporal y muestra un error si pip no pudo instalar los paquetes.
-    del "!requirements_file!" >nul 2>&1
-    if not "!install_exit_code!"=="0" (
-        echo ERROR: No se pudieron instalar las dependencias del proyecto.
-        pause
-        exit /b !install_exit_code!
-    )
-)
-
-REM Inicia la aplicacion Flask; la salida sin buffer permite ver los logs inmediatamente.
-echo Iniciando el servidor Flask desde:
+echo Carpeta del proyecto:
 echo %CD%
 echo.
-set "FLASK_DEBUG=1" && python -u run.py
 
-REM Conserva el codigo de salida del servidor para informar si termino con error.
-set "exit_code=%ERRORLEVEL%"
-if not "%exit_code%"=="0" (
-    echo.
-    echo El servidor termino con un error (codigo %exit_code%).
-)
-REM Espera una tecla para que la ventana no se cierre y se puedan leer los mensajes.
+REM Busca Python en PATH y, si no esta, intenta con el lanzador py.
+set "PYTHON_CMD=python"
+python --version >nul 2>&1
+if not errorlevel 1 goto :python_ok
+set "PYTHON_CMD=py"
+py --version >nul 2>&1
+if not errorlevel 1 goto :python_ok
+echo ERROR: No se encontro Python instalado.
+echo Instala Python desde python.org y marca la opcion de agregarlo al PATH.
+set "exit_code=1"
+goto :salir
+
+:python_ok
+REM Crea .venv dentro de la carpeta del proyecto si todavia no existe.
+if exist ".venv\Scripts\python.exe" goto :venv_ok
+echo No se encontro el entorno virtual. Creandolo en %CD%\.venv, esto puede tardar...
+%PYTHON_CMD% -m venv .venv
+if not errorlevel 1 goto :venv_ok
+echo ERROR: No se pudo crear el entorno virtual.
+set "exit_code=1"
+goto :salir
+
+:venv_ok
+set "PY=.venv\Scripts\python.exe"
+if exist "%PY%" goto :deps
+echo ERROR: No se encontro el interprete del entorno virtual en "%PY%".
+echo Borra la carpeta .venv y vuelve a ejecutar este archivo.
+set "exit_code=1"
+goto :salir
+
+:deps
+REM Las dependencias se verifican e instalan en TODAS las ejecuciones.
+REM Asi tambien se reparan entornos ya creados pero incompletos,
+REM por ejemplo si falto algun paquete al crearlos la primera vez.
+if exist "requirements.txt" goto :req_prepare
+echo ERROR: No se encontro requirements.txt.
+set "exit_code=1"
+goto :salir
+
+:req_prepare
+echo Verificando dependencias del proyecto. La primera vez puede tardar unos minutos...
+REM requirements.txt puede estar guardado en UTF-16 si se regenera con PowerShell.
+REM Se convierte temporalmente a UTF-8 sin modificar el original.
+REM ReadAllText sin encoding detecta el BOM del archivo automaticamente.
+set "req_temp=%TEMP%\invisap-requirements.txt"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$content = [IO.File]::ReadAllText('requirements.txt'); [IO.File]::WriteAllText('!req_temp!', $content, [Text.UTF8Encoding]::new($false))"
+if not errorlevel 1 goto :pip_install
+echo ERROR: No se pudo preparar el archivo de dependencias para pip.
+set "exit_code=1"
+goto :salir
+
+:pip_install
+REM Instala los paquetes enumerados en el archivo temporal dentro del entorno virtual.
+"%PY%" -m pip install --disable-pip-version-check -r "!req_temp!"
+set "exit_code=!ERRORLEVEL!"
+del "!req_temp!" >nul 2>&1
+if "!exit_code!"=="0" goto :run_server
+echo ERROR: No se pudieron instalar las dependencias del proyecto.
+goto :salir
+
+:run_server
+REM Inicia la aplicacion Flask usando directamente el python del .venv,
+REM sin depender de activate.bat ni de que el PATH sea correcto.
+REM La salida sin buffer permite ver los logs inmediatamente.
+echo.
+echo Iniciando el servidor Flask en http://localhost:5600
+echo Para detenerlo, cierra esta ventana o pulsa Ctrl+C.
+echo.
+set "FLASK_DEBUG=1"
+"%PY%" -u run.py
+set "exit_code=!ERRORLEVEL!"
+if "!exit_code!"=="0" goto :salir
+echo.
+echo El servidor termino con un error, codigo !exit_code!.
+echo Revisa el mensaje de error mostrado arriba.
+goto :salir
+
+:salir
+REM Pausa siempre antes de cerrar, para que cualquier error se pueda
+REM leer aunque el archivo se haya ejecutado con doble clic.
 pause
-exit /b %exit_code%
+exit /b !exit_code!
