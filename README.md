@@ -168,10 +168,6 @@ INVISAP/
 │   ├── app.py          # Configuración de Flask
 │   ├── run.py          # Punto de entrada
 │   └── requirements.txt
-├── ARQUITECTURA_DEL_PROYECTO.md
-├── CAPITULO_IV_INVISAP.md
-├── Containerfile
-├── compose.yaml
 └── README.md
 ```
 
