@@ -35,9 +35,13 @@ class DatabaseLoginStrategy(LoginStrategy, ConexionBD):
         try:
             cursor.execute("SELECT * FROM usuarios WHERE nombre = %s", [nombre_usuario])
             account = cursor.fetchone()
-            if account and check_password_hash(account['contrasena'], password):
-                return account
-            return None
+            if not account:
+                return {'status': 'invalido', 'account': None}
+            if not check_password_hash(account['contrasena'], password):
+                return {'status': 'invalido', 'account': None}
+            if account.get('estado') != 1:
+                return {'status': 'inactivo', 'account': None}
+            return {'status': 'ok', 'account': account}
         finally:
             cursor.close()
             conn.close()
