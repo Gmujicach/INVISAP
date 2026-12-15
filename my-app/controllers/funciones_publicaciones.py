@@ -1,5 +1,6 @@
 from models.model_publicacion import PublicacionModel
 from services.bitacora_service import BitacoraService
+from services.notificacion_flujo_service import notificar_publicacion_creada
 from flask import session
 
 def listar_publicaciones_controller():
@@ -15,6 +16,8 @@ def registrar_publicacion_controller(data):
             session, 'Publicaciones', 'CREAR',
             f'Publicó: {data_form.get("titulo_publicacion")}'
         )
+        # Cierre del flujo: aviso informativo al equipo de Publicaciones
+        notificar_publicacion_creada(data_form, session)
     return resultado
 
 def eliminar_publicacion_controller(id_publicacion):

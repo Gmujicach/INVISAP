@@ -13,7 +13,7 @@
           <p class="text-white-50 small mb-0 mt-1">Generador de reportes estadísticos para apoyo a la toma de decisiones</p>
         </div>
         <div class="text-end">
-          <button type="button" id="btnDescargarPDF" class="btn btn-light text-primary fw-bold shadow-sm">
+          <button type="button" id="btnDescargarPDF" class="btn btn-light text-primary fw-bold shadow-sm" data-rbac-module="reportes" data-rbac-action="crear" {% if not permisos_acciones_usuario.get('reportes', {}).get('crear', false) %}disabled title="No tienes permiso para generar reportes."{% endif %}>
             <i class="bi bi-file-earmark-pdf me-1"></i> Descargar PDF
           </button>
           <div id="estadoGeneracionPDF" class="small text-white-50 mt-2" role="status" aria-live="polite"></div>
@@ -24,8 +24,8 @@
           </div>
         </div>
       </div>
-      <div class="card-body mt-4 p-5">
-        <form id="formEstadisticos" method="POST" action="{{ url_for('reporte_estadistico_bp.generarReporteEstadistico') }}" style="display:none;">
+      <div class="card-body mt-4 p-5" data-invisap-no-auto-date>
+        <form id="formEstadisticos" method="POST" action="{{ url_for('reporte_estadistico_bp.generarReporteEstadistico') }}" data-rbac-module="reportes" data-rbac-action="crear" style="display:none;">
           <div id="estadisticoHiddenInputs"></div>
         </form>
 
@@ -86,7 +86,7 @@
              </div>
              <div class="col-md-3">
                <label class="form-label fw-semibold small">Cédula</label>
-               <input type="text" name="cedula" class="form-control form-control-sm filtro-estad" placeholder="Cédula...">
+               <input type="text" name="cedula" class="form-control form-control-sm filtro-estad" placeholder="Cédula..." pattern="(?:[0-9]{1,8}|[0-9]{1,3}[.][0-9]{3}|[0-9]{1,2}[.][0-9]{3}[.][0-9]{1,3})" data-cedula-partial="true" title="Filtro de cédula: ingresa hasta 8 dígitos.">
              </div>
              <div class="col-md-3">
                <label class="form-label fw-semibold small">Correo</label>
@@ -141,11 +141,11 @@
              </div>
              <div class="col-md-3">
                <label class="form-label fw-semibold small">Fecha Desde</label>
-               <input type="date" name="fecha_desde" class="form-control form-control-sm filtro-estad">
+               <input type="date" name="fecha_desde" class="form-control form-control-sm filtro-estad" autocomplete="off">
              </div>
              <div class="col-md-3">
                <label class="form-label fw-semibold small">Fecha Hasta</label>
-               <input type="date" name="fecha_hasta" class="form-control form-control-sm filtro-estad">
+               <input type="date" name="fecha_hasta" class="form-control form-control-sm filtro-estad" autocomplete="off">
              </div>
            </div>
          </div>
@@ -179,19 +179,19 @@
              </div>
              <div class="col-md-3">
                <label class="form-label fw-semibold small">Fecha Inicio Desde</label>
-               <input type="date" name="fecha_inicio_desde" class="form-control form-control-sm filtro-estad">
+               <input type="date" name="fecha_inicio_desde" class="form-control form-control-sm filtro-estad" autocomplete="off">
              </div>
              <div class="col-md-3">
                <label class="form-label fw-semibold small">Fecha Inicio Hasta</label>
-               <input type="date" name="fecha_inicio_hasta" class="form-control form-control-sm filtro-estad">
+               <input type="date" name="fecha_inicio_hasta" class="form-control form-control-sm filtro-estad" autocomplete="off">
              </div>
              <div class="col-md-3">
                <label class="form-label fw-semibold small">Fecha Fin Desde</label>
-               <input type="date" name="fecha_fin_desde" class="form-control form-control-sm filtro-estad">
+               <input type="date" name="fecha_fin_desde" class="form-control form-control-sm filtro-estad" autocomplete="off">
              </div>
              <div class="col-md-3">
                <label class="form-label fw-semibold small">Fecha Fin Hasta</label>
-               <input type="date" name="fecha_fin_hasta" class="form-control form-control-sm filtro-estad">
+               <input type="date" name="fecha_fin_hasta" class="form-control form-control-sm filtro-estad" autocomplete="off">
              </div>
            </div>
          </div>
@@ -223,7 +223,7 @@
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold small">Cédula Persona</label>
-              <input type="text" name="cedula_persona" class="form-control form-control-sm filtro-estad" placeholder="Cédula...">
+              <input type="text" name="cedula_persona" class="form-control form-control-sm filtro-estad" placeholder="Cédula..." pattern="(?:[0-9]{1,8}|[0-9]{1,3}[.][0-9]{3}|[0-9]{1,2}[.][0-9]{3}[.][0-9]{1,3})" data-cedula-partial="true" title="Filtro de cédula: ingresa hasta 8 dígitos.">
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold small">Teléfono</label>
@@ -255,11 +255,11 @@
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold small">Fecha Ingreso Desde</label>
-              <input type="date" name="fecha_ingreso_desde" class="form-control form-control-sm filtro-estad">
+              <input type="date" name="fecha_ingreso_desde" class="form-control form-control-sm filtro-estad" autocomplete="off">
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold small">Fecha Ingreso Hasta</label>
-              <input type="date" name="fecha_ingreso_hasta" class="form-control form-control-sm filtro-estad">
+              <input type="date" name="fecha_ingreso_hasta" class="form-control form-control-sm filtro-estad" autocomplete="off">
             </div>
           </div>
         </div>
@@ -313,27 +313,27 @@
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold small">Fecha Registro Desde</label>
-              <input type="date" name="fecha_registro_desde" class="form-control form-control-sm filtro-estad">
+              <input type="date" name="fecha_registro_desde" class="form-control form-control-sm filtro-estad" autocomplete="off">
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold small">Fecha Registro Hasta</label>
-              <input type="date" name="fecha_registro_hasta" class="form-control form-control-sm filtro-estad">
+              <input type="date" name="fecha_registro_hasta" class="form-control form-control-sm filtro-estad" autocomplete="off">
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold small">Fecha Inicio Procedimiento Desde</label>
-              <input type="date" name="fecha_inicio_procedimiento_desde" class="form-control form-control-sm filtro-estad">
+              <input type="date" name="fecha_inicio_procedimiento_desde" class="form-control form-control-sm filtro-estad" autocomplete="off">
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold small">Fecha Inicio Procedimiento Hasta</label>
-              <input type="date" name="fecha_inicio_procedimiento_hasta" class="form-control form-control-sm filtro-estad">
+              <input type="date" name="fecha_inicio_procedimiento_hasta" class="form-control form-control-sm filtro-estad" autocomplete="off">
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold small">Fecha Adjudicación Desde</label>
-              <input type="date" name="fecha_adjudicacion_desde" class="form-control form-control-sm filtro-estad">
+              <input type="date" name="fecha_adjudicacion_desde" class="form-control form-control-sm filtro-estad" autocomplete="off">
             </div>
             <div class="col-md-3">
               <label class="form-label fw-semibold small">Fecha Adjudicación Hasta</label>
-              <input type="date" name="fecha_adjudicacion_hasta" class="form-control form-control-sm filtro-estad">
+              <input type="date" name="fecha_adjudicacion_hasta" class="form-control form-control-sm filtro-estad" autocomplete="off">
             </div>
           </div>
         </div>
@@ -361,11 +361,11 @@
             </div>
             <div class="col-md-4">
               <label class="form-label fw-semibold small">Fecha Publicación Desde</label>
-              <input type="date" name="fecha_publicacion_desde" class="form-control form-control-sm filtro-estad">
+              <input type="date" name="fecha_publicacion_desde" class="form-control form-control-sm filtro-estad" autocomplete="off">
             </div>
             <div class="col-md-4">
               <label class="form-label fw-semibold small">Fecha Publicación Hasta</label>
-              <input type="date" name="fecha_publicacion_hasta" class="form-control form-control-sm filtro-estad">
+              <input type="date" name="fecha_publicacion_hasta" class="form-control form-control-sm filtro-estad" autocomplete="off">
             </div>
           </div>
         </div>

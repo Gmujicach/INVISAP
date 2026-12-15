@@ -148,7 +148,7 @@ function renderizarTabla(maquinarias) {
                     <a class="btn btn-sm btn-outline-warning" href="/editar-maquinaria/${m.id_maquinaria}" title="Editar">
                         <i class="bx bx-edit-alt"></i> Editar
                     </a>
-                    <button class="btn btn-sm btn-outline-danger btn-eliminar-maquinaria" data-id="${m.id_maquinaria}" title="Eliminar">
+                    <button class="btn btn-sm btn-outline-danger btn-eliminar-maquinaria" data-id="${m.id_maquinaria}" data-rbac-module="maquinaria" data-rbac-action="eliminar" title="Eliminar">
                         <i class="bx bx-trash"></i>
                     </button>
                 </td>

@@ -54,12 +54,14 @@
                 class="form-control custom-placeholder border-secondary-subtle"
                 name="cedula_usuario"
                 id="cedula_usuario"
-                placeholder="Ej: 12345678 (solo números, sin V o E)"
+                placeholder="Ej: 12.345.678"
                 maxlength="10"
-                pattern="[0-9]{7,10}"
+                minlength="7"
+                pattern="(?:[0-9]{7,8}|[0-9]{1,2}[.][0-9]{3}[.][0-9]{3})"
+                inputmode="numeric"
                 required />
               <div class="form-text text-muted">
-                <small><i class="bi bi-info-circle me-1"></i> Solo números, sin letras ni puntos</small>
+                <small><i class="bi bi-info-circle me-1"></i> Ingresa 7 u 8 dígitos; los puntos se agregan automáticamente</small>
               </div>
             </div>
 

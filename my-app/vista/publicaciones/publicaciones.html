@@ -39,7 +39,7 @@
                <a href="/editar-publicacion/{{ pub.id_publicacion }}" class="btn btn-outline-warning btn-sm" title="Editar">
                  <i class="bx bx-edit"></i>
                </a>
-               <button type="button" class="btn btn-outline-danger btn-sm" title="Eliminar" onclick="eliminarPublicacionAjax({{ pub.id_publicacion }})">
+               <button type="button" class="btn btn-outline-danger btn-sm" title="Eliminar" data-rbac-module="publicaciones" data-rbac-action="eliminar" onclick="eliminarPublicacionAjax({{ pub.id_publicacion }})">
                  <i class="bx bx-trash"></i>
                </button>
              </td>

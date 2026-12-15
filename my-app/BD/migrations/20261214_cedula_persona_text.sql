@@ -1,0 +1,2 @@
+ALTER TABLE persona
+  MODIFY COLUMN cedula_persona VARCHAR(10) NOT NULL;

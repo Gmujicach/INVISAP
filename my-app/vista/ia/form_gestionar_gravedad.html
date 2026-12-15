@@ -26,7 +26,7 @@
           <p class="mb-0 gravedad-subtitle">Clasifica la criticidad de tus proyectos y administra sus niveles.</p>
         </div>
       </div>
-      <button type="button" id="btnNuevoGravedad" class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 gravedad-primary gravedad-new">
+      <button type="button" id="btnNuevoGravedad" class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 gravedad-primary gravedad-new" data-rbac-module="gravedad" data-rbac-action="crear">
         <i class="bi bi-plus-lg" aria-hidden="true"></i>Nuevo nivel
       </button>
     </div>
@@ -112,7 +112,7 @@
         <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
       </div>
       <div class="modal-body">
-        <form id="formGravedad" novalidate>
+        <form id="formGravedad" novalidate data-rbac-module="gravedad" data-rbac-action="crear">
           <input type="hidden" id="id_gravedad" value="">
           <fieldset id="camposGravedad">
             <div class="mb-3">

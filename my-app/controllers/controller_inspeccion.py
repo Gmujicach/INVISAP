@@ -6,6 +6,7 @@ Rutas de vistas y API.
 from flask import Blueprint, render_template, request, jsonify, session, flash, redirect, url_for
 from models.model_inspeccion import InspeccionModel
 from services.bitacora_service import BitacoraService
+from services.notificacion_flujo_service import notificar_inspeccion_creada
 
 inspeccion_bp = Blueprint('inspeccion_bp', __name__, template_folder='../vista', url_prefix='/inspecciones')
 
@@ -116,6 +117,8 @@ def api_crear_inspeccion():
                 session, 'Inspecciones', 'CREAR',
                 f'Inspección #{nuevo_id} registrada por {nombre_usr}'
             )
+            # Flujo: la inspección nueva se avisa a Publicaciones (último paso)
+            notificar_inspeccion_creada(nuevo_id, data, session)
             return jsonify({
                 'status': 'success',
                 'message': 'Inspeccion registrada correctamente.',

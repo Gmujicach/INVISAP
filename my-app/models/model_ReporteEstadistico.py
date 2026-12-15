@@ -4,6 +4,7 @@ Implementa encapsulamiento y fachada pública sobre consultas de estadísticas.
 """
 
 from models.base_model import BaseModel
+from services.cedula_service import normalizar_filtro_cedula
 
 
 class ReporteEstadisticoModel(BaseModel):
@@ -192,6 +193,8 @@ class ReporteEstadisticoModel(BaseModel):
         for key, val in filtros.items():
             if not val and val != 0:
                 continue
+            if 'cedula' in key.lower():
+                val = normalizar_filtro_cedula(val)
             if key in ('tipo_reporte', 'agrupacion'):
                 continue
             if key not in mapeo and key not in (
@@ -358,50 +361,63 @@ class ReporteEstadisticoModel(BaseModel):
                 FROM obra o
                 JOIN semaforo s ON o.estado = s.id_semaforo
                 JOIN contratacion c ON o.contratacion_id_contratacion = c.id_contratacion
-                LEFT JOIN gravedad_obra g ON g.obra_id_obra = o.id_obra AND g.estado = 1
+                LEFT JOIN proyecto_has_solicitudes phs
+                    ON phs.proyecto_codigo_proyecto = o.gestionar_proyectos_codigo_proyecto
+                    AND phs.estado = 1
+                LEFT JOIN solicitudes sol
+                    ON sol.id_solicitudes = phs.solicitudes_id_solicitudes
+                    AND sol.persona_id_persona = phs.solicitudes_persona_id_persona
+                    AND sol.prioridad_id_gestion_prioridad = phs.solicitudes_prioridad_id_gestion_prioridad
+                    AND sol.estado = 1
+                LEFT JOIN gravedad_obra_has_prioridad ghp
+                    ON ghp.prioridad_id_gestion_prioridad = sol.prioridad_id_gestion_prioridad
+                    AND ghp.estado = 1
+                LEFT JOIN gravedad_obra g
+                    ON g.id_gravedad = ghp.gravedad_obra_id_gravedad
+                    AND g.estado = 1
                 LEFT JOIN avance a ON a.obra_id_obra = o.id_obra AND a.estado = 1
                 LEFT JOIN empleados e ON e.id_empleados = a.gerente
             """
 
             if agrupacion == 'mes':
                 query = self.__build_query(
-                    "SELECT DATE_FORMAT(COALESCE(o.fecha_inicio, o.fecha_fin), '%%Y-%%m') as label, COUNT(*) as valor " + base_from,
+                        "SELECT DATE_FORMAT(COALESCE(o.fecha_inicio, o.fecha_fin), '%%Y-%%m') as label, COUNT(DISTINCT o.id_obra) as valor " + base_from,
                     where
                 ) + " GROUP BY DATE_FORMAT(COALESCE(o.fecha_inicio, o.fecha_fin), '%%Y-%%m') ORDER BY label ASC"
                 stats['por_fecha'] = self.__execute_stat_query(cursor, query, params)
             elif agrupacion == 'semana':
                 query = self.__build_query(
-                    "SELECT DATE_FORMAT(COALESCE(o.fecha_inicio, o.fecha_fin), '%%x-W%%v') as label, COUNT(*) as valor " + base_from,
+                        "SELECT DATE_FORMAT(COALESCE(o.fecha_inicio, o.fecha_fin), '%%x-W%%v') as label, COUNT(DISTINCT o.id_obra) as valor " + base_from,
                     where
                 ) + " GROUP BY DATE_FORMAT(COALESCE(o.fecha_inicio, o.fecha_fin), '%%x-W%%v') ORDER BY label ASC"
                 stats['por_fecha'] = self.__execute_stat_query(cursor, query, params)
             else:
                 query = self.__build_query(
-                    "SELECT DATE(COALESCE(o.fecha_inicio, o.fecha_fin)) as label, COUNT(*) as valor " + base_from,
+                        "SELECT DATE(COALESCE(o.fecha_inicio, o.fecha_fin)) as label, COUNT(DISTINCT o.id_obra) as valor " + base_from,
                     where
                 ) + " GROUP BY DATE(COALESCE(o.fecha_inicio, o.fecha_fin)) ORDER BY label ASC"
                 stats['por_fecha'] = self.__execute_stat_query(cursor, query, params)
 
             query = self.__build_query(
-                "SELECT s.estado as label, COUNT(*) as valor " + base_from,
+                    "SELECT s.estado as label, COUNT(DISTINCT o.id_obra) as valor " + base_from,
                 where
             ) + " GROUP BY s.estado"
             stats['por_estado'] = self.__execute_stat_query(cursor, query, params)
 
             query = self.__build_query(
-                "SELECT c.empresa_ganadora as label, COUNT(*) as valor " + base_from,
+                    "SELECT c.empresa_ganadora as label, COUNT(DISTINCT o.id_obra) as valor " + base_from,
                 where
             ) + " GROUP BY c.empresa_ganadora"
             stats['por_contratista'] = self.__execute_stat_query(cursor, query, params)
 
             query = self.__build_query(
-                "SELECT o.ubicacion_obra as label, COUNT(*) as valor " + base_from,
+                    "SELECT o.ubicacion_obra as label, COUNT(DISTINCT o.id_obra) as valor " + base_from,
                 where
             ) + " GROUP BY o.ubicacion_obra"
             stats['por_ubicacion'] = self.__execute_stat_query(cursor, query, params)
 
             query = self.__build_query(
-                "SELECT s.color as label, COUNT(*) as valor " + base_from,
+                    "SELECT s.color as label, COUNT(DISTINCT o.id_obra) as valor " + base_from,
                 where
             ) + " GROUP BY s.color"
             stats['por_semaforo_color'] = self.__execute_stat_query(cursor, query, params)
@@ -412,7 +428,7 @@ class ReporteEstadisticoModel(BaseModel):
                     WHEN o.porcentaje_avance_obra < 50 THEN '25-50%%'
                     WHEN o.porcentaje_avance_obra < 75 THEN '50-75%%'
                     ELSE '75-100%%'
-                END as label, COUNT(*) as valor """ + base_from,
+                END as label, COUNT(DISTINCT o.id_obra) as valor """ + base_from,
                 where
             ) + " GROUP BY label"
             stats['por_avance'] = self.__execute_stat_query(cursor, query, params)

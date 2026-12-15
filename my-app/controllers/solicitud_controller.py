@@ -3,6 +3,7 @@ from models.model_solicitudes import SolicitudModel
 from models.model_prioridad import PrioridadModel
 from services.ia_prioridad_service import priorizar_solicitud_async, iniciar_scheduler, detener_scheduler
 from services.bitacora_service import BitacoraService
+from services.notificacion_flujo_service import notificar_solicitud_creada
 
 
 def crear_solicitud_async(datos_formulario, session_data=None):
@@ -24,6 +25,8 @@ def crear_solicitud_async(datos_formulario, session_data=None):
                 descripcion=f'Solicitud #{nuevo_id} creada y priorización asíncrona iniciada'
             )
             priorizar_solicitud_async(nuevo_id, datos_formulario.get('tipo_solicitud'))
+            # Flujo: la solicitud nueva se avisa a Proyectos (módulo siguiente)
+            notificar_solicitud_creada(nuevo_id, datos_formulario, session_data)
             return {'success': True, 'id': nuevo_id, 'message': 'Solicitud registrada. Priorización en proceso.'}
         return {'success': False, 'message': 'Error en la base de datos al guardar.'}
     except ValueError as e:

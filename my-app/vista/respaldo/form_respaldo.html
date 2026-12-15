@@ -10,20 +10,22 @@
     <div class="card-header d-flex justify-content-between align-items-center bg-white border-bottom">
         <h5 class="mb-0 text-respaldo-verde fw-bold"><i class="bx bx-data me-2"></i>RESPALDOS DE BASE DE DATOS</h5>
         <div class="d-flex gap-2">
-            <button class="btn btn-respaldo-exportar btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#modalExportarRespaldo">
+            <button class="btn btn-respaldo-exportar btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#modalExportarRespaldo" data-rbac-module="respaldos" data-rbac-action="crear">
                 <i class="bx bx-save me-1"></i> Generar Respaldo
             </button>
-            <button class="btn btn-respaldo-importar btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#modalImportarRespaldo">
+            {% if session.get('rol', '')|lower in ['administrador', 'super usuario'] %}
+            <button class="btn btn-respaldo-importar btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#modalImportarRespaldo" data-rbac-module="respaldos" data-rbac-action="editar">
                 <i class="bx bx-import me-1"></i> Restaurar Respaldo
             </button>
+            {% endif %}
         </div>
     </div>
     <div class="card-body">
         <div class="alert alert-info d-flex align-items-center" role="alert">
             <i class="bx bx-info-circle me-2 fs-4"></i>
             <div>
-                Módulo de mantenimiento para respaldo y restauración de la base de datos.
-                <strong>Exportar:</strong> genera un archivo <code>.sql</code> completo. <strong>Importar:</strong> restaura desde un archivo <code>.sql</code> válido.
+                Los archivos <code>.sql</code> son compatibles con phpMyAdmin. Puede respaldar una base o descargar un paquete <code>.zip</code> con ambas.
+                Cada restauración crea primero una copia preventiva; restaurar requiere una cuenta Administrador o Super Usuario.
             </div>
         </div>
         <div class="table-responsive">
@@ -32,6 +34,7 @@
                     <tr>
                         <th>#</th>
                         <th>Nombre de Archivo</th>
+                        <th>Base de datos</th>
                         <th>Fecha de Creación</th>
                         <th>Tamaño</th>
                         <th>Descripción</th>
@@ -44,6 +47,7 @@
                         <tr>
                             <td class="fw-bold">{{ loop.index }}</td>
                             <td><i class="bx bx-data me-1 text-respaldo-verde"></i>{{ respaldo.nombre_archivo }}</td>
+                            <td>{{ {'principal': 'Principal', 'seguridad': 'Seguridad', 'ambas': 'Principal + Seguridad'}.get(respaldo.base_datos, respaldo.base_datos) }}</td>
                             <td>{{ respaldo.fecha_respaldo.strftime('%d/%m/%Y %H:%M:%S') if respaldo.fecha_respaldo else 'N/A' }}</td>
                             <td><span class="badge-tamano">{{ respaldo.tamano_formateado }}</span></td>
                             <td>{{ respaldo.descripcion or '-' }}</td>
@@ -58,23 +62,27 @@
                                             title="Ver" aria-label="Ver respaldo">
                                         <i class="bi bi-eye"></i>
                                     </button>
+                                    {% if respaldo.base_datos not in ['seguridad', 'ambas'] or session.get('rol', '')|lower in ['administrador', 'super usuario'] %}
                                     <a href="{{ url_for('respaldo_bp.descargar_respaldo', nombre_archivo=respaldo.nombre_archivo) }}"
                                        class="btn btn-sm btn-accion btn-accion-descargar"
                                        title="Descargar" aria-label="Descargar respaldo">
                                         <i class="bi bi-download"></i>
                                     </a>
-                                    <button type="button" class="btn btn-sm btn-accion btn-accion-eliminar btn-eliminar-respaldo"
+                                    {% endif %}
+                                    {% if respaldo.base_datos not in ['seguridad', 'ambas'] or session.get('rol', '')|lower in ['administrador', 'super usuario'] %}
+                                    <button type="button" class="btn btn-sm btn-accion btn-accion-eliminar btn-eliminar-respaldo" data-rbac-module="respaldos" data-rbac-action="eliminar"
                                             data-id="{{ respaldo.id_respaldo }}"
                                             title="Eliminar" aria-label="Eliminar respaldo">
                                         <i class="bi bi-trash"></i>
                                     </button>
+                                    {% endif %}
                                 </div>
                             </td>
                         </tr>
                         {% endfor %}
                     {% else %}
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-5">
+                            <td colspan="7" class="text-center text-muted py-5">
                                 <i class="bx bx-folder-open bx-lg mb-2"></i><br>
                                 No hay respaldos registrados en el sistema.
                             </td>
@@ -114,16 +122,26 @@
 <div class="modal fade" id="modalExportarRespaldo" tabindex="-1" aria-labelledby="modalExportarRespaldoLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form id="formExportarRespaldo">
+            <form id="formExportarRespaldo" data-rbac-module="respaldos" data-rbac-action="crear">
                 <div class="modal-header bg-success text-white">
                     <h5 class="modal-title" id="modalExportarRespaldoLabel"><i class="bx bx-save me-2"></i>Generar Respaldo</h5>
                    <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
+                        <label for="baseDatosExportar" class="form-label">Base de datos</label>
+                        <select class="form-select" id="baseDatosExportar" name="base_datos" required>
+                            <option value="principal">Base principal</option>
+                            {% if session.get('rol', '')|lower in ['administrador', 'super usuario'] %}
+                            <option value="seguridad">Base de seguridad (solo administradores)</option>
+                            <option value="ambas">Ambas bases (paquete ZIP completo)</option>
+                            {% endif %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
                         <label for="nombreArchivoRespaldo" class="form-label">Nombre del Archivo</label>
                         <input type="text" class="form-control custom-placeholder" id="nombreArchivoRespaldo" name="nombre_archivo" placeholder="Ej: respaldo_semanal" maxlength="100">
-                        <div class="form-text">Si lo deja vacío, se generará automáticamente con la fecha y hora actual.</div>
+                        <div class="form-text">Se añadirá .sql o .zip según la selección. Si se deja vacío, el nombre se genera automáticamente.</div>
                     </div>
                     <div class="mb-3">
                         <label for="descripcionRespaldo" class="form-label">Descripción (opcional)</label>
@@ -147,7 +165,7 @@
 <div class="modal fade" id="modalImportarRespaldo" tabindex="-1" aria-labelledby="modalImportarRespaldoLabel" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form id="formImportarRespaldo" enctype="multipart/form-data">
+            <form id="formImportarRespaldo" enctype="multipart/form-data" data-rbac-module="respaldos" data-rbac-action="editar">
                 <div class="modal-header bg-primary text-white">
                     <h5 class="modal-title" id="modalImportarRespaldoLabel"><i class="bx bx-import me-2"></i>Restaurar Respaldo</h5>
                     <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
@@ -155,14 +173,22 @@
                 <div class="modal-body">
                     <div id="dropZoneImportar" class="drop-zone mb-3">
                         <i class="bx bx-cloud-upload bx-lg text-respaldo-verde mb-2"></i>
-                        <p class="mb-0 text-muted">Arrastre un archivo <strong>.sql</strong> aquí o haga clic para seleccionarlo</p>
-                        <small id="archivoRespaldoHint" class="text-muted">Solo archivos con extensión .sql.</small>
+                        <p class="mb-0 text-muted">Arrastre un archivo <strong>.sql</strong> o <strong>.zip</strong> aquí o haga clic para seleccionarlo</p>
+                        <small id="archivoRespaldoHint" class="text-muted">.sql para una base; .zip para ambas bases.</small>
                         <small class="text-muted" id="nombreArchivoImportar"></small>
-                        <input type="file" id="archivoRespaldo" name="archivo" accept=".sql" class="d-none">
+                        <input type="file" id="archivoRespaldo" name="archivo" accept=".sql,.zip" class="d-none">
                     </div>
                     <small id="archivoRespaldoFeedback" class="file-input-feedback" role="status" aria-live="polite"></small>
+                    <div class="mb-3">
+                        <label for="baseDatosImportar" class="form-label">Destino de restauración</label>
+                        <select class="form-select" id="baseDatosImportar" name="base_datos" required>
+                            <option value="principal">Base principal (.sql)</option>
+                            <option value="seguridad">Base de seguridad (.sql)</option>
+                            <option value="ambas">Ambas bases (.zip completo)</option>
+                        </select>
+                    </div>
                     <div class="alert alert-danger">
-                        <i class="bx bx-error me-1"></i> <strong>Advertencia:</strong> La importación sobrescribe los datos actuales de la base de datos. Asegúrese de tener un respaldo previo antes de continuar.
+                        <i class="bx bx-error me-1"></i> <strong>Advertencia:</strong> Restaurar reemplaza datos existentes. Se guardará una copia preventiva automática antes de comenzar. La restauración es exclusiva para Administrador o Super Usuario.
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -188,7 +214,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-danger" id="btnConfirmarEliminarRespaldo"><i class="bx bx-trash me-1"></i>Eliminar</button>
+                <button type="button" class="btn btn-danger" id="btnConfirmarEliminarRespaldo" data-rbac-module="respaldos" data-rbac-action="eliminar"><i class="bx bx-trash me-1"></i>Eliminar</button>
             </div>
         </div>
     </div>

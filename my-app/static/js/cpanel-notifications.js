@@ -104,14 +104,21 @@
 
     function getPriority(notification, normalizedTitle) {
       var text = (normalizedTitle + ' ' + (notification.mensaje || '')).toLowerCase();
-      if (/solicitud|revisi|pendiente|venc/.test(text)) return { label: 'Requiere atención', className: '' };
-      if (/login|logout|sesión/.test(text)) return { label: 'Actividad', className: 'low' };
+      if (/culmina hoy|100%|venc/.test(text)) return { label: 'Prioridad alta', className: '' };
+      if (/requiere|pendiente de|listo para|lista para|nueva solicitud|actualiz/.test(text)) return { label: 'Requiere gestión', className: '' };
+      if (/publicaci[oó]n registrada|publicó/.test(text)) return { label: 'Informativa', className: 'low' };
+      if (/login|logout|sesi[oó]n/.test(text)) return { label: 'Actividad', className: 'low' };
       return { label: 'Actualización', className: 'medium' };
     }
 
     function iconForModule(moduleName) {
       var module = String(moduleName || '').toLowerCase();
       if (module.indexOf('solicitud') !== -1) return 'card-checklist';
+      if (module.indexOf('proyecto') !== -1) return 'folder2-open';
+      if (module.indexOf('contrataci') !== -1) return 'briefcase';
+      if (module.indexOf('inspecci') !== -1) return 'clipboard-check';
+      if (module.indexOf('publicaci') !== -1) return 'newspaper';
+      if (module.indexOf('informe') !== -1) return 'graph-up';
       if (module.indexOf('obra') !== -1) return 'house-gear';
       if (module.indexOf('usuario') !== -1 || module.indexOf('empleado') !== -1) return 'people-fill';
       if (module.indexOf('respaldo') !== -1) return 'download';
@@ -127,9 +134,13 @@
     }
 
     function friendlyDescription(notification) {
+      // El mensaje ya trae el detalle informativo (registro, datos clave y
+      // acción esperada en el módulo siguiente); se muestra tal cual.
+      var message = sanitizeNotificationText(String(notification.mensaje || '').trim());
+      if (message) return message;
+
       var raw = String(notification.titulo || '').trim();
       var moduleName = String(notification.modulo || '').trim();
-      var message = String(notification.mensaje || '').trim();
       var actionMatch = raw.match(/^\s*([^:]+):\s*(.+)\s*$/);
       var action = actionMatch ? actionMatch[1].trim().toLowerCase() : '';
       var subject = actionMatch ? actionMatch[2].trim() : moduleName;
@@ -263,8 +274,10 @@
             '</button>' +
             '<div class="notification-details" id="' + detail + '" hidden>' +
               '<div class="notification-detail-row"><strong>Descripción:</strong> ' + escapeHtml(friendly) + '</div>' +
-              '<div class="notification-detail-row"><strong>Módulo:</strong> ' + escapeHtml(moduleName) + '</div>' +
+              '<div class="notification-detail-row"><strong>Módulo de destino:</strong> ' + escapeHtml(moduleName) + '</div>' +
+              (actorName ? '<div class="notification-detail-row"><strong>Registrado por:</strong> ' + escapeHtml(actorName) + '</div>' : '') +
               '<div class="notification-detail-row"><strong>Fecha:</strong> ' + escapeHtml(formattedDate) + '</div>' +
+              (enlace ? '<div class="notification-detail-row"><strong>Acción:</strong> <a href="' + escapeHtml(enlace) + '">Ir a ' + escapeHtml(moduleName) + '</a></div>' : '') +
             '</div>' +
           '</div>' +
           '<img class="notification-actor-avatar" src="' + avatarSrc + '" alt="Foto de ' + escapeHtml(actorName || 'responsable') + '" onerror="this.style.display=\'none\'">' +

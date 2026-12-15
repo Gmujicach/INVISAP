@@ -8,7 +8,7 @@ from models.model_solicitudes import SolicitudModel
 def _datos_solicitante(tipo):
     if tipo == 'Comunidad':
         return {
-            'com_cedula': '12345678',
+            'com_cedula': '12.345.678',
             'com_telefono': '04121234567',
             'com_correo': 'comunidad@example.com',
             'com_municipio': 'Iribarren',
@@ -19,7 +19,7 @@ def _datos_solicitante(tipo):
         }
     if tipo == 'Institucion':
         return {
-            'inst_director_cedula': '12345678',
+            'inst_director_cedula': '12.345.678',
             'inst_telefono': '04121234567',
             'inst_correo': 'director@example.com',
             'inst_municipio': 'Iribarren',
@@ -29,7 +29,7 @@ def _datos_solicitante(tipo):
             'inst_nombre': 'Escuela Central',
         }
     return {
-        'part_cedula': '12345678',
+        'part_cedula': '12.345.678',
         'part_telefono': '04121234567',
         'part_correo': 'persona@example.com',
         'part_municipio': 'Iribarren',
@@ -151,6 +151,17 @@ def test_datos_de_solicitante_rechazan_cedula_invalida():
     # FIN DE MOCK
 
 
+def test_solicitante_conserva_cero_inicial_de_cedula():
+    solicitud = SolicitudModel()
+    solicitud.set_tipo_solicitud('Particular')
+    datos = _datos_solicitante('Particular')
+    datos['part_cedula'] = '01.234.567'
+
+    solicitud.set_solicitante_data(datos)
+
+    assert solicitud._SolicitudModel__solicitante_data['cedula_persona'] == '01234567'
+
+
 def test_SolicitudModel__conexion_delegada_a_SolicitudModel__conexion_compartida():
     # INICIO DE MOCK: Crear objeto de conexión simulado
     conexion = Mock()
@@ -237,7 +248,7 @@ def test_inserta_persona_y_devuelve_id_siguiente():
     # INICIO DE ASERCIÓN: Verificar ID devuelto y llamadas execute
     assert resultado == 9
     assert cursor.execute.call_count == 2
-    assert cursor.execute.call_args_list[1].args[1][1] == 12345678
+    assert cursor.execute.call_args_list[1].args[1][1] == '12345678'
     # FIN DE ASERCIÓN
 
 

@@ -1,4 +1,5 @@
 from models.base_model import BaseModel
+from services.cedula_service import normalizar_filtro_cedula
 
 
 class ReportePDFModel(BaseModel):
@@ -26,6 +27,8 @@ class ReportePDFModel(BaseModel):
         for key, val in filtros.items():
             if not val and val != 0:
                 continue
+            if 'cedula' in key.lower():
+                val = normalizar_filtro_cedula(val)
             if key not in mapeo and key not in (
                 'nombre_solicitante', 'sector', 'ambito', 'titulo_obra',
             ):
@@ -257,7 +260,20 @@ class ReportePDFModel(BaseModel):
             FROM obra o
             JOIN semaforo s ON o.estado = s.id_semaforo
             JOIN contratacion c ON o.contratacion_id_contratacion = c.id_contratacion
-            LEFT JOIN gravedad_obra g ON g.obra_id_obra = o.id_obra AND g.estado = 1
+            LEFT JOIN proyecto_has_solicitudes phs
+                ON phs.proyecto_codigo_proyecto = o.gestionar_proyectos_codigo_proyecto
+                AND phs.estado = 1
+            LEFT JOIN solicitudes sol
+                ON sol.id_solicitudes = phs.solicitudes_id_solicitudes
+                AND sol.persona_id_persona = phs.solicitudes_persona_id_persona
+                AND sol.prioridad_id_gestion_prioridad = phs.solicitudes_prioridad_id_gestion_prioridad
+                AND sol.estado = 1
+            LEFT JOIN gravedad_obra_has_prioridad ghp
+                ON ghp.prioridad_id_gestion_prioridad = sol.prioridad_id_gestion_prioridad
+                AND ghp.estado = 1
+            LEFT JOIN gravedad_obra g
+                ON g.id_gravedad = ghp.gravedad_obra_id_gravedad
+                AND g.estado = 1
             LEFT JOIN avance a ON a.obra_id_obra = o.id_obra AND a.estado = 1
             LEFT JOIN empleados e ON e.id_empleados = a.gerente
             WHERE o.activo = 1

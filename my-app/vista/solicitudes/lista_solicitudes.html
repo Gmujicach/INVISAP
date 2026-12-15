@@ -1,6 +1,9 @@
 {% extends 'base_cpanel.html' %}
 {% block title %}INVISAP | Lista de Solicitudes{% endblock %}
 {% block body %}
+{% set puede_crear_solicitudes = permisos_acciones_usuario.get('solicitudes', {}).get('crear', false) %}
+{% set puede_editar_solicitudes = permisos_acciones_usuario.get('solicitudes', {}).get('editar', false) %}
+{% set puede_eliminar_solicitudes = permisos_acciones_usuario.get('solicitudes', {}).get('eliminar', false) %}
 
 <div class="container-fluid pt-4">
   <div class="d-flex justify-content-between align-items-center mb-4">
@@ -8,7 +11,7 @@
       <h3 class="fw-bold mb-1"><i class="bi bi-list-task text-primary me-2"></i>Gestión de Solicitudes</h3>
       <p class="text-muted mb-0">Visualice y administre todas las solicitudes registradas</p>
     </div>
-    <button type="button" class="btn btn-primary shadow-sm" style="border-radius: 30px;" data-bs-toggle="modal" data-bs-target="#modalCrearSolicitud">
+    <button type="button" class="btn btn-primary shadow-sm" style="border-radius: 30px;" data-bs-toggle="modal" data-bs-target="#modalCrearSolicitud" data-rbac-module="solicitudes" data-rbac-action="crear" {% if not puede_crear_solicitudes %}disabled title="No tienes permiso para crear solicitudes."{% endif %}>
       <i class="bi bi-plus-circle me-1"></i> Nueva Solicitud
     </button>
   </div>
@@ -87,7 +90,7 @@
                   <td>
                     <div class="d-flex flex-column">
                       <span class="fw-bold">{{ s.nombre_solicitante or '—' }}</span>
-                      <small class="text-muted">C.I: {{ s.cedula_persona or '—' }}</small>
+                      <small class="text-muted">C.I: {{ s.cedula_persona|cedula or '—' }}</small>
                     </div>
                   </td>
                   <td>
@@ -118,17 +121,20 @@
                         onclick="verDetallesSolicitud({{ s.id_solicitud }}, this);">
                         <i class="bi bi-eye"></i>
                       </a>
-                      <button type="button" class="btn btn-sm btn-accion btn-accion-editar" title="Editar solicitud" aria-label="Editar solicitud" onclick="abrirModalEditar({{ s.id_solicitud }}, this);">
+                      <button type="button" class="btn btn-sm btn-accion btn-accion-editar" title="{{ 'Editar solicitud' if puede_editar_solicitudes else 'No tienes permiso para modificar solicitudes.' }}" aria-label="Editar solicitud" data-rbac-module="solicitudes" data-rbac-action="editar" onclick="abrirModalEditar({{ s.id_solicitud }}, this);" {% if not puede_editar_solicitudes %}disabled{% endif %}>
                         <i class="bi bi-pencil-square"></i>
                       </button>
-                      <a
-                        href="javascript:void(0);"
+                      <button
+                        type="button"
                         class="btn btn-sm btn-accion btn-accion-eliminar"
-                        title="Eliminar solicitud"
+                        title="{{ 'Eliminar solicitud' if puede_eliminar_solicitudes else 'No tienes permiso para eliminar solicitudes.' }}"
                         aria-label="Eliminar solicitud"
-                        onclick="eliminarSolicitudAjax({{ s.id_solicitud }}, this);">
+                        data-rbac-module="solicitudes"
+                        data-rbac-action="eliminar"
+                        onclick="eliminarSolicitudAjax({{ s.id_solicitud }}, this);"
+                        {% if not puede_eliminar_solicitudes %}disabled{% endif %}>
                         <i class="bi bi-trash"></i>
-                      </a>
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -172,7 +178,7 @@
           <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
       </div>
       <div class="modal-body">
-        <form class="form-horizontal mx-auto" method="POST" action="/api/solicitudes/crear" id="formCrearSolicitud" autocomplete="off">
+        <form class="form-horizontal mx-auto" method="POST" action="/api/solicitudes/crear" id="formCrearSolicitud" autocomplete="off" data-rbac-module="solicitudes" data-rbac-action="crear">
         
         <div class="card-body pt-0">
           
@@ -235,7 +241,7 @@
               </div>
               <div class="col-md-4">
                 <label class="form-label fw-semibold">Cédula del Representante</label>
-                <input type="text" name="com_cedula" class="form-control bg-white" placeholder="Ej. 12345678" required minlength="7" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, \'\')" title="Solo números permitidos (7 a 10 dígitos)" disabled />
+                <input type="text" name="com_cedula" class="form-control bg-white" placeholder="Ej. 12.345.678" required minlength="7" maxlength="10" pattern="(?:[0-9]{7,8}|[0-9]{1,2}[.][0-9]{3}[.][0-9]{3})" inputmode="numeric" title="Cédula de 7 u 8 dígitos" disabled />
               </div>
               <div class="col-md-4">
                 <label class="form-label fw-semibold">Teléfono</label>
@@ -308,7 +314,7 @@
               </div>
               <div class="col-md-6">
                 <label class="form-label fw-semibold">Cédula</label>
-                <input type="text" name="inst_director_cedula" class="form-control bg-white" placeholder="Ej. 12345678" required minlength="7" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, \'\')" title="Solo números permitidos (7 a 10 dígitos)" disabled />
+                <input type="text" name="inst_director_cedula" class="form-control bg-white" placeholder="Ej. 12.345.678" required minlength="7" maxlength="10" pattern="(?:[0-9]{7,8}|[0-9]{1,2}[.][0-9]{3}[.][0-9]{3})" inputmode="numeric" title="Cédula de 7 u 8 dígitos" disabled />
               </div>
             </div>
           </div>
@@ -327,7 +333,7 @@
               </div>
               <div class="col-md-4">
                 <label class="form-label fw-semibold">Cédula</label>
-                <input type="text" name="part_cedula" class="form-control bg-white" placeholder="Ej. 12345678" required minlength="7" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, \'\')" title="Solo números permitidos (7 a 10 dígitos)" disabled />
+                <input type="text" name="part_cedula" class="form-control bg-white" placeholder="Ej. 12.345.678" required minlength="7" maxlength="10" pattern="(?:[0-9]{7,8}|[0-9]{1,2}[.][0-9]{3}[.][0-9]{3})" inputmode="numeric" title="Cédula de 7 u 8 dígitos" disabled />
               </div>
             </div>
 
@@ -409,7 +415,7 @@
           </div>
 
           <div class="mt-5 text-center">
-            <button type="submit" class="btn btn-primary btn-lg px-5 shadow-sm" style="border-radius: 50px;">
+            <button type="submit" class="btn btn-primary btn-lg px-5 shadow-sm" style="border-radius: 50px;" {% if not puede_crear_solicitudes %}disabled title="No tienes permiso para crear solicitudes."{% endif %}>
               <i class="bi bi-save me-2"></i> Registrar Solicitud
             </button>
           </div>
@@ -431,7 +437,7 @@
          <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
       </div>
       <div class="modal-body">
-        <form method="POST" action="/api/solicitudes/actualizar" id="formEditarSolicitud">
+        <form method="POST" action="/api/solicitudes/actualizar" id="formEditarSolicitud" data-rbac-module="solicitudes" data-rbac-action="editar">
           <input type="hidden" name="id_solicitud" id="edit_id_solicitud" value="">
 
           <div class="mb-3">
@@ -453,7 +459,7 @@
 
           <div class="text-center">
             <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Cancelar</button>
-            <button type="submit" class="btn btn-primary" id="btnGuardarEdicion"><i class="bi bi-save"></i> Guardar Cambios</button>
+            <button type="submit" class="btn btn-primary" id="btnGuardarEdicion" {% if not puede_editar_solicitudes %}disabled title="No tienes permiso para modificar solicitudes."{% endif %}><i class="bi bi-save"></i> Guardar Cambios</button>
           </div>
         </form>
       </div>

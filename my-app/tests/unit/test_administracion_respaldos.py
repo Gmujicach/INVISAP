@@ -1,6 +1,9 @@
 from decimal import Decimal
+import os
+import tempfile
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
+import zipfile
 
 import pytest
 
@@ -30,6 +33,7 @@ def _model_without_constructor():
 
 def test_constructor_crea_la_carpeta_si_no_existe():
     with patch.object(RespaldoModel, 'CARPETA_RESPALDOS', 'respaldos-test'), \
+            patch.object(RespaldoModel, '_RespaldoModel__asegurar_tabla_seguridad', return_value=False), \
             patch('models.model_respaldo.os.path.exists', return_value=False), \
             patch('models.model_respaldo.os.makedirs') as makedirs:
         RespaldoModel()
@@ -39,7 +43,7 @@ def test_constructor_crea_la_carpeta_si_no_existe():
 
 def test_asegurar_tabla_agrega_columnas_faltantes_y_ensancha_decimal():
     connection, cursor = _db()
-    cursor.fetchone.side_effect = [None, None, (None, 'decimal(4,2)')]
+    cursor.fetchone.side_effect = [None, None, None, (None, 'decimal(4,2)')]
     model = _model_without_constructor()
 
     with patch.object(model, 'obtener_conexion_seguridad_segura', return_value=connection):
@@ -48,6 +52,7 @@ def test_asegurar_tabla_agrega_columnas_faltantes_y_ensancha_decimal():
     executed = [item.args[0] for item in cursor.execute.call_args_list]
     assert any('ADD COLUMN `nombre_archivo`' in sql for sql in executed)
     assert any('ADD COLUMN `descripcion`' in sql for sql in executed)
+    assert any('ADD COLUMN `base_datos`' in sql for sql in executed)
     assert any('MODIFY `tamaño_respaldo` decimal(10,2)' in sql for sql in executed)
     connection.commit.assert_called_once_with()
     cursor.close.assert_called_once_with()
@@ -73,6 +78,7 @@ def test_asegurar_tabla_no_modifica_columnas_ya_migradas():
     cursor.fetchone.side_effect = [
         ('nombre_archivo', 'varchar(255)'),
         ('descripcion', 'varchar(255)'),
+        ('base_datos', 'varchar(32)'),
         ('tamaño_respaldo', 'decimal(10,2)'),
     ]
     model = _model_without_constructor()
@@ -120,7 +126,7 @@ def test_guardar_en_seguridad_inserta_datos_normalizados_y_confirma():
     assert 'ON DUPLICATE KEY UPDATE' in sql
     assert values[0] == 4
     assert values[2:4] == (Decimal('1.5'), 1)
-    assert values[5:] == ('bd.sql', 'diario')
+    assert values[5:] == ('bd.sql', 'diario', 'principal')
     connection.commit.assert_called_once_with()
     cursor.close.assert_called_once_with()
     connection.close.assert_called_once_with()
@@ -157,39 +163,63 @@ def test_limpia_nombre_y_formatea_limites_y_tamanos_muy_grandes():
 def test_obtener_config_bd_devuelve_config_y_comandos_por_defecto():
     config = {'host': 'db.local', 'user': 'tester', 'password': '', 'database': 'app', 'charset': 'utf8mb4'}
     with patch.object(RespaldoModel, 'configuracion_db', return_value=config), \
-            patch('models.model_respaldo.os.path.exists', return_value=False):
+            patch('models.model_respaldo.shutil.which', return_value=None), \
+            patch('models.model_respaldo.os.name', 'posix'):
         result = RespaldoModel._RespaldoModel__obtener_config_bd()
 
-    assert result == {**config, 'mysqldump': 'mysqldump', 'mysql': 'mysql'}
+    assert result == {**config, 'port': 3306, 'mysqldump': 'mysqldump', 'mysql': 'mysql'}
+
+
+def test_resolver_ejecutable_usa_ruta_usr_bin_en_linux_si_no_esta_en_path():
+    def existe_en_usr_bin(ruta):
+        return ruta in ('/usr/bin/mysqldump', '/usr/bin/mysql')
+
+    with patch('models.model_respaldo.shutil.which', return_value=None), \
+            patch('models.model_respaldo.os.name', 'posix'), \
+            patch('models.model_respaldo.os.path.isfile', side_effect=existe_en_usr_bin), \
+            patch('models.model_respaldo.os.access', return_value=True):
+        mysqldump = RespaldoModel._RespaldoModel__resolver_ejecutable(
+            'MYSQLDUMP_PATH', ('mysqldump', 'mariadb-dump'), 'mysqldump'
+        )
+        mysql = RespaldoModel._RespaldoModel__resolver_ejecutable(
+            'MYSQL_PATH', ('mysql', 'mariadb'), 'mysql'
+        )
+
+    assert mysqldump == '/usr/bin/mysqldump'
+    assert mysql == '/usr/bin/mysql'
 
 
 def test_exportar_dump_y_importar_sql_invocan_clientes_y_reportan_fallos():
     model = _model_without_constructor()
+    model._RespaldoModel__carpeta_respaldos = tempfile.gettempdir()
     config = {'mysqldump': 'dump', 'mysql': 'mysql', 'host': 'h', 'user': 'u',
               'password': '', 'charset': 'utf8mb4', 'database': 'db'}
     output = MagicMock()
     output.__enter__.return_value = output
     output.__exit__.return_value = False
-    result = SimpleNamespace(returncode=0, stderr='')
+    version = SimpleNamespace(returncode=0, stdout=b'mysqldump MySQL', stderr=b'')
+    result = SimpleNamespace(returncode=0, stdout=b'', stderr=b'')
     with patch.object(model, '_RespaldoModel__obtener_config_bd', return_value=config), \
             patch('builtins.open', return_value=output), \
-            patch('models.model_respaldo.subprocess.run', return_value=result) as run, \
+            patch('models.model_respaldo.subprocess.run', side_effect=[version, result, result]) as run, \
             patch('models.model_respaldo.os.path.exists', return_value=True), \
             patch('models.model_respaldo.os.path.getsize', return_value=5):
         assert model._RespaldoModel__exportar_dump('out.sql') is True
         assert model._RespaldoModel__importar_sql('in.sql') is True
 
-    export_command = run.call_args_list[0].args[0]
-    import_command = run.call_args_list[1].args[0]
+    export_command = run.call_args_list[1].args[0]
+    import_command = run.call_args_list[2].args[0]
     assert export_command[0] == 'dump' and '--single-transaction' in export_command
+    assert '--databases' in export_command
+    assert '--set-gtid-purged=OFF' in export_command
     assert import_command[0] == 'mysql' and '--binary-mode' in import_command
-    assert run.call_args_list[0].kwargs['stdout'] is output
-    assert run.call_args_list[1].kwargs['stdin'] is output
+    assert run.call_args_list[1].kwargs['stdout'] is output
+    assert run.call_args_list[2].kwargs['stdin'] is output
 
-    failed = SimpleNamespace(returncode=2, stderr='client failed')
+    failed = SimpleNamespace(returncode=2, stdout=b'', stderr=b'client failed')
     with patch.object(model, '_RespaldoModel__obtener_config_bd', return_value=config), \
             patch('builtins.open', return_value=output), \
-            patch('models.model_respaldo.subprocess.run', return_value=failed), \
+            patch('models.model_respaldo.subprocess.run', side_effect=[version, failed, failed]), \
             patch('models.model_respaldo.os.path.exists', return_value=False), \
             patch('models.model_respaldo.os.path.getsize', return_value=0):
         with pytest.raises(RuntimeError, match='client failed'):
@@ -200,25 +230,50 @@ def test_exportar_dump_y_importar_sql_invocan_clientes_y_reportan_fallos():
 
 def test_clientes_mysql_incluyen_password_y_exportacion_parcial_es_valida():
     model = _model_without_constructor()
+    model._RespaldoModel__carpeta_respaldos = tempfile.gettempdir()
     config = {'mysqldump': 'dump', 'mysql': 'mysql', 'host': 'h', 'user': 'u',
               'password': 'secret-test', 'charset': 'utf8mb4', 'database': 'db'}
     output = MagicMock()
     output.__enter__.return_value = output
     output.__exit__.return_value = False
-    partial_result = SimpleNamespace(returncode=1, stderr='warning')
+    version = SimpleNamespace(returncode=0, stdout=b'mysqldump MySQL', stderr=b'')
+    partial_result = SimpleNamespace(returncode=1, stdout=b'', stderr=b'warning')
     with patch.object(model, '_RespaldoModel__obtener_config_bd', return_value=config), \
             patch('builtins.open', return_value=output), \
-            patch('models.model_respaldo.subprocess.run', return_value=partial_result) as run, \
+            patch('models.model_respaldo.subprocess.run', side_effect=[version, partial_result]) as run, \
             patch('models.model_respaldo.os.path.exists', return_value=True), \
             patch('models.model_respaldo.os.path.getsize', return_value=1):
-        assert model._RespaldoModel__exportar_dump('out.sql') is True
-    assert '--password=secret-test' in run.call_args.args[0]
+        with pytest.raises(RuntimeError, match='warning'):
+            model._RespaldoModel__exportar_dump('out.sql')
+    assert '--password=secret-test' in run.call_args_list[1].args[0]
 
     with patch.object(model, '_RespaldoModel__obtener_config_bd', return_value=config), \
             patch('builtins.open', return_value=output), \
-            patch('models.model_respaldo.subprocess.run', return_value=SimpleNamespace(returncode=0, stderr='')) as run:
+            patch('models.model_respaldo.subprocess.run', return_value=SimpleNamespace(returncode=0, stdout=b'', stderr=b'')) as run:
         assert model._RespaldoModel__importar_sql('in.sql') is True
     assert '--password=secret-test' in run.call_args.args[0]
+
+
+def test_exportar_con_mariadb_no_usa_opcion_gtid_especifica_de_mysql():
+    model = _model_without_constructor()
+    config = {
+        'mysqldump': 'mariadb-dump', 'mysql': 'mariadb', 'host': 'h', 'port': 3306,
+        'user': 'u', 'password': '', 'charset': 'utf8mb4', 'database': 'db',
+    }
+    output = MagicMock()
+    output.__enter__.return_value = output
+    with patch.object(model, '_RespaldoModel__obtener_config_bd', return_value=config), \
+            patch('builtins.open', return_value=output), \
+            patch('models.model_respaldo.subprocess.run', return_value=SimpleNamespace(
+                returncode=0, stdout=b'', stderr=b''
+            )) as run, \
+            patch('models.model_respaldo.os.path.exists', return_value=True), \
+            patch('models.model_respaldo.os.path.getsize', return_value=10):
+        assert model._RespaldoModel__exportar_dump('out.sql') is True
+
+    comando = run.call_args.args[0]
+    assert '--databases' in comando
+    assert '--set-gtid-purged=OFF' not in comando
 
 
 def test_crear_respaldo_limpia_datos_y_devuelve_metadatos():
@@ -236,9 +291,9 @@ def test_crear_respaldo_limpia_datos_y_devuelve_metadatos():
     assert result['nombre_archivo'] == 'respaldo_final.sql'
     assert result['descripcion'] == 'diario> ok'
     assert result['tamano'] == 20
-    export.assert_called_once_with('respaldos\\respaldo_final.sql')
+    export.assert_called_once_with('respaldos\\respaldo_final.sql', 'principal')
     asegurar.assert_called_once_with()
-    guardar.assert_called_once_with(9, 'respaldo_final.sql', 20, 'diario> ok', 6)
+    guardar.assert_called_once_with(9, 'respaldo_final.sql', 20, 'diario> ok', 6, 'principal')
 
 
 def test_crear_respaldo_envuelve_errores_de_exportacion_y_registro():
@@ -271,7 +326,7 @@ def test_crear_respaldo_genera_nombre_automatico_e_interpreta_errores_de_id():
         with pytest.raises(RuntimeError, match='Error al obtener el siguiente ID'):
             model.crear_respaldo()
 
-    assert export.call_args.args[0].startswith('respaldos\\respaldo_')
+    assert export.call_args.args[0].startswith('respaldos\\respaldo_principal_')
     assert export.call_args.args[0].endswith('.sql')
 
     with patch.object(model, '_RespaldoModel__carpeta_respaldos', 'respaldos', create=True), \
@@ -371,40 +426,203 @@ def test_eliminar_respaldo_actualiza_estado_y_cubre_sin_registro_o_db():
         assert model.eliminar_respaldo(4) is False
 
 
-def test_importar_respaldo_registra_con_metadatos_y_devuelve_advertencia_si_falla():
+def test_importar_respaldo_registra_con_metadatos_y_devuelve_advertencia_si_falla(tmp_path):
     model = _model_without_constructor()
-    with patch.object(model, '_RespaldoModel__importar_sql') as importar, \
-            patch('models.model_respaldo.os.path.getsize', return_value=12), \
-            patch('models.model_respaldo.os.path.basename', return_value='copia.sql'), \
-            patch.object(model, '_RespaldoModel__asegurar_tabla_seguridad') as asegurar, \
-            patch.object(model, '_RespaldoModel__siguiente_id', return_value=7), \
-            patch.object(model, '_RespaldoModel__guardar_en_seguridad', return_value='seguridad') as guardar:
-        result = model.importar_respaldo('copia.sql', ' <inicial>; ', 2)
+    archivo = tmp_path / 'copia.sql'
+    archivo.write_text('USE `invilara`;\n', encoding='utf-8')
+    with patch.object(model, '_RespaldoModel__importar_objetivos', return_value={'principal': 'previa.sql'}) as importar, \
+            patch.object(model, '_RespaldoModel__registrar_archivo', side_effect=[6, 7]) as registrar:
+        result = model.importar_respaldo(str(archivo), ' <inicial>; ', 2)
 
-    importar.assert_called_once_with('copia.sql')
-    asegurar.assert_called_once_with()
-    guardar.assert_called_once_with(7, 'copia.sql', 12, 'inicial>', 2)
-    assert result == {'id_respaldo': 7, 'advertencia': None, 'db_seguridad': 'seguridad'}
+    importar.assert_called_once_with({'principal': str(archivo)}, ['principal'])
+    assert registrar.call_count == 2
+    assert result['id_respaldo'] == 7
+    assert result['advertencia'] is None
+    assert result['base_datos'] == 'principal'
 
-    with patch.object(model, '_RespaldoModel__importar_sql', side_effect=ValueError('invalid SQL')):
+    with patch.object(model, '_RespaldoModel__importar_objetivos', side_effect=ValueError('invalid SQL')):
         with pytest.raises(RuntimeError, match='Error al importar respaldo'):
-            model.importar_respaldo('copia.sql')
+            model.importar_respaldo(str(archivo))
 
-    with patch.object(model, '_RespaldoModel__importar_sql'), \
-            patch('models.model_respaldo.os.path.getsize', return_value=1), \
-            patch('models.model_respaldo.os.path.basename', return_value='copia.sql'), \
-            patch.object(model, '_RespaldoModel__asegurar_tabla_seguridad'), \
-            patch.object(model, '_RespaldoModel__siguiente_id', return_value=8), \
-            patch.object(model, '_RespaldoModel__guardar_en_seguridad', side_effect=RuntimeError('offline')):
-        warning = model.importar_respaldo('copia.sql', '', 2)
-    assert warning['id_respaldo'] == 8
-    assert warning['db_seguridad'] is None
-    assert 'No se pudo registrar' in warning['advertencia']
+    with patch.object(model, '_RespaldoModel__importar_objetivos', return_value={'principal': 'previa.sql'}), \
+            patch.object(model, '_RespaldoModel__registrar_archivo', side_effect=RuntimeError('offline')):
+        warning = model.importar_respaldo(str(archivo), '', 2)
+    assert warning['id_respaldo'] is None
+    assert warning['db_seguridad'] == 'invilara_seguridad'
+    assert 'no se pudieron registrar' in warning['advertencia']
 
-    with patch.object(model, '_RespaldoModel__importar_sql'), \
-            patch('models.model_respaldo.os.path.getsize', return_value=1), \
-            patch('models.model_respaldo.os.path.basename', return_value='copia.sql'), \
-            patch.object(model, '_RespaldoModel__asegurar_tabla_seguridad'), \
-            patch.object(model, '_RespaldoModel__siguiente_id', side_effect=ValueError('id error')):
-        with pytest.raises(RuntimeError, match='Error al obtener el siguiente ID'):
-            model.importar_respaldo('copia.sql')
+    with patch.object(model, '_RespaldoModel__importar_objetivos', return_value={'seguridad': 'previa.sql'}), \
+            patch.object(model, '_RespaldoModel__registrar_archivo', side_effect=RuntimeError('offline')):
+        warning = model.importar_respaldo(str(archivo), '', 2, 'seguridad')
+    assert warning['base_datos'] == 'seguridad'
+
+
+def test_configuracion_de_seguridad_y_clientes_mysql_portables(monkeypatch):
+    config = {
+        'host': 'db.local', 'user': 'tester', 'password': 'secret',
+        'database': 'invilara', 'charset': 'utf8mb4', 'port': 3307,
+    }
+    monkeypatch.setenv('DB_NAME_SEGURIDAD', 'seguridad_test')
+    with patch.object(RespaldoModel, 'configuracion_db', return_value=config), \
+            patch('models.model_respaldo.shutil.which', side_effect=lambda command: {
+                'mysqldump': None,
+                'mariadb-dump': '/usr/bin/mariadb-dump',
+                'mysql': None,
+                'mariadb': '/usr/bin/mariadb',
+            }.get(command)):
+        resultado = RespaldoModel._RespaldoModel__obtener_config_bd('seguridad')
+
+    assert resultado['database'] == 'seguridad_test'
+    assert resultado['port'] == 3307
+    assert resultado['mysqldump'] == '/usr/bin/mariadb-dump'
+    assert resultado['mysql'] == '/usr/bin/mariadb'
+
+
+def test_importar_sql_reapunta_dump_phpmyadmin_a_la_base_seleccionada(tmp_path):
+    model = _model_without_constructor()
+    model._RespaldoModel__carpeta_respaldos = str(tmp_path)
+    archivo = tmp_path / 'phpmyadmin.sql'
+    archivo.write_text(
+        'CREATE DATABASE IF NOT EXISTS `origen` DEFAULT CHARACTER SET utf8mb4;\n'
+        'CREATE DATABASE /*!32312 IF NOT EXISTS*/ `origen`;\n'
+        'USE `origen`;\n'
+        "SET @@GLOBAL.GTID_PURGED='uuid:1-1';\n"
+        'CREATE TABLE `registro` (`id` int);\n'
+        "INSERT INTO `registro` VALUES (1);\n",
+        encoding='utf-8',
+    )
+    config = {
+        'mysql': 'mysql', 'host': 'db.local', 'port': 3306, 'user': 'tester',
+        'password': '', 'charset': 'utf8mb4', 'database': 'destino_seguridad',
+    }
+    resultado = SimpleNamespace(returncode=0, stdout=b'', stderr=b'')
+    with patch.object(model, '_RespaldoModel__obtener_config_bd', return_value=config), \
+            patch('models.model_respaldo.subprocess.run') as ejecutar:
+        def leer_dump(comando, stdin, **kwargs):
+            sql = stdin.read().decode('utf-8')
+            assert 'CREATE DATABASE IF NOT EXISTS `destino_seguridad`' in sql
+            assert 'CREATE DATABASE IF NOT EXISTS `destino_seguridad`;' in sql
+            assert 'USE `destino_seguridad`;' in sql
+            assert '@@GLOBAL.GTID_PURGED' not in sql
+            assert 'CREATE TABLE `registro`' in sql
+            assert "INSERT INTO `registro` VALUES (1);" in sql
+            assert comando[-1] == 'destino_seguridad'
+            return resultado
+        ejecutar.side_effect = leer_dump
+        assert model._RespaldoModel__importar_sql(str(archivo), 'seguridad') is True
+    assert ejecutar.call_count == 1
+
+
+def test_importar_objetivos_respalda_antes_e_restaura_si_falla(tmp_path):
+    model = _model_without_constructor()
+    model._RespaldoModel__carpeta_respaldos = str(tmp_path)
+    archivo = tmp_path / 'restaurar.sql'
+    archivo.write_text('USE `invilara`;\n', encoding='utf-8')
+    importaciones = []
+
+    def crear_dump(ruta, base_datos):
+        open(ruta, 'wb').write(b'CREATE DATABASE IF NOT EXISTS `db`;\n')
+        return True
+
+    def importar(ruta, base_datos):
+        importaciones.append((ruta, base_datos))
+        if ruta == str(archivo):
+            raise RuntimeError('SQL inválido')
+        return True
+
+    with patch.object(model, '_RespaldoModel__exportar_dump', side_effect=crear_dump), \
+            patch.object(model, '_RespaldoModel__importar_sql', side_effect=importar):
+        with pytest.raises(RuntimeError, match='se restauraron los datos anteriores'):
+            model._RespaldoModel__importar_objetivos(
+                {'principal': str(archivo)}, ['principal']
+            )
+
+    assert len(importaciones) == 2
+    assert importaciones[0] == (str(archivo), 'principal')
+    assert importaciones[1][1] == 'principal'
+    assert os.path.isfile(importaciones[1][0])
+
+
+def test_crear_respaldo_completo_genera_zip_con_los_dos_dumps(tmp_path):
+    model = _model_without_constructor()
+    model._RespaldoModel__carpeta_respaldos = str(tmp_path)
+    configs = {
+        'principal': {'database': 'invilara'},
+        'seguridad': {'database': 'invilara_seguridad'},
+    }
+
+    def crear_dump(ruta, base_datos):
+        open(ruta, 'wb').write(
+            f'-- phpMyAdmin SQL Dump\nUSE `{configs[base_datos]["database"]}`;\n'.encode()
+        )
+        return True
+
+    with patch.object(model, '_RespaldoModel__obtener_config_bd', side_effect=lambda base: configs[base]), \
+            patch.object(model, '_RespaldoModel__exportar_dump', side_effect=crear_dump), \
+            patch.object(model, '_RespaldoModel__asegurar_tabla_seguridad', return_value=True), \
+            patch.object(model, '_RespaldoModel__siguiente_id', return_value=11), \
+            patch.object(model, '_RespaldoModel__guardar_en_seguridad') as guardar:
+        resultado = model.crear_respaldo(
+            'completo', 4, base_datos='ambas'
+        )
+
+    assert resultado['base_datos'] == 'ambas'
+    assert resultado['nombre_archivo'].endswith('.zip')
+    with zipfile.ZipFile(tmp_path / resultado['nombre_archivo']) as paquete:
+        assert set(paquete.namelist()) == {'principal.sql', 'seguridad.sql'}
+        assert all('-- phpMyAdmin SQL Dump' in paquete.read(nombre).decode() for nombre in paquete.namelist())
+    assert guardar.call_args.args[-1] == 'ambas'
+
+
+def test_restaurar_paquete_zip_respalda_y_aplica_ambas_bases(tmp_path):
+    model = _model_without_constructor()
+    model._RespaldoModel__carpeta_respaldos = str(tmp_path)
+    paquete_path = tmp_path / 'completo.zip'
+    with zipfile.ZipFile(paquete_path, 'w') as paquete:
+        paquete.writestr('principal.sql', 'USE `invilara`;\n')
+        paquete.writestr('seguridad.sql', 'USE `invilara_seguridad`;\n')
+    configs = {
+        'principal': {'database': 'invilara'},
+        'seguridad': {'database': 'invilara_seguridad'},
+    }
+    importaciones = []
+
+    def crear_dump(ruta, base_datos):
+        open(ruta, 'wb').write(b'-- copia preventiva\n')
+        return True
+
+    def importar(ruta, base_datos):
+        importaciones.append(base_datos)
+        return True
+
+    with patch.object(model, '_RespaldoModel__obtener_config_bd', side_effect=lambda base: configs[base]), \
+            patch.object(model, '_RespaldoModel__exportar_dump', side_effect=crear_dump), \
+            patch.object(model, '_RespaldoModel__importar_sql', side_effect=importar), \
+            patch.object(model, '_RespaldoModel__asegurar_tabla_seguridad', return_value=True), \
+            patch.object(model, '_RespaldoModel__registrar_archivo', side_effect=[1, 2, 3]):
+        resultado = model.importar_respaldo(
+            str(paquete_path), 'paquete', 7, 'ambas'
+        )
+
+    assert importaciones == ['principal', 'seguridad']
+    assert resultado['base_datos'] == 'ambas'
+    assert len(resultado['respaldos_previos']) == 2
+
+
+def test_migrar_respaldos_anteriores_fuera_de_static_conserva_el_archivo(tmp_path):
+    antigua = tmp_path / 'static' / 'respaldos_bd'
+    nueva = tmp_path / 'instance' / 'respaldos_bd'
+    antigua.mkdir(parents=True)
+    nueva.mkdir(parents=True)
+    (antigua / 'copia.sql').write_bytes(b'backup')
+    connection, cursor = _db()
+    cursor.fetchall.return_value = [('copia.sql',)]
+    model = _model_without_constructor()
+    model._RespaldoModel__carpeta_respaldos = str(nueva)
+
+    with patch.object(RespaldoModel, 'CARPETA_RESPALDOS_ANTERIOR', str(antigua)), \
+            patch.object(model, 'obtener_conexion_seguridad_segura', return_value=connection):
+        model._RespaldoModel__migrar_respaldos_anteriores()
+
+    assert (nueva / 'copia.sql').read_bytes() == b'backup'
+    assert not (antigua / 'copia.sql').exists()

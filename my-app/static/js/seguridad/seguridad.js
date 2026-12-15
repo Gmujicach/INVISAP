@@ -140,6 +140,8 @@ function resetFormRol() {
   document.getElementById('descripcion_rol').value = '';
   document.getElementById('estado_rol').checked = true;
   document.getElementById('formRol').classList.remove('was-validated');
+  document.getElementById('formRol').dataset.rbacAction = 'crear';
+  document.getElementById('btnGuardarRol').dataset.rbacAction = 'crear';
   ocultarAlertaSeguridad('mensajeRol');
   restaurarCamposModal('rol', ['id_rol', 'nombre_rol', 'descripcion_rol', 'estado_rol'], 'btnGuardarRol');
 }
@@ -191,6 +193,8 @@ function editarRol(id, soloLectura) {
       if (descInput) descInput.disabled = !!soloLectura;
 
       const btn = document.getElementById('btnGuardarRol');
+      document.getElementById('formRol').dataset.rbacAction = soloLectura ? 'ver' : 'editar';
+      if (btn) btn.dataset.rbacAction = 'editar';
       if (btn) btn.style.display = soloLectura ? 'none' : '';
 
       const modalEl = document.getElementById('modalRol');
@@ -413,6 +417,8 @@ function resetFormModulo() {
   document.getElementById('orden_modulo').value = '0';
   document.getElementById('estado_modulo').checked = true;
   document.getElementById('formModulo').classList.remove('was-validated');
+  document.getElementById('formModulo').dataset.rbacAction = 'crear';
+  document.getElementById('btnGuardarModulo').dataset.rbacAction = 'crear';
   ocultarAlertaSeguridad('mensajeModulo');
   restaurarCamposModal('modulo',
     ['id_modulo', 'nombre_modulo', 'descripcion_modulo', 'tipo_modulo', 'orden_modulo', 'estado_modulo'],
@@ -466,7 +472,12 @@ function editarModulo(id, soloLectura) {
           el.disabled = true;
         });
         const btn = document.getElementById('btnGuardarModulo');
+        document.getElementById('formModulo').dataset.rbacAction = 'ver';
+        if (btn) btn.dataset.rbacAction = 'editar';
         if (btn) btn.style.display = 'none';
+      } else {
+        document.getElementById('formModulo').dataset.rbacAction = 'editar';
+        document.getElementById('btnGuardarModulo').dataset.rbacAction = 'editar';
       }
 
       new bootstrap.Modal(document.getElementById('modalModulo')).show();

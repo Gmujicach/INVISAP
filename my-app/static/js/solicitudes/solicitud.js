@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
   tipoSolicitudSelect.addEventListener('change', toggleSecciones);
 
   const regexTexto = /^[a-zA-ZÁÉÍÓÚáéíóúÑñ\s]+$/;
-  const regexCedula = /^\d{7,10}$/;
+  const regexCedula = /^(?:\d{7,8}|\d{1,2}\.\d{3}\.\d{3})$/;
   const regexTelefono = /^(0414|0424|0412|0416|0426|0251|0212)-?\d{7}$/;
   const regexCorreo = /^[a-zA-Z0-9._%+-ñÑáéíóúÁÉÍÓÚ]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
@@ -121,7 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (name.includes('cedula')) {
       if (!regexCedula.test(value)) {
-        showError(input, 'Cédula inválida (7 a 10 dígitos)');
+        showError(input, 'Cédula inválida. Debe tener 7 u 8 dígitos.');
         return false;
       }
       showSuccess(input);
@@ -280,7 +280,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!input) return true;
     if (input.disabled) { clearFeedback(input); return true; }
     if (!regexCedula.test(input.value.trim())) {
-      showError(input, 'Cédula inválida (7 a 10 dígitos)');
+      showError(input, 'Cédula inválida. Debe tener 7 u 8 dígitos.');
       return false;
     }
     showSuccess(input);

@@ -69,12 +69,12 @@ def test_getters_setters_validadores_y_normalizacion_de_empleado():
     e.set_cargo(' Inspector ')
     e.set_fecha_ingreso('2025-03-18')
     e.set_gerencia_asignada(' Obras Viales ')
-    e.set_cedula_persona('01234567')
+    e.set_cedula_persona('01.234.567')
     e.set_estado(0)
     assert (e.get_id_empleado(), e.get_nombre_empleado(), e.get_cargo()) == (7, 'Ana Pérez', 'Inspector')
     assert e.get_fecha_ingreso() == '2025-03-18'
     assert e.get_gerencia_asignada() == 'Obras Viales'
-    assert e.get_cedula_persona() == 1234567
+    assert e.get_cedula_persona() == '01234567'
     assert e.get_estado() == 0
     assert e._validar_telefono('04141234567') and not e._validar_telefono('123')
     assert e._validar_correo('ana@example.org') and not e._validar_correo('ana@')
@@ -98,7 +98,7 @@ def test_buscar_o_crear_persona_reutiliza_o_inserta_fk_parametrizado():
     e.set_cedula_persona('12345678')
     existing = _Cursor(one={'id_persona': 12})
     assert e._EmpleadoModel__buscar_o_crear_persona(existing) == 12
-    assert existing.calls[0][1] == (12345678,)
+    assert existing.calls[0][1] == ('12345678',)
     e._EmpleadoModel__direccion = 'Centro'
     inserted = _Cursor(one=None)
     inserted.lastrowid = 15
@@ -107,7 +107,7 @@ def test_buscar_o_crear_persona_reutiliza_o_inserta_fk_parametrizado():
     values = iter([None, {'siguiente_id': 3}])
     inserted.fetchone = lambda: next(values)
     assert e._EmpleadoModel__buscar_o_crear_persona(inserted) == 15
-    assert inserted.calls[-1][1] == (3, 12345678, 'Centro', 'No especificado',
+    assert inserted.calls[-1][1] == (3, '12345678', 'Centro', 'No especificado',
                                      'No especificado', '0000000000', 'sin_correo@invilara.gob.ve')
 
 
@@ -208,6 +208,6 @@ def test_guardar_empleado_db_crea_persona_y_empleado_en_una_transaccion():
         assert e._EmpleadoModel__guardar_empleado_db() == 20
     inserts = [(sql, params) for sql, params in cursor.calls if sql.lstrip().startswith('INSERT')]
     assert len(inserts) == 2
-    assert inserts[0][1][1] == 12345678
+    assert inserts[0][1][1] == '12345678'
     assert inserts[1][1] == (3, 'Ana Pérez', 'Inspector', '2025-01-03', 'Obras Viales', 11, 1)
     assert conn.commits == 1 and conn.closed and cursor.closed

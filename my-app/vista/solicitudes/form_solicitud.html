@@ -91,8 +91,8 @@
               </div>
               <div class="col-md-4">
                 <label class="form-label fw-semibold">Cédula del Representante</label>
-                <input type="text" name="com_cedula" class="form-control bg-white custom-placeholder" required minlength="7" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '')" disabled />
-                <span class="invalid-feedback">Cédula inválida (7 a 10 dígitos)</span>
+                <input type="text" name="com_cedula" class="form-control bg-white custom-placeholder" required minlength="7" maxlength="10" pattern="(?:[0-9]{7,8}|[0-9]{1,2}[.][0-9]{3}[.][0-9]{3})" inputmode="numeric" disabled />
+                <span class="invalid-feedback">Ingresa 7 u 8 dígitos; los puntos se agregan automáticamente.</span>
                 <span class="valid-feedback">Correcto</span>
               </div>
               <div class="col-md-4">
@@ -184,8 +184,8 @@
               </div>
               <div class="col-md-6">
                 <label class="form-label fw-semibold">Cédula</label>
-                <input type="text" name="inst_director_cedula" class="form-control bg-white custom-placeholder" required minlength="7" maxlength="10" oninput="this.value = this.value.replace(/[^0-9]/g, '')" disabled />
-                <span class="invalid-feedback">Cédula inválida (7 a 10 dígitos)</span>
+                <input type="text" name="inst_director_cedula" class="form-control bg-white custom-placeholder" required minlength="7" maxlength="10" pattern="(?:[0-9]{7,8}|[0-9]{1,2}[.][0-9]{3}[.][0-9]{3})" inputmode="numeric" disabled />
+                <span class="invalid-feedback">Ingresa 7 u 8 dígitos; los puntos se agregan automáticamente.</span>
                 <span class="valid-feedback">Correcto</span>
               </div>
             </div>
@@ -209,8 +209,8 @@
               </div>
               <div class="col-md-4">
                 <label class="form-label fw-semibold">Cédula</label>
-                <input type="text" name="part_cedula" class="form-control bg-white custom-placeholder" required minlength="7" maxlength="10" pattern="^[0-9]{7,10}$" oninput="this.value = this.value.replace(/[^0-9]/g, '')" disabled />
-                <span class="invalid-feedback">Cédula inválida (7 a 10 dígitos)</span>
+                <input type="text" name="part_cedula" class="form-control bg-white custom-placeholder" required minlength="7" maxlength="10" pattern="(?:[0-9]{7,8}|[0-9]{1,2}[.][0-9]{3}[.][0-9]{3})" inputmode="numeric" disabled />
+                <span class="invalid-feedback">Ingresa 7 u 8 dígitos; los puntos se agregan automáticamente.</span>
                 <span class="valid-feedback">Correcto</span>
               </div>
             </div>

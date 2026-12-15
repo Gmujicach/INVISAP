@@ -92,6 +92,10 @@
         button.type = 'button';
         button.dataset.action = action;
         button.dataset.id = String(record.id_gravedad);
+        if (action === 'edit' || action === 'deactivate') {
+          button.dataset.rbacModule = 'gravedad';
+          button.dataset.rbacAction = 'editar';
+        }
         button.title = title;
         button.setAttribute('aria-label', `${title} nivel ${levelFor(record).label}, ID ${record.id_gravedad}`);
         button.disabled = pendingDeactivations.has(String(record.id_gravedad));
@@ -215,6 +219,7 @@
       el('modalTitle').textContent = 'Nuevo Nivel de Gravedad';
       el('textoBotonGuardar').textContent = 'Registrar';
       form.classList.remove('was-validated');
+      form.dataset.rbacAction = 'crear';
       hideAlert(true);
       updateFormLevel();
     }
@@ -230,6 +235,7 @@
         if (!record || record.id_gravedad == null) throw new Error('No se encontró el registro.');
         if (editing) {
           resetForm();
+          form.dataset.rbacAction = 'editar';
           el('modalTitle').textContent = 'Editar Nivel de Gravedad';
           el('id_gravedad').value = record.id_gravedad;
           el('criticidad').value = record.criticidad ?? '';

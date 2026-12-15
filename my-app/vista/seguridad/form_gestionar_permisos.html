@@ -53,7 +53,7 @@
           </div>
           <div class="col-md-6 text-end">
             <span class="badge bg-secondary me-2" id="contadorRoles">0 roles</span>
-            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalRol" onclick="resetFormRol()">
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalRol" onclick="resetFormRol()" data-rbac-module="roles_permisos" data-rbac-action="crear">
               <i class="bi bi-plus-circle me-1"></i> Nuevo Rol
             </button>
           </div>
@@ -86,7 +86,7 @@
           </div>
           <div class="col-md-6 text-end">
             <span class="badge bg-secondary me-2" id="contadorModulos">0 módulos</span>
-            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalModulo" onclick="resetFormModulo()">
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalModulo" onclick="resetFormModulo()" data-rbac-module="roles_permisos" data-rbac-action="crear">
               <i class="bi bi-plus-circle me-1"></i> Nuevo Módulo
             </button>
           </div>
@@ -134,7 +134,7 @@
             <button class="btn btn-outline-secondary btn-sm" onclick="cargarPermisos()">
               <i class="bi bi-arrow-clockwise me-1"></i> Recargar
             </button>
-            <button class="btn btn-primary btn-sm" id="btnGuardarPermisos">
+            <button class="btn btn-primary btn-sm" id="btnGuardarPermisos" data-rbac-module="roles_permisos" data-rbac-action="editar">
               <i class="bi bi-check2-circle me-1"></i> Guardar Permisos
             </button>
           </div>
@@ -171,7 +171,7 @@
         <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
       </div>
       <div class="modal-body">
-        <form id="formRol" novalidate>
+        <form id="formRol" novalidate data-rbac-module="roles_permisos" data-rbac-action="crear">
           <input type="hidden" id="id_rol" value="">
           <div class="mb-3">
             <label class="form-label fw-semibold">Nombre del Rol</label>
@@ -191,7 +191,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button type="button" class="btn btn-primary" id="btnGuardarRol">Registrar</button>
+        <button type="button" class="btn btn-primary" id="btnGuardarRol" data-rbac-module="roles_permisos" data-rbac-action="crear">Registrar</button>
       </div>
     </div>
   </div>
@@ -210,7 +210,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button type="button" class="btn btn-warning" id="btnConfirmarEditarSuperRol">Aceptar</button>
+        <button type="button" class="btn btn-warning" id="btnConfirmarEditarSuperRol" data-rbac-module="roles_permisos" data-rbac-action="editar">Aceptar</button>
       </div>
     </div>
   </div>
@@ -238,7 +238,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button type="button" class="btn btn-info" id="btnAutenticarSuperRol">Modificar</button>
+        <button type="button" class="btn btn-info" id="btnAutenticarSuperRol" data-rbac-module="roles_permisos" data-rbac-action="editar">Modificar</button>
       </div>
     </div>
   </div>
@@ -253,7 +253,7 @@
         <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
       </div>
       <div class="modal-body">
-        <form id="formModulo" novalidate>
+        <form id="formModulo" novalidate data-rbac-module="roles_permisos" data-rbac-action="crear">
           <input type="hidden" id="id_modulo" value="">
           <div class="row g-3">
             <div class="col-md-6">
@@ -311,7 +311,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button type="button" class="btn btn-primary" id="btnGuardarModulo">Registrar</button>
+        <button type="button" class="btn btn-primary" id="btnGuardarModulo" data-rbac-module="roles_permisos" data-rbac-action="crear">Registrar</button>
       </div>
     </div>
   </div>

@@ -569,6 +569,26 @@ class RolPermisoModel(BaseModel):
             for accion in ('puede_ver', 'puede_crear', 'puede_editar', 'puede_eliminar')
         }
 
+    def __obtener_permisos_efectivos_db(self, nombre_rol, id_usuario):
+        sql = """
+            SELECT m.nombre,
+                   COALESCE(up.puede_ver, rp.puede_ver, 0) AS puede_ver,
+                   COALESCE(up.puede_crear, rp.puede_crear, 0) AS puede_crear,
+                   COALESCE(up.puede_editar, rp.puede_editar, 0) AS puede_editar,
+                   COALESCE(up.puede_eliminar, rp.puede_eliminar, 0) AS puede_eliminar
+            FROM modulos m
+            LEFT JOIN roles r ON r.nombre = %s
+            LEFT JOIN roles_permisos rp
+                   ON rp.id_rol = r.id_rol AND rp.id_modulo = m.id_modulo
+                  AND rp.estado = 1
+            LEFT JOIN usuarios_permisos up
+                   ON up.id_usuario = %s AND up.id_modulo = m.id_modulo
+                  AND up.estado = 1
+            WHERE m.estado = 1
+            ORDER BY m.orden ASC, m.id_modulo ASC
+        """
+        return self.__ejecutar_consulta(sql, (nombre_rol, id_usuario))
+
     def __obtener_permisos_usuario_db(self, id_usuario):
         sql = """
             SELECT m.nombre, up.id_modulo, up.puede_ver,
@@ -670,6 +690,10 @@ class RolPermisoModel(BaseModel):
     def obtener_permiso(self, nombre_rol, id_usuario, nombre_modulo):
         """Obtiene el permiso efectivo de un usuario sobre un módulo."""
         return self.__obtener_permiso_db(nombre_rol, id_usuario, nombre_modulo)
+
+    def obtener_permisos_efectivos(self, nombre_rol, id_usuario):
+        """Retorna los permisos efectivos de todos los módulos activos."""
+        return self.__obtener_permisos_efectivos_db(nombre_rol, id_usuario)
 
     def obtener_permisos_usuario(self, id_usuario):
         """Retorna las excepciones de permisos asignadas directamente a un usuario."""

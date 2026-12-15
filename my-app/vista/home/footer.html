@@ -14,37 +14,73 @@
             <section class="footer-link-group" aria-labelledby="footer-operation-title">
               <h3 class="footer-group-title" id="footer-operation-title">Operación</h3>
               <ul class="list-unstyled mb-0 footer-links">
-                <li><a href="{{ url_for('home_bp.viewFormSolicitud') }}" class="footer-link"><i class="bi bi-card-text" aria-hidden="true"></i><span>Solicitudes</span></a></li>
+                {% if tiene_permiso('solicitudes') %}<li><a href="{{ url_for('lista_solicitudes') }}" class="footer-link"><i class="bi bi-card-text" aria-hidden="true"></i><span>Solicitudes</span></a></li>{% endif %}
+                {% if tiene_permiso('gravedad') %}
                 <li><a href="{{ url_for('home_bp.viewFormGravedad') }}" class="footer-link"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>Gravedad</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('prioridad') %}
                 <li><a href="{{ url_for('home_bp.viewFormPrioridad') }}" class="footer-link"><i class="bi bi-arrow-up" aria-hidden="true"></i><span>Prioridad</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('maquinaria') %}
                 <li><a href="{{ url_for('home_bp.viewFormMaquinaria') }}" class="footer-link"><i class="bi bi-truck" aria-hidden="true"></i><span>Maquinaria</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('obras') %}
                 <li><a href="{{ url_for('obra_bp.vista_gestionar_obras') }}" class="footer-link"><i class="bi bi-house-gear" aria-hidden="true"></i><span>Obras</span></a></li>
-                <li><a href="{{ url_for('inspeccion_bp.view_form_inspeccion') }}" class="footer-link"><i class="bi bi-clipboard-check" aria-hidden="true"></i><span>Inspecciones</span></a></li>
-                <li><a href="{{ url_for('evidencia_bp.show_registrar_evidencia') }}" class="footer-link"><i class="bi bi-images" aria-hidden="true"></i><span>Evidencias</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('inspecciones') %}
+                <li><a href="{{ url_for('inspeccion_bp.list_inspecciones') }}" class="footer-link"><i class="bi bi-clipboard-check" aria-hidden="true"></i><span>Inspecciones</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('evidencias') %}
+                <li><a href="{{ url_for('evidencia_bp.show_listar_evidencias') }}" class="footer-link"><i class="bi bi-images" aria-hidden="true"></i><span>Evidencias</span></a></li>
+                {% endif %}
               </ul>
             </section>
 
             <section class="footer-link-group" aria-labelledby="footer-management-title">
               <h3 class="footer-group-title" id="footer-management-title">Gestión</h3>
               <ul class="list-unstyled mb-0 footer-links">
+                {% if tiene_permiso('proyectos') %}
                 <li><a href="{{ url_for('home_bp.viewFormProyectos') }}" class="footer-link"><i class="bi bi-folder" aria-hidden="true"></i><span>Proyectos</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('contrataciones') %}
                 <li><a href="{{ url_for('contrataciones_bp.gestionar_contrataciones') }}" class="footer-link"><i class="bi bi-briefcase" aria-hidden="true"></i><span>Contratación</span></a></li>
-                <li><a href="{{ url_for('home_bp.viewFormEmpresa') }}" class="footer-link"><i class="bi bi-building" aria-hidden="true"></i><span>Empresas</span></a></li>
-                <li><a href="{{ url_for('empleado_bp.viewFormEmpleado') }}" class="footer-link"><i class="bi bi-person" aria-hidden="true"></i><span>Empleados</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('empresas') %}
+                <li><a href="{{ url_for('lista_empresas') }}" class="footer-link"><i class="bi bi-building" aria-hidden="true"></i><span>Empresas</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('empleados') %}
+                <li><a href="{{ url_for('empleado_bp.list_empleados') }}" class="footer-link"><i class="bi bi-person" aria-hidden="true"></i><span>Empleados</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('publicaciones') %}
                 <li><a href="{{ url_for('home_bp.viewFormPublicaciones') }}" class="footer-link"><i class="bi bi-newspaper" aria-hidden="true"></i><span>Publicaciones</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('reportes') %}
                 <li><a href="{{ url_for('home_bp.viewFormReportesExcel') }}" class="footer-link"><i class="bi bi-bar-chart-line-fill" aria-hidden="true"></i><span>Reportes</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('informes') %}
                 <li><a href="{{ url_for('home_bp.viewFormInforme_avan_obras') }}" class="footer-link"><i class="bi bi-graph-up" aria-hidden="true"></i><span>Informes</span></a></li>
+                {% endif %}
               </ul>
             </section>
 
             <section class="footer-link-group" aria-labelledby="footer-system-title">
               <h3 class="footer-group-title" id="footer-system-title">Sistema y ayuda</h3>
               <ul class="list-unstyled mb-0 footer-links">
+                {% if tiene_permiso('usuarios') %}
                 <li><a href="{{ url_for('user_bp.show_register_form') }}" class="footer-link"><i class="bi bi-people-fill" aria-hidden="true"></i><span>Usuarios</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('roles_permisos') %}
                 <li><a href="{{ url_for('home_bp.viewFormPermisos') }}" class="footer-link"><i class="bi bi-shield-lock" aria-hidden="true"></i><span>Permisos</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('respaldos') %}
                 <li><a href="{{ url_for('home_bp.viewFormRespaldos') }}" class="footer-link"><i class="bi bi-download" aria-hidden="true"></i><span>Respaldos</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('bitacora') %}
                 <li><a href="{{ url_for('home_bp.viewBitacora') }}" class="footer-link"><i class="bi bi-clock-history" aria-hidden="true"></i><span>Bitácora</span></a></li>
+                {% endif %}
+                {% if tiene_permiso('manual') %}
                 <li><a href="{{ url_for('manual_sistema') }}" class="footer-link" target="_blank" rel="noopener noreferrer"><i class="bi bi-journal-bookmark-fill" aria-hidden="true"></i><span>Manual</span></a></li>
+                {% endif %}
               </ul>
             </section>
           </div>

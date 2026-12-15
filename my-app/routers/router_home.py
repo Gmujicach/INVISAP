@@ -47,6 +47,7 @@ from models.model_informe_avance import InformeAvanceModel
 from models.model_solicitudes import SolicitudModel
 from models.model_prioridad import PrioridadModel
 from services.bitacora_service import BitacoraService
+from services.notificacion_flujo_service import notificar_publicacion_creada
 from controllers.controller_empleado import empleado_bp
 from controllers.controller_evidencia import evidencia_bp
 from controllers.controller_reportesExcel import reporte_excel_bp
@@ -1245,6 +1246,8 @@ def api_crear_publicacion():
         modelo.id_informe = id_inf
         
         if modelo.guardar():
+            # Cierre del flujo: aviso informativo al equipo de Publicaciones
+            notificar_publicacion_creada(data, session)
             return jsonify({'status': 'success', 'message': 'Publicación registrada correctamente'})
         return jsonify({'status': 'error', 'message': 'Error al guardar en BD'}), 500
         
@@ -1331,6 +1334,8 @@ def formRegistrarPublicacion():
         resultado = modelo.registrar_publicacion(datos_insertar)
 
         if resultado:
+            # Cierre del flujo: aviso informativo al equipo de Publicaciones
+            notificar_publicacion_creada(datos_insertar, session)
             if is_async:
                 return jsonify({'success': True, 'message': 'Publicación registrada correctamente', 'redirect': url_for('home_bp.lista_publicaciones')}), 200
             flash('Publicación registrada correctamente', 'success')
@@ -1915,7 +1920,7 @@ MANUAL_PDF = 'manuals/Manual_del_Sistema_INVILARA.pdf'
 @app.route('/manual-sistema', methods=['GET'])
 def manual_sistema():
     """Muestra el Manual del Sistema en un visor a pantalla completa."""
-    pdf_url = url_for('static', filename=MANUAL_PDF)
+    pdf_url = url_for('manual_sistema_pdf')
     return render_template('manual/manual_sistema.html', pdf_url=pdf_url)
 
 @app.route('/api/manual-sistema/pdf', methods=['GET'])

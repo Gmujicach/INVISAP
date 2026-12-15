@@ -16,6 +16,17 @@ def test_filtro_excel_ignora_columna_no_mapeada():
     assert params == []
 
 
+def test_filtro_excel_normaliza_cedula_formateada():
+    where, params = [], []
+
+    ReporteExcelModel()._ReporteExcelModel__aplicar_filtros(
+        where, params, {'cedula': '1.234.567'}, {'cedula': 'p.cedula_persona'}
+    )
+
+    assert where == ['p.cedula_persona LIKE %s']
+    assert params == ['%1234567%']
+
+
 @pytest.mark.parametrize(
     ('method_name', 'table', 'filters', 'where_sql', 'params', 'security_db'),
     [
@@ -145,3 +156,16 @@ def test_estadisticas_generales_compone_tres_valores_y_cierra_recursos():
     assert 'FROM tbl_publicaciones' in cursor.execute.call_args_list[2].args[0]
     cursor.close.assert_called_once_with()
     conexion.close.assert_called_once_with()
+
+
+def test_obras_excel_enlaza_gravedad_por_solicitud_y_prioridad():
+    modelo = ReporteExcelModel()
+    with patch.object(modelo, '_ReporteExcelModel__ejecutar_query_db', return_value=[]) as ejecutar:
+        modelo.obtener_obras_reporte()
+
+    query = ejecutar.call_args.args[0]
+    assert 'phs.proyecto_codigo_proyecto = o.gestionar_proyectos_codigo_proyecto' in query
+    assert 'sol.id_solicitudes = phs.solicitudes_id_solicitudes' in query
+    assert 'ghp.prioridad_id_gestion_prioridad = sol.prioridad_id_gestion_prioridad' in query
+    assert 'g.id_gravedad = ghp.gravedad_obra_id_gravedad' in query
+    assert 'g.obra_id_obra' not in query

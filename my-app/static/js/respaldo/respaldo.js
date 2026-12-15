@@ -19,7 +19,7 @@ function actualizarEstadoArchivoRespaldo(input, dropZone) {
         return false;
     }
 
-    const esValido = /\.sql$/i.test(archivo.name);
+    const esValido = /\.(sql|zip)$/i.test(archivo.name);
     if (dropZone) {
         dropZone.classList.remove('is-valid', 'is-invalid');
         dropZone.classList.add(esValido ? 'is-valid' : 'is-invalid');
@@ -27,9 +27,20 @@ function actualizarEstadoArchivoRespaldo(input, dropZone) {
     if (hint) hint.style.display = 'none';
     if (feedback) {
         feedback.className = 'file-input-feedback ' + (esValido ? 'is-valid' : 'is-invalid');
-        feedback.textContent = esValido ? 'Formato correcto.' : 'Seleccione un archivo con extensión .sql.';
+        feedback.textContent = esValido ? 'Formato correcto.' : 'Seleccione un archivo .sql o .zip.';
     }
     return esValido;
+}
+
+function actualizarDestinoSegunArchivo(input) {
+    const destino = document.getElementById('baseDatosImportar');
+    const archivo = input && input.files && input.files.length ? input.files[0] : null;
+    if (!destino || !archivo) return;
+    if (/\.zip$/i.test(archivo.name)) {
+        destino.value = 'ambas';
+    } else if (destino.value === 'ambas') {
+        destino.value = 'principal';
+    }
 }
 
 function inicializarModuloRespaldo() {
@@ -55,6 +66,7 @@ function inicializarModuloRespaldo() {
             if (e.dataTransfer.files.length) {
                 inputImportar.files = e.dataTransfer.files;
                 mostrarNombreArchivo(e.dataTransfer.files[0].name);
+                actualizarDestinoSegunArchivo(inputImportar);
             }
             actualizarEstadoArchivoRespaldo(inputImportar, dropZone);
         });
@@ -64,6 +76,7 @@ function inicializarModuloRespaldo() {
             } else {
                 mostrarNombreArchivo('');
             }
+            actualizarDestinoSegunArchivo(this);
             actualizarEstadoArchivoRespaldo(this, dropZone);
         });
         actualizarEstadoArchivoRespaldo(inputImportar, dropZone);
@@ -117,6 +130,14 @@ window.exportarRespaldo = function () {
     .then(result => {
         if (result.status === 'success') {
             mostrarAlerta('success', result.message);
+            if (result.download_url) {
+                const enlace = document.createElement('a');
+                enlace.href = result.download_url;
+                enlace.download = '';
+                document.body.appendChild(enlace);
+                enlace.click();
+                enlace.remove();
+            }
             setTimeout(() => {
                 recargarTabla();
                 const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalExportarRespaldo'));
@@ -138,11 +159,17 @@ window.importarRespaldo = function () {
     const input = document.getElementById('archivoRespaldo');
     const dropZone = document.getElementById('dropZoneImportar');
     if (!input || !input.files.length) {
-        mostrarAlerta('warning', 'Seleccione un archivo .sql para importar');
+        mostrarAlerta('warning', 'Seleccione un archivo .sql o .zip para importar');
         return;
     }
     if (!actualizarEstadoArchivoRespaldo(input, dropZone)) {
-        mostrarAlerta('warning', 'Seleccione un archivo con extensión .sql.');
+        mostrarAlerta('warning', 'Seleccione un archivo .sql o .zip.');
+        return;
+    }
+    const destino = document.getElementById('baseDatosImportar').value;
+    const esPaquete = /\.zip$/i.test(input.files[0].name);
+    if ((esPaquete && destino !== 'ambas') || (!esPaquete && destino === 'ambas')) {
+        mostrarAlerta('warning', 'Los archivos .sql restauran una base; los .zip restauran ambas.');
         return;
     }
     const btn = document.getElementById('btnImportar');
@@ -221,7 +248,7 @@ function recargarTabla() {
             if (!respaldos.length) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-5">
+                        <td colspan="7" class="text-center text-muted py-5">
                             <i class="bx bx-folder-open bx-lg mb-2"></i><br>
                             No hay respaldos registrados en el sistema.
                         </td>
@@ -231,17 +258,28 @@ function recargarTabla() {
 
             respaldos.forEach((r, index) => {
                 const tr = document.createElement('tr');
+                const etiquetasBases = {
+                    principal: 'Principal',
+                    seguridad: 'Seguridad',
+                    ambas: 'Principal + Seguridad'
+                };
+                const baseDatos = etiquetasBases[r.base_datos] || r.base_datos || 'Principal';
+                const botonEliminar = r.puede_eliminar
+                    ? `<button class="btn btn-outline-danger btn-sm btn-eliminar-respaldo" data-id="${Number(r.id_respaldo)}" data-rbac-module="respaldos" data-rbac-action="eliminar" title="Eliminar"><i class="bx bx-trash"></i></button>`
+                    : '';
+                const botonDescargar = r.puede_descargar
+                    ? `<a href="/respaldo/descargar/${encodeURIComponent(r.nombre_archivo)}" class="btn btn-outline-success btn-sm me-1" title="Descargar"><i class="bx bx-download"></i></a>`
+                    : '';
                 tr.innerHTML = `
                     <td class="fw-bold">${index + 1}</td>
-                    <td><i class="bx bx-data me-1 text-respaldo-verde"></i>${r.nombre_archivo}</td>
+                    <td><i class="bx bx-data me-1 text-respaldo-verde"></i>${escaparHtml(r.nombre_archivo)}</td>
+                    <td>${escaparHtml(baseDatos)}</td>
                     <td>${r.fecha_respaldo ? new Date(r.fecha_respaldo).toLocaleString('es-VE') : 'N/A'}</td>
                     <td><span class="badge-tamano">${r.tamano_formateado}</span></td>
-                    <td>${r.descripcion || '-'}</td>
+                    <td>${escaparHtml(r.descripcion || '-')}</td>
                     <td class="text-center">
-                        <a href="/respaldo/descargar/${encodeURIComponent(r.nombre_archivo)}" class="btn btn-outline-success btn-sm me-1" title="Descargar"><i class="bx bx-download"></i></a>
-                        <button class="btn btn-outline-danger btn-sm btn-eliminar-respaldo" data-id="${r.id_respaldo}" title="Eliminar">
-                            <i class="bx bx-trash"></i>
-                        </button>
+                        ${botonDescargar}
+                        ${botonEliminar}
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -259,6 +297,12 @@ function recargarTabla() {
         .catch(() => {
             mostrarAlerta('error', 'Error al recargar lista de respaldos');
         });
+}
+
+function escaparHtml(valor) {
+    const elemento = document.createElement('span');
+    elemento.textContent = String(valor || '');
+    return elemento.innerHTML;
 }
 
 function mostrarAlerta(tipo, mensaje) {

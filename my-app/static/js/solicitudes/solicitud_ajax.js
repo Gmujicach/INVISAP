@@ -22,6 +22,22 @@ function mostrarErrorBoton(btn, mensaje) {
 }
 
 function validarAccion(btn, accionNombre) {
+    const accionPermiso = accionNombre === 'ver detalles' ? 'ver' : accionNombre;
+    const permisos = window.INVISAP_RBAC && window.INVISAP_RBAC.permissions
+        ? window.INVISAP_RBAC.permissions.solicitudes
+        : null;
+    if (!permisos || permisos[accionPermiso] !== true) {
+        if (btn) btn.disabled = true;
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Permiso denegado',
+                text: `No tienes permiso para ${accionPermiso} solicitudes.`
+            });
+        }
+        return false;
+    }
+
     // Rate limiting
     const ahora = Date.now();
     if (ahora - lastActionTime < MIN_ACTION_INTERVAL) {
@@ -41,6 +57,11 @@ function validarAccion(btn, accionNombre) {
 function renderizarSolicitudes(solicitudes) {
     const tbody = document.querySelector('#tbody_solicitudes');
     tbody.innerHTML = '';
+    const permisos = window.INVISAP_RBAC && window.INVISAP_RBAC.permissions
+        ? window.INVISAP_RBAC.permissions.solicitudes || {}
+        : {};
+    const puedeEditar = permisos.editar === true;
+    const puedeEliminar = permisos.eliminar === true;
 
     if (solicitudes.length === 0) {
         tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No hay solicitudes registradas.</td></tr>';
@@ -58,6 +79,9 @@ function renderizarSolicitudes(solicitudes) {
 
     let html = '';
     paginaSolicitudes.forEach(s => {
+        const cedulaFormateada = window.INVISAPCedula
+            ? window.INVISAPCedula.format(s.cedula_persona)
+            : (s.cedula_persona || '—');
         let badgeEstatus = '';
         if (s.estatus_solicitud === 'Pendiente') {
             badgeEstatus = '<span class="badge rounded-pill bg-warning text-dark"><i class="bi bi-clock-history me-1"></i>Pendiente</span>';
@@ -74,7 +98,7 @@ function renderizarSolicitudes(solicitudes) {
             <td>
               <div class="d-flex flex-column">
                 <span class="fw-bold">${s.nombre_solicitante || '—'}</span>
-                <small class="text-muted">C.I: ${s.cedula_persona || '—'}</small>
+                <small class="text-muted">C.I: ${cedulaFormateada || '—'}</small>
               </div>
             </td>
             <td>
@@ -92,12 +116,12 @@ function renderizarSolicitudes(solicitudes) {
                 <a href="javascript:void(0);" class="btn btn-sm btn-accion btn-accion-ver" title="Ver detalles" aria-label="Ver detalles de la solicitud" onclick="verDetallesSolicitud(${s.id_solicitud}, this);">
                   <i class="bi bi-eye"></i>
                 </a>
-                <button type="button" class="btn btn-sm btn-accion btn-accion-editar" title="Editar solicitud" aria-label="Editar solicitud" onclick="abrirModalEditar(${s.id_solicitud}, this);">
+                <button type="button" class="btn btn-sm btn-accion btn-accion-editar" title="${puedeEditar ? 'Editar solicitud' : 'No tienes permiso para modificar solicitudes.'}" aria-label="Editar solicitud" data-rbac-module="solicitudes" data-rbac-action="editar" ${puedeEditar ? '' : 'disabled'} onclick="abrirModalEditar(${s.id_solicitud}, this);">
                   <i class="bi bi-pencil-square"></i>
                 </button>
-                <a href="javascript:void(0);" class="btn btn-sm btn-accion btn-accion-eliminar" title="Eliminar solicitud" aria-label="Eliminar solicitud" onclick="eliminarSolicitudAjax(${s.id_solicitud}, this);">
+                <button type="button" class="btn btn-sm btn-accion btn-accion-eliminar" title="${puedeEliminar ? 'Eliminar solicitud' : 'No tienes permiso para eliminar solicitudes.'}" aria-label="Eliminar solicitud" data-rbac-module="solicitudes" data-rbac-action="eliminar" ${puedeEliminar ? '' : 'disabled'} onclick="eliminarSolicitudAjax(${s.id_solicitud}, this);">
                   <i class="bi bi-trash"></i>
-                </a>
+                </button>
               </div>
             </td>
           </tr>`;
@@ -151,9 +175,12 @@ function aplicarBusquedaYRenderizar() {
     let solicitudesFiltradas = todasLasSolicitudes;
     if (busquedaActual.trim()) {
         const term = busquedaActual.toLowerCase();
+        const cedulaTerm = window.INVISAPCedula
+            ? window.INVISAPCedula.normalize(term)
+            : term.replace(/\./g, '');
         solicitudesFiltradas = solicitudesFiltradas.filter(s =>
             (s.nombre_solicitante && s.nombre_solicitante.toLowerCase().includes(term)) ||
-            (s.cedula_persona && s.cedula_persona.includes(term)) ||
+            (s.cedula_persona && String(s.cedula_persona).includes(cedulaTerm)) ||
             (s.tipo_solicitud && s.tipo_solicitud.toLowerCase().includes(term)) ||
             (s.problematica && s.problematica.toLowerCase().includes(term)) ||
             (`#${s.id_solicitud}`.includes(term))
@@ -251,11 +278,11 @@ async function procesarFormulario(form, url, method, modalId) {
     let cedulaValida = true;
     cedulaInputs.forEach(input => {
         if (!input.disabled && input.value) {
-            if (!/^\d{7,10}$/.test(input.value)) {
+            if (!/^(?:\d{7,8}|\d{1,2}\.\d{3}\.\d{3})$/.test(input.value)) {
                 if (typeof Swal !== 'undefined') {
-                    Swal.fire('Atención', 'Cédula inválida. Debe tener entre 7 y 10 dígitos numéricos.', 'warning');
+                    Swal.fire('Atención', 'Cédula inválida. Debe tener 7 u 8 dígitos.', 'warning');
                 } else {
-                    alert("Cédula inválida. Debe tener entre 7 y 10 dígitos numéricos.");
+                    alert("Cédula inválida. Debe tener 7 u 8 dígitos.");
                 }
                 input.focus();
                 cedulaValida = false;

@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, jsonify, session, redirec
 from models.model_obra import ObraModel
 from models.model_bitacora import BitacoraModel
 from models.model_notificacion import notificar_a_roles
+from services.notificacion_flujo_service import notificar_obra_creada
 from models.model_proyecto import ProyectoModel
 from controllers.UserController import verificar_permiso_accion
 
@@ -110,6 +111,8 @@ def registrar_obra():
                 accion='CREAR',
                 descripcion=f"Registró la obra: {datos_insertar['titulo_obra']} (ID: {id_obra})"
             )
+            # Flujo: la obra nueva se avisa a Inspecciones (siguiente paso)
+            notificar_obra_creada({**datos_insertar, 'id_obra': id_obra}, session)
             return jsonify({'status': 'success', 'message': 'Obra registrada exitosamente.', 'id_obra': id_obra}), 200
         else:
             return jsonify({'status': 'error', 'message': extra}), 400
@@ -337,16 +340,17 @@ def actualizar_obra(id_obra):
                     nuevo_porcentaje = porcentaje_previo
                 if nuevo_porcentaje != porcentaje_previo:
                     if nuevo_porcentaje >= 100:
-                        mensaje_pct = f"¡La obra '{titulo_obra}' alcanzó el 100% de avance!"
+                        mensaje_pct = f"¡La obra '{titulo_obra}' alcanzó el 100% de avance (antes: {porcentaje_previo}%)! Corresponde registrar su inspección final o su publicación."
                     else:
-                        mensaje_pct = f"La obra '{titulo_obra}' está al {nuevo_porcentaje}% de avance."
+                        mensaje_pct = f"La obra '{titulo_obra}' pasó de {porcentaje_previo}% a {nuevo_porcentaje}% de avance. Verifica su progreso en Obras e Inspecciones."
                     notificar_a_roles(
                         roles_obra, 'Obras',
                         'Avance de obra actualizado',
                         mensaje_pct,
                         enlace='/gestionar-obras',
                         creado_por=session.get('usuario', 'Sistema'),
-                        creado_por_id=session.get('id_usuario') or session.get('id')
+                        creado_por_id=session.get('id_usuario') or session.get('id'),
+                        excluir_id=session.get('id_usuario') or session.get('id')
                     )
 
                 # Notificación por cambio en la fecha de culminación
@@ -355,10 +359,11 @@ def actualizar_obra(id_obra):
                     notificar_a_roles(
                         roles_obra, 'Obras',
                         'Fecha de culminación de obra',
-                        f"Se actualizó la fecha de culminación de la obra '{titulo_obra}': {nueva_fecha}",
+                        f"Se actualizó la fecha de culminación de la obra '{titulo_obra}' ({fecha_previa or 'sin fecha'} → {nueva_fecha}). Considera este nuevo plazo en Inspecciones y Publicaciones.",
                         enlace='/gestionar-obras',
                         creado_por=session.get('usuario', 'Sistema'),
-                        creado_por_id=session.get('id_usuario') or session.get('id')
+                        creado_por_id=session.get('id_usuario') or session.get('id'),
+                        excluir_id=session.get('id_usuario') or session.get('id')
                     )
             except Exception as e:
                 print(f"[actualizar_obra] Error al notificar: {e}")

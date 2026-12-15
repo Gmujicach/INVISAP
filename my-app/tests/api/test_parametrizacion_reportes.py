@@ -49,6 +49,19 @@ class ReportesExcelTestCase(ReportesParametrizacionTestCase):
             self.assertEqual(resp.status_code, 200)
             mock_model.obtener_solicitudes_reporte.assert_called_once_with({'cedula': '12345'})
 
+    def test_solicitudes_sin_fechas_incluye_todos_los_registros(self):
+        with patch('controllers.controller_reportesExcel.modelo_reporte') as mock_model:
+            mock_model.obtener_solicitudes_reporte.return_value = self._fake_data_modulo('solicitudes')
+            mock_model.obtener_publicaciones_reporte.return_value = []
+            resp = self.client.post('/reporte-excel', data={
+                'modulo': 'solicitudes',
+                'fecha_desde': '',
+                'fecha_hasta': '',
+            })
+
+            self.assertEqual(resp.status_code, 200)
+            mock_model.obtener_solicitudes_reporte.assert_called_once_with(None)
+
     def test_solicitudes_con_multiples_filtros(self):
         with patch('controllers.controller_reportesExcel.modelo_reporte') as mock_model:
             mock_model.obtener_solicitudes_reporte.return_value = self._fake_data_modulo('solicitudes')
@@ -171,6 +184,19 @@ class ReportesPDFTestCase(ReportesParametrizacionTestCase):
             })
             self.assertEqual(resp.status_code, 200)
             mock_model.obtener_solicitudes.assert_called_once_with({'cedula': '12345'})
+
+    def test_solicitudes_sin_fechas_incluye_todos_los_registros(self):
+        with patch('controllers.controller_reportesPDF.modelo_reporte') as mock_model:
+            mock_model.obtener_solicitudes.return_value = self._fake_data_modulo('solicitudes')
+            mock_model.obtener_publicaciones_reporte.return_value = []
+            resp = self.client.post('/reporte-pdf', data={
+                'modulo': 'solicitudes',
+                'fecha_desde': '',
+                'fecha_hasta': '',
+            })
+
+            self.assertEqual(resp.status_code, 200)
+            mock_model.obtener_solicitudes.assert_called_once_with(None)
 
     def test_obras_con_filtro_titulo(self):
         with patch('controllers.controller_reportesPDF.modelo_reporte') as mock_model:

@@ -221,7 +221,7 @@
           element: 'input[name="cedula_usuario"]',
           popover: {
             title: 'Cédula',
-            description: 'Corrige el número de cédula si estaba incorrecto. Hasta 10 dígitos numéricos.'
+            description: 'Corrige el número de cédula si estaba incorrecto. Debe tener 7 u 8 dígitos; los puntos se agregan automáticamente.'
           },
           side: 'right'
         },

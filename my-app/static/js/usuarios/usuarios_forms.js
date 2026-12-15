@@ -1,7 +1,6 @@
 /**
  * usuarios_forms.js - Manejo de envío asíncrono (Fetch/AJAX) para formularios de Usuarios
  * Formularios: Registrar Usuario (formRegisterUser) y Actualizar Usuario (formUpdateUser)
- * Compatible con la estrategia de respuesta dual del controlador (JSON para async, redirect/flash para tradicional)
  */
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -26,9 +25,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // ==========================================
-    // FORMULARIO: Actualizar Usuario
-    // ==========================================
     const formUpdate = document.getElementById('formUpdateUser');
     if (formUpdate) {
         initFormAsyncSubmit(formUpdate, {
@@ -36,12 +32,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (data.redirect) {
                     window.location.href = data.redirect;
                 }
-            },
-            onError: function (data) {
-                // Errores manejados por SweetAlert2
             }
         });
     }
+
 });
 
 /**
@@ -56,6 +50,7 @@ function initFormAsyncSubmit(form, callbacks) {
     const textoOriginal = btnSubmit.innerHTML;
 
     form.addEventListener('submit', async function (e) {
+        if (e.defaultPrevented) return;
         e.preventDefault();
 
         // Validación HTML5 nativa + ValidacionesRegex (marca campos .is-invalid)
@@ -89,7 +84,7 @@ function initFormAsyncSubmit(form, callbacks) {
                     icon: 'success',
                     title: '¡Operación Exitosa!',
                     text: data.message,
-                    confirmButtonColor: '#2d6a4f'
+                    confirmButtonColor: '#0d6efd'
                 });
                 if (callbacks && typeof callbacks.onSuccess === 'function') {
                     callbacks.onSuccess(data);
@@ -100,7 +95,7 @@ function initFormAsyncSubmit(form, callbacks) {
                     icon: 'error',
                     title: 'Error de Validación',
                     text: data.message || 'Verifique los datos ingresados.',
-                    confirmButtonColor: '#2d6a4f'
+                    confirmButtonColor: '#0d6efd'
                 });
                 if (callbacks && typeof callbacks.onError === 'function') {
                     callbacks.onError(data);
@@ -113,7 +108,7 @@ function initFormAsyncSubmit(form, callbacks) {
                 icon: 'error',
                 title: 'Error de Conexión',
                 text: 'No se pudo comunicar con el servidor. Intente nuevamente.',
-                confirmButtonColor: '#2d6a4f'
+                confirmButtonColor: '#0d6efd'
             });
         } finally {
             // Restaurar botón

@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from controllers import controller_reportesEstadistico
@@ -91,6 +93,104 @@ def test_vista_reporte_estadistico_muestra_todos_los_modulos(api_client):
         'permisos_rol', 'administrar_respaldos', 'bitacora',
     ):
         assert f'<option value="{valor}">' in contenido
+
+
+def test_formularios_de_reportes_dejan_fechas_vacias_y_evitan_autocompletado(api_client):
+    paginas = (
+        ('/reportes/reporte-pdf', 'formReportePDF'),
+        ('/reportes/reporte-excel', 'formReporteExcel'),
+        ('/reportes/reporte-estadistico', None),
+    )
+    for ruta, formulario in paginas:
+        respuesta = api_client.get(ruta)
+        contenido = respuesta.get_data(as_text=True)
+        entradas_fecha = re.findall(r'<input\b[^>]*\btype="date"[^>]*>', contenido)
+
+        assert respuesta.status_code == 200
+        assert entradas_fecha
+        assert all(
+            re.search(r'\bvalue="[^"]+"', entrada) is None
+            for entrada in entradas_fecha
+        )
+        if formulario:
+            assert f'id="{formulario}" autocomplete="off" data-invisap-no-auto-date' in contenido
+        else:
+            assert 'class="card-body mt-4 p-5" data-invisap-no-auto-date' in contenido
+            assert all('autocomplete="off"' in entrada for entrada in entradas_fecha)
+
+
+def test_estadisticas_con_fechas_vacias_no_aplica_filtros_de_fecha(api_client, monkeypatch):
+    llamadas = []
+
+    def obtener_stats(tipo_reporte, filtros, agrupacion):
+        llamadas.append((tipo_reporte, filtros, agrupacion))
+        return {'por_tipo': [{'label': 'Todos', 'valor': 3}]}
+
+    monkeypatch.setattr(
+        controller_reportesEstadistico,
+        '_obtener_stats_por_tipo',
+        obtener_stats,
+    )
+    respuesta = api_client.get(
+        '/reporte-estadistico/data?tipo_reporte=solicitudes&fecha_desde=&fecha_hasta='
+    )
+
+    assert respuesta.status_code == 200
+    assert llamadas == [('solicitudes', {}, 'dia')]
+
+
+def test_solo_lectura_puede_ver_estadisticas_pero_no_generar_pdf(
+    api_client, monkeypatch
+):
+    from controllers import UserController
+    from models.model_seguridad import RolPermisoModel
+
+    monkeypatch.setattr(
+        UserController,
+        'verificar_permiso',
+        lambda modulo: modulo == 'reportes',
+    )
+    monkeypatch.setattr(
+        UserController,
+        'verificar_permiso_accion',
+        lambda modulo, accion: modulo == 'reportes' and accion == 'ver',
+    )
+    monkeypatch.setattr(
+        RolPermisoModel,
+        'obtener_permisos_efectivos',
+        lambda self, nombre_rol, id_usuario: [{
+            'nombre': 'reportes',
+            'puede_ver': 1,
+            'puede_crear': 0,
+            'puede_editar': 0,
+            'puede_eliminar': 0,
+        }],
+    )
+    monkeypatch.setattr(
+        controller_reportesEstadistico,
+        '_obtener_stats_por_tipo',
+        lambda tipo_reporte, filtros, agrupacion: {
+            'por_tipo': [{'label': 'Abiertas', 'valor': 2}],
+        },
+    )
+    with api_client.session_transaction() as session:
+        session['rol'] = 'Lector'
+        session['id'] = 3
+
+    vista = api_client.get('/reportes/reporte-estadistico')
+    contenido = vista.get_data(as_text=True)
+    datos = api_client.get('/reporte-estadistico/data?tipo_reporte=solicitudes')
+    descarga = api_client.post(
+        '/reporte-estadistico',
+        data={'tipo_reporte': 'solicitudes'},
+    )
+
+    assert vista.status_code == 200
+    assert 'id="btnDescargarPDF"' in contenido
+    assert 'data-rbac-action="crear" disabled title="No tienes permiso para generar reportes."' in contenido
+    assert datos.status_code == 200
+    assert datos.get_json()['por_tipo'][0]['valor'] == 2
+    assert descarga.status_code == 403
 
 
 def test_descarga_reporte_general_genera_solo_paginas_graficas(api_client, monkeypatch):

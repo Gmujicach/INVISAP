@@ -26,7 +26,8 @@
               <label for="cedula_usuario" class="form-label">Cédula</label>
               <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-card-text"></i></span>
-                <input type="text" id="cedula_usuario" name="cedula_usuario" class="form-control custom-placeholder" placeholder="Ej: 12345678" required maxlength="10">
+                <input type="text" id="cedula_usuario" name="cedula_usuario" class="form-control custom-placeholder" placeholder="Ej: 12.345.678" inputmode="numeric" pattern="(?:[0-9]{7,8}|[0-9]{1,2}[.][0-9]{3}[.][0-9]{3})" required maxlength="10">
+                <small class="form-text text-muted">Ingresa 7 u 8 dígitos; los puntos se agregan automáticamente.</small>
               </div>
             </div>
             <div class="col-md-6 mb-3">

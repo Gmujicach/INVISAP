@@ -51,10 +51,10 @@ function triggerUsuariosDashboard() {
               <td>${u.email_user}</td>
               <td class="text-center">
                 <div class="d-flex justify-content-center gap-2">
-                  <a href="/users/edit/${u.id}" class="btn btn-warning btn-icon-only" title="Modificar">
+                  <a href="/users/edit/${u.id}" class="btn btn-warning btn-icon-only" data-rbac-module="usuarios" data-rbac-action="editar" title="Modificar">
                     <i class="bi bi-pencil-square text-white"></i>
                   </a>
-                  <button type="button" onclick="eliminarUsuario('${u.id}')" class="btn btn-danger btn-icon-only" title="Eliminar">
+                  <button type="button" onclick="eliminarUsuario('${u.id}')" class="btn btn-danger btn-icon-only" data-rbac-module="usuarios" data-rbac-action="eliminar" title="Eliminar">
                     <i class="bi bi-trash3"></i>
                   </button>
                 </div>
@@ -65,12 +65,12 @@ function triggerUsuariosDashboard() {
     const content = `
       <div class="dashboard-section">
         <h4 class="fw-bold mb-4" style="color: #08b324;"><i class="bi bi-person-plus-fill me-2"></i>Registrar</h4>
-        <form action="/saved-register" method="POST" data-ajax-follow-redirect>
+        <form action="/saved-register" method="POST" data-ajax-follow-redirect data-rbac-module="usuarios" data-rbac-action="crear">
           <div class="mb-3"><label class="form-label">Nombre</label><input type="text" name="nombre" class="form-control" placeholder="Ej: Juan Pérez" pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ0-9_.\\-\\s]{3,50}" minlength="3" maxlength="50" required></div>
-          <div class="mb-3"><label class="form-label">Cédula</label><input type="text" name="cedula_usuario" class="form-control" pattern="[0-9]{7,10}" maxlength="10" required></div>
+          <div class="mb-3"><label class="form-label">Cédula</label><input type="text" name="cedula_usuario" class="form-control" placeholder="Ej: 12.345.678" inputmode="numeric" pattern="(?:[0-9]{7,8}|[0-9]{1,2}[.][0-9]{3}[.][0-9]{3})" maxlength="10" required><small class="form-text text-muted">Ingresa 7 u 8 dígitos; los puntos se agregan automáticamente.</small></div>
           <div class="mb-3"><label class="form-label">Email</label><input type="email" name="correo" class="form-control" required></div>
           <div class="mb-4"><label class="form-label">Clave</label><input type="password" name="pass_user" class="form-control" minlength="8" maxlength="12" pattern="(?=.*[A-Za-zÁÉÍÓÚáéíóúÑñ])(?=.*[^A-Za-z0-9ÁÉÍÓÚáéíóúÑñ]).{8,12}" required></div>
-          <button type="submit" class="btn w-100 text-white" style="background-color: #08b324;">Registrar</button>
+          <button type="submit" class="btn w-100 text-white" data-rbac-module="usuarios" data-rbac-action="crear" style="background-color: #08b324;">Registrar</button>
         </form>
       </div>
       <div class="dashboard-section">

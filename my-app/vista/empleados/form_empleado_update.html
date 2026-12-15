@@ -23,7 +23,7 @@
         </div>
         <div class="card-body pt-4">
           <!-- Formulario con Fetch/AJAX -->
-           <form id="formEmpleadoUpdate" class="needs-validation" novalidate>
+           <form id="formEmpleadoUpdate" class="needs-validation" novalidate data-rbac-module="empleados" data-rbac-action="editar">
             <input type="hidden" name="id_empleado" value="{{ empleado.id_empleados }}">
 
             <p class="text-uppercase text-xs font-weight-bolder opacity-7 mb-3">

@@ -221,7 +221,7 @@
                 </li>
                 <li class="list-group-item d-flex justify-content-between">
                   <span class="text-muted">Cédula</span>
-                  <span>{{ detalle.cedula_persona or 'N/A' }}</span>
+                  <span>{{ detalle.cedula_persona|cedula or 'N/A' }}</span>
                 </li>
                 <li class="list-group-item d-flex justify-content-between">
                   <span class="text-muted">Teléfono</span>

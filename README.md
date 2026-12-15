@@ -108,12 +108,21 @@ mysql -u root -p < my-app/BD/invilara_seguridad.sql
 
 Los scripts crean las bases `invilara` e `invilara_seguridad`. Asegúrate de que el usuario de MySQL configurado para la aplicación tenga acceso a ambas.
 
+Para instalaciones existentes, haz primero un respaldo y aplica la migración sobre la base `invilara` antes de iniciar la aplicación:
+
+```bash
+mysql -u root -p invilara < my-app/BD/migrations/20261214_cedula_persona_text.sql
+```
+
+La migración convierte la cédula de persona a texto para conservar ceros iniciales; no elimina registros ni puede reconstruir ceros que el tipo numérico anterior ya hubiera descartado. No es necesario aplicarla a bases nuevas creadas con el esquema actualizado.
+
 ### 5. Configurar el entorno
 
 Copia `my-app/.env.example` como `my-app/.env` y configura los datos de conexión a MySQL, las claves de la aplicación y los datos de correo necesarios para la recuperación de contraseña. Por ejemplo:
 
 ```dotenv
 DB_HOST=localhost
+DB_PORT=3306
 DB_USER=tu_usuario
 DB_PASSWORD=tu_contraseña
 DB_NAME=invilara
@@ -126,9 +135,13 @@ RECAPTCHA_SECRET_KEY=tu_clave_secreta_de_recaptcha
 SESSION_COOKIE_SECURE=false
 ```
 
+El módulo de respaldos localiza `mysqldump`/`mysql` (o sus equivalentes de MariaDB) desde `PATH`; en Linux también comprueba `/usr/bin/mysqldump` y `/usr/bin/mysql`, y en Windows busca las versiones instaladas bajo Laragon. Si los ejecutables están en otra ubicación, configura `MYSQLDUMP_PATH` y `MYSQL_PATH` en `.env`; `LARAGON_ROOT` permite indicar una instalación de Laragon no estándar.
+
 Configura `RECAPTCHA_SITE_KEY` y `RECAPTCHA_SECRET_KEY` como el par de claves de reCAPTCHA v2 (checkbox) para los dominios donde se publica la aplicación.
 Genera valores propios para las claves y completa `MAIL_USERNAME` y `MAIL_PASSWORD` si vas a utilizar el envío de correos. No publiques credenciales reales ni secretos en el repositorio.
 Si modificas `my-app/.env` mientras la aplicación está ejecutándose, detén y vuelve a iniciar `python run.py` para que Flask cargue los nuevos valores.
+
+Los respaldos individuales son archivos SQL importables desde phpMyAdmin; el respaldo completo es un ZIP que contiene un `.sql` por cada base. Los archivos se guardan bajo `my-app/instance/respaldos_bd/`, fuera de los recursos estáticos públicos. La restauración requiere Administrador o Super Usuario y guarda copias preventivas de las bases afectadas antes de aplicar cambios.
 
 ### 6. Iniciar la aplicación
 

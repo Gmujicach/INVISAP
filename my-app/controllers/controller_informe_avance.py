@@ -5,7 +5,7 @@ from flask import Blueprint, render_template, request, flash, redirect, url_for,
 from models.model_informe_avance import InformeAvanceModel
 from models.model_empleados import EmpleadoModel
 from services.bitacora_service import BitacoraService
-from models.model_notificacion import notificar_a_roles
+from services.notificacion_flujo_service import notificar_informe_creado
 from werkzeug.utils import secure_filename
 import os
 
@@ -301,17 +301,10 @@ def api_crear_informe():
                 f'Informe #{nuevo_id} creado por {session.get("nombre", "")}'
             )
 
-            # Notificar a los roles responsables de informes de avance
+            # Flujo: el informe nuevo se avisa a Publicaciones, porque la
+            # publicación se crea a partir de un informe (siguiente paso)
             try:
-                notificar_a_roles(
-                    ['Gerente'],
-                    'Informes de Avance',
-                    'Nuevo informe de avance',
-                    f'Se registró el informe de avance #{nuevo_id}',
-                    enlace='/inf_avance_obra',
-                    creado_por=session.get('name_surname') or session.get('nombre') or '',
-                    creado_por_id=session.get('id')
-                )
+                notificar_informe_creado(nuevo_id, data, session)
             except Exception as e:
                 print(f"[api_crear_informe] Error al notificar: {e}")
 
@@ -597,7 +590,10 @@ def form_registrar_informe():
                 session, 'Informes de Avance', 'CREAR',
                 f'Informe #{nuevo_id} creado'
             )
-            
+
+            # Flujo: el informe nuevo se avisa a Publicaciones (siguiente paso)
+            notificar_informe_creado(nuevo_id, data, session)
+
             flash('Informe registrado correctamente', 'success')
         else:
             flash('Error al guardar el informe', 'error')

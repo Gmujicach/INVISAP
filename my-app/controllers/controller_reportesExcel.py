@@ -8,6 +8,7 @@ import os
 import datetime
 from models.model_reportesExcel import ReporteExcelModel
 from services.bitacora_service import BitacoraService
+from services.cedula_service import formatear_cedula
 
 reporte_excel_bp = Blueprint('reporte_excel_bp', __name__, template_folder='../vista')
 modelo_reporte = ReporteExcelModel()
@@ -319,7 +320,9 @@ def generarReporteExcel():
             for reg in data:
                 for col_num, field in enumerate(mod_config['fields'], 1):
                     val = reg.get(field, '')
-                    if field in date_fields and val:
+                    if 'cedula' in field.lower() and val is not None:
+                        val = formatear_cedula(val)
+                    elif field in date_fields and val:
                         val = str(val)
                     elif isinstance(val, datetime.datetime):
                         val = val.strftime('%d/%m/%Y %H:%M')

@@ -6,6 +6,7 @@ from datetime import datetime, date
 
 from models.model_reportesPDF import ReportePDFModel
 from services.bitacora_service import BitacoraService
+from services.cedula_service import formatear_cedula
 from reportlab.lib.pagesizes import letter, landscape
 from reportlab.lib.units import inch
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, PageBreak
@@ -302,7 +303,9 @@ def generarReportePDF():
                 valores = []
                 for field in mod_config['fields']:
                     val = row.get(field, '')
-                    if val is None:
+                    if 'cedula' in field.lower() and val is not None:
+                        val = formatear_cedula(val)
+                    elif val is None:
                         val = ''
                     elif isinstance(val, datetime):
                         val = val.strftime('%d/%m/%Y %I:%M:%S %p')

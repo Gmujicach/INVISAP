@@ -5,6 +5,7 @@ Implementa encapsulamiento, validaciones Regex, borrado lógico y relación con 
 import re
 from datetime import datetime
 from models.base_model import BaseModel
+from services.cedula_service import normalizar_cedula
 
 
 class EmpleadoModel(BaseModel):
@@ -14,7 +15,6 @@ class EmpleadoModel(BaseModel):
     _RE_NOMBRE = re.compile(r'^[A-ZñÑa-záéíóúÁÉÍÓÚ\s]{3,45}$')
     _RE_GERENCIA = re.compile(r'^[A-ZñÑa-záéíóúÁÉÍÓÚ\s]{5,45}$')
     _RE_FECHA = re.compile(r'^\d{4}-\d{2}-\d{2}$')
-    _RE_CEDULA = re.compile(r'^\d{7,8}$')
     _RE_TELEFONO = re.compile(r'^\d{10,11}$')
     _RE_CORREO = re.compile(r'^[\w._%+\-]+@[\w.\-]+\.[a-zA-Z]{2,}$')
     
@@ -100,9 +100,7 @@ class EmpleadoModel(BaseModel):
     
     def set_cedula_persona(self, valor):
         """Valida y establece la cédula."""
-        if not self._validar_cedula(valor):
-            raise ValueError("Cédula inválida. Debe tener 7-8 dígitos.")
-        self.__cedula_persona = int(''.join(filter(str.isdigit, str(valor))))
+        self.__cedula_persona = normalizar_cedula(valor)
     
     def get_estado(self):
         return self.__estado
@@ -128,7 +126,11 @@ class EmpleadoModel(BaseModel):
     
     def _validar_cedula(self, cedula: str) -> bool:
         """Valida la cédula con Regex."""
-        return bool(self._RE_CEDULA.match(str(cedula).strip()))
+        try:
+            normalizar_cedula(cedula)
+            return True
+        except ValueError:
+            return False
     
     def _validar_telefono(self, telefono: str) -> bool:
         """Valida el teléfono con Regex."""

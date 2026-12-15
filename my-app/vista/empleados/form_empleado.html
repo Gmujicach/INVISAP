@@ -21,7 +21,7 @@
         </div>
         <div class="card-body pt-4">
           <!-- Formulario con Fetch/AJAX - SIN onsubmit en el HTML -->
-          <form id="formEmpleado" class="needs-validation" novalidate>
+          <form id="formEmpleado" class="needs-validation" novalidate data-rbac-module="empleados" data-rbac-action="crear">
             
             <p class="text-uppercase text-xs font-weight-bolder opacity-7 mb-3">
               <i class="bi bi-person-vcard me-2"></i>Datos Laborales
@@ -76,10 +76,10 @@
               <div class="col-md-4">
                 <label class="form-label fw-medium"><i class="bi bi-card-text me-1"></i>Cédula de Identidad</label>
 <input type="text" name="cedula_empleado" class="form-control custom-placeholder" 
-                        placeholder="Ej: 12345678" required 
-                        pattern="^\d{7,8}$"
-                        minlength="7" maxlength="8">
-                <div class="invalid-feedback">Cédula obligatoria (7-8 dígitos).</div>
+                        placeholder="Ej: 12.345.678" required
+                        pattern="(?:[0-9]{7,8}|[0-9]{1,2}[.][0-9]{3}[.][0-9]{3})"
+                        minlength="7" maxlength="10" inputmode="numeric">
+                <div class="invalid-feedback">Ingresa 7 u 8 dígitos; los puntos se agregan automáticamente.</div>
               </div>
               
               <div class="col-md-4">

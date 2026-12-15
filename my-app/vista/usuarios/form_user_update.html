@@ -28,8 +28,9 @@
               <label for="cedula_usuario" class="form-label">Cédula</label>
               <div class="input-group">
                 <span class="input-group-text"><i class="bi bi-card-text"></i></span>
-                <input type="text" id="cedula_usuario" name="cedula_usuario" class="form-control custom-placeholder" value="{{ usuario.cedula_usuario }}" required maxlength="10">
+                <input type="text" id="cedula_usuario" name="cedula_usuario" class="form-control custom-placeholder" value="{{ usuario.cedula_usuario|cedula }}" placeholder="Ej: 12.345.678" inputmode="numeric" pattern="(?:[0-9]{7,8}|[0-9]{1,2}[.][0-9]{3}[.][0-9]{3})" minlength="7" required maxlength="10">
               </div>
+              <small class="form-text text-muted">Ingresa 7 u 8 dígitos; los puntos se agregan automáticamente.</small>
             </div>
             <div class="col-md-6 mb-3">
               <label for="correo" class="form-label">Correo Electrónico</label>
@@ -71,6 +72,20 @@
                 Ejemplo válido: <code>Invi2026*</code> (8-12 caracteres, letras y al menos 1 símbolo).
               </div>
               <div class="invalid-feedback">Usa de 8 a 12 caracteres, una letra y al menos un símbolo. Ejemplo: <code>Invi2026*</code>.</div>
+              {% if session.get('rol', '')|lower|trim == 'super usuario' %}
+                <small class="form-text text-muted">El cambio requiere confirmar tu contraseña actual.</small>
+              {% elif session.get('rol', '')|lower|trim == 'administrador' %}
+                <small class="form-text text-muted">Para restablecer una contraseña olvidada, selecciona la opción de autorización elevada y confirma tu contraseña actual.</small>
+              {% else %}
+                <small class="form-text text-muted">Solo un Administrador o Super Usuario puede autorizar cambios de contraseña.</small>
+              {% endif %}
+              {% if session.get('rol', '')|lower|trim in ['administrador', 'super usuario'] %}
+                <div class="form-check mt-2">
+                  <input class="form-check-input" type="checkbox" id="restablecimientoPrivilegiado" name="restablecimiento_privilegiado" value="1">
+                  <label class="form-check-label" for="restablecimientoPrivilegiado">Usar contraseña con privilegios elevados</label>
+                  <div class="form-text text-muted">Úsalo si la persona olvidó su clave. Se verificará tu contraseña actual como autorizador.</div>
+                </div>
+              {% endif %}
 
               <!-- Indicador de fortaleza -->
               <div class="password-strength-widget d-none mt-2">
@@ -122,26 +137,26 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button type="button" class="btn btn-warning" id="btnConfirmarEditarSuperForm">Aceptar</button>
+        <button type="button" class="btn btn-warning" id="btnConfirmarEditarSuperForm" data-rbac-module="usuarios" data-rbac-action="editar">Aceptar</button>
       </div>
     </div>
   </div>
 </div>
 
-<div class="modal fade" id="modalAutenticarSuperUsuarioEditar" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+<div class="modal fade" id="modalAutorizarCambioClaveEditar" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header bg-info text-white">
-        <h5 class="modal-title"><i class="bi bi-shield-lock me-2"></i>Autenticación Requerida</h5>
+        <h5 class="modal-title"><i class="bi bi-shield-lock me-2"></i>Autorizar cambio de contraseña</h5>
         <button type="button" class="btn-close-custom" data-bs-dismiss="modal" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
       </div>
       <div class="modal-body">
-        <p>Ingresa tu contraseña actual para autorizar el cambio.</p>
+        <p>Ingresa la contraseña actual de tu cuenta para autorizar el cambio.</p>
                   <div class="mb-3">
-                    <label for="passwordSuperUsuarioEditar" class="form-label">Contraseña actual</label>
+                    <label for="passwordAutorizadorEditar" class="form-label">Tu contraseña actual</label>
                     <div class="input-group input-group-merge">
-                      <input type="password" class="form-control" id="passwordSuperUsuarioEditar" placeholder="Ingresa la contraseña actual" autocomplete="current-password">
-                      <button type="button" class="input-group-text password-toggle-btn border-start-0 border-secondary-subtle px-3 toggle-password-super-editar" style="background-color: #fff; cursor: pointer;">
+                      <input type="password" class="form-control" id="passwordAutorizadorEditar" placeholder="Ingresa tu contraseña actual" autocomplete="current-password">
+                      <button type="button" class="input-group-text password-toggle-btn border-start-0 border-secondary-subtle px-3 toggle-password-autorizador-editar" style="background-color: #fff; cursor: pointer;">
                         <i class="bi bi-eye-slash toggle-icon fs-5 text-muted"></i>
                       </button>
                     </div>
@@ -151,7 +166,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-        <button type="button" class="btn btn-info" id="btnAutenticarSuperForm">Modificar</button>
+        <button type="button" class="btn btn-info" id="btnAutorizarCambioClaveForm">Autorizar y modificar</button>
       </div>
     </div>
   </div>
@@ -205,6 +220,7 @@
             if (rolActual && opt.value === rolActual) opt.selected = true;
             rolSelect.appendChild(opt);
           });
+          rolSelect.dispatchEvent(new Event('change', { bubbles: true }));
         })
         .catch(function() {
           rolSelect.innerHTML = '<option value="">Error al cargar</option>';
@@ -331,15 +347,18 @@
   document.addEventListener('DOMContentLoaded', function() {
     const rolSesion = '{{ session.get("rol", "")|lower|trim }}';
     const esSuperUsuario = rolSesion === 'super usuario';
+    const cuentaEditadaEsSuperUsuario = '{{ usuario.rol|lower|trim|replace(" ", "") }}' === 'superusuario';
 
     const form = document.getElementById('formUpdateUser');
     const passInput = document.getElementById('pass_user');
     const modalConfirmarEl = document.getElementById('modalConfirmarSuperUsuarioEditar');
-    const modalAutenticarEl = document.getElementById('modalAutenticarSuperUsuarioEditar');
-    const passwordAuthInput = document.getElementById('passwordSuperUsuarioEditar');
+    const modalAutenticarEl = document.getElementById('modalAutorizarCambioClaveEditar');
+    const passwordAuthInput = document.getElementById('passwordAutorizadorEditar');
     const passwordActualInput = document.getElementById('passwordActualUpdate');
     const errorAuth = document.getElementById('passwordErrorEditar');
     const helpAuth = document.getElementById('passwordHelpAuth');
+    const esAdministrador = rolSesion === 'administrador';
+    const opcionPrivilegiosElevados = document.getElementById('restablecimientoPrivilegiado');
     const btnSubmit = form ? form.querySelector('button[type="submit"]') : null;
 
     if (!form || !passInput || !modalConfirmarEl || !modalAutenticarEl) return;
@@ -371,12 +390,26 @@
         }
 
         const nuevaPassword = passInput.value.trim();
-        if (!nuevaPassword) return;
+        const usarPrivilegiosElevados = Boolean(opcionPrivilegiosElevados && opcionPrivilegiosElevados.checked);
+        if (!nuevaPassword) {
+          if (usarPrivilegiosElevados) {
+            e.preventDefault();
+            if (typeof createToastNotification === 'function') {
+              createToastNotification('Ingresa la nueva contraseña para usar la autorización con privilegios elevados.', 'error');
+            }
+          }
+          return;
+        }
 
-        if (!esSuperUsuario) {
+        if (!esSuperUsuario && !(esAdministrador && usarPrivilegiosElevados)) {
           e.preventDefault();
           if (typeof createToastNotification === 'function') {
-            createToastNotification('No tienes permisos para cambiar contraseñas. Solo el Super Usuario puede realizar esta acción.', 'error');
+            createToastNotification(
+              esAdministrador
+                ? 'Selecciona "Usar contraseña con privilegios elevados" para autorizar el cambio.'
+                : 'Solo un Administrador o Super Usuario puede autorizar cambios de contraseña.',
+              'error'
+            );
           }
           return;
         }
@@ -395,7 +428,11 @@
         procesando = true;
         if (btnSubmit) btnSubmit.disabled = true;
         e.preventDefault();
-        modalConfirmar.show();
+        if (cuentaEditadaEsSuperUsuario) {
+          modalConfirmar.show();
+        } else {
+          modalAutenticar.show();
+        }
       });
     }
 
@@ -407,7 +444,7 @@
       });
     }
 
-    const btnAutenticar = document.getElementById('btnAutenticarSuperForm');
+    const btnAutenticar = document.getElementById('btnAutorizarCambioClaveForm');
     if (btnAutenticar && passwordAuthInput) {
       btnAutenticar.addEventListener('click', function() {
         passwordAuthInput.classList.remove('is-invalid');
@@ -477,9 +514,9 @@
       });
     }
 
-    document.querySelectorAll('.toggle-password-super-editar').forEach(function(btn) {
+    document.querySelectorAll('.toggle-password-autorizador-editar').forEach(function(btn) {
       btn.addEventListener('click', function() {
-        var input = document.getElementById('passwordSuperUsuarioEditar');
+        var input = document.getElementById('passwordAutorizadorEditar');
         var icon = btn.querySelector('.toggle-icon');
         if (!input || !icon) return;
         var isPassword = input.type === 'password';

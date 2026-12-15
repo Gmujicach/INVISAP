@@ -73,7 +73,7 @@
           <tbody id="tbodyUsuarios">
             {% for usuario in resp_usuariosBD %}
             <tr id="usuario_{{ usuario.id_usuarios }}"
-                data-buscar="{{ usuario.nombre }} {{ usuario.cedula_usuario }} {{ usuario.correo }} {{ usuario.rol }}">
+                data-buscar="{{ usuario.nombre }} {{ usuario.cedula_usuario }} {{ usuario.cedula_usuario|cedula }} {{ usuario.correo }} {{ usuario.rol }}">
               <td>
                 <img src="{{ url_for('static', filename=usuario.avatar) }}"
                      class="rounded-circle"
@@ -82,7 +82,7 @@
                      onerror="this.src='{{ url_for('static', filename='assets/img/avatars/1.png') }}'">
               </td>
               <td><span class="fw-semibold">{{ usuario.nombre }}</span></td>
-              <td>{{ usuario.cedula_usuario }}</td>
+              <td>{{ usuario.cedula_usuario|cedula }}</td>
               <td>{{ usuario.correo }}</td>
               <td>
                 <span class="badge bg-light text-dark border"><i class="bi bi-shield-lock me-1"></i>{{ usuario.rol }}</span>
@@ -317,7 +317,7 @@
               '<span class="badge bg-light text-dark border mt-1"><i class="bi bi-shield-lock me-1"></i>' + (u.rol || '—') + '</span>' +
             '</div>' +
             '<div class="list-group list-group-flush">' +
-              '<div class="list-group-item d-flex justify-content-between"><span class="text-muted">Cédula</span><strong>' + (u.cedula_usuario || '—') + '</strong></div>' +
+              '<div class="list-group-item d-flex justify-content-between"><span class="text-muted">Cédula</span><strong>' + (window.INVISAPCedula ? window.INVISAPCedula.format(u.cedula_usuario) : (u.cedula_usuario || '—')) + '</strong></div>' +
               '<div class="list-group-item d-flex justify-content-between"><span class="text-muted">Correo</span><strong>' + (u.correo || '—') + '</strong></div>' +
               '<div class="list-group-item d-flex justify-content-between"><span class="text-muted">Identificador</span><strong>#' + (u.id_usuarios || '—') + '</strong></div>' +
             '</div>' +
@@ -385,14 +385,13 @@
         headers: { 'X-Requested-With': 'XMLHttpRequest' }
       })
         .then(function (r) { return r.json().then(function (d) { return { status: r.status, datos: d }; }); })
-        .then(function (respuesta) {
+        .then(async function (respuesta) {
           if (respuesta.datos.ok) {
-            Swal.fire({
+            await Swal.fire({
               icon: 'success',
-              title: 'Usuario eliminado',
+              title: '¡Operación Exitosa!',
               text: respuesta.datos.mensaje,
-              timer: 2200,
-              showConfirmButton: false
+              confirmButtonColor: '#0d6efd'
             });
             const fila = document.getElementById('usuario_' + id);
             if (fila) {

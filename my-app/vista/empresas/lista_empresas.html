@@ -190,7 +190,7 @@
         </div>
       </div>
       <div class="modal-footer bg-light text-center d-flex justify-content-center">
-        <button type="button" class="btn rounded-pill btn-primary px-5" id="btnGuardarRequisito">
+        <button type="button" class="btn rounded-pill btn-primary px-5" id="btnGuardarRequisito" data-rbac-module="empresas" data-rbac-action="editar">
           Guardar <i class="bi bi-save ms-1"></i>
         </button>
         <button type="button" class="btn rounded-pill btn-outline-secondary px-4" data-bs-dismiss="modal">
@@ -219,7 +219,7 @@
         </div>
       </div>
       <div class="modal-footer bg-light">
-        <button type="button" class="btn btn-primary px-4" id="btnEditarDesdeDetalleEmpresa">
+        <button type="button" class="btn btn-primary px-4" id="btnEditarDesdeDetalleEmpresa" data-rbac-module="empresas" data-rbac-action="editar">
           <i class="bi bi-pencil-square me-1"></i> Editar empresa
         </button>
         <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">Cerrar</button>
@@ -301,8 +301,8 @@
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             });
             const data = await respuesta.json();
-            if (!respuesta.ok || !data.exito) {
-                throw new Error(data.mensaje || 'No se pudo obtener la empresa.');
+            if (!respuesta.ok || !data.success) {
+                throw new Error(data.message || 'No se pudo obtener la empresa.');
             }
             window.mostrarDetalleEmpresa(data.empresa);
         } catch (error) {

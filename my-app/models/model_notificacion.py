@@ -278,11 +278,50 @@ class NotificacionModel(BaseModel):
             if conn is None:
                 return []
             cursor = conn.cursor(dictionary=True)
-            sql = "SELECT id_usuarios FROM usuarios WHERE rol = %s"
+            sql = "SELECT id_usuarios FROM usuarios WHERE rol = %s AND estado = 1"
             cursor.execute(sql, (rol,))
             return [int(r['id_usuarios']) for r in cursor.fetchall()]
         except Exception as e:
             print(f"[NotificacionModel._sql_ids_por_rol] Error: {e}")
+            return []
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
+    def _sql_ids_por_modulo(self, nombre_modulo):
+        """IDs de usuarios activos cuyo permiso efectivo les permite ver/crear
+        en el módulo indicado (permiso por rol, con override por usuario)."""
+        conn = cursor = None
+        try:
+            conn = self._con()
+            if conn is None:
+                return []
+            cursor = conn.cursor(dictionary=True)
+            sql = """
+                SELECT DISTINCT u.id_usuarios
+                FROM usuarios u
+                JOIN modulos m ON m.nombre = %s AND m.estado = 1
+                LEFT JOIN roles r ON r.nombre = u.rol AND r.estado = 1
+                LEFT JOIN roles_permisos rp
+                       ON rp.id_rol = r.id_rol AND rp.id_modulo = m.id_modulo AND rp.estado = 1
+                LEFT JOIN usuarios_permisos up
+                       ON up.id_usuario = u.id_usuarios AND up.id_modulo = m.id_modulo AND up.estado = 1
+                WHERE u.estado = 1
+                  AND (
+                        u.rol = 'Super Usuario'
+                        OR COALESCE(up.puede_ver, rp.puede_ver, 0) = 1
+                        OR COALESCE(up.puede_crear, rp.puede_crear, 0) = 1
+                      )
+            """
+            cursor.execute(sql, (str(nombre_modulo).strip(),))
+            return [int(r['id_usuarios']) for r in cursor.fetchall()]
+        except Exception as e:
+            print(f"[NotificacionModel._sql_ids_por_modulo] Error: {e}")
             return []
         finally:
             if cursor:
@@ -328,6 +367,9 @@ class NotificacionModel(BaseModel):
     def ids_por_rol(self, rol):
         return self._sql_ids_por_rol(rol)
 
+    def ids_por_modulo(self, nombre_modulo):
+        return self._sql_ids_por_modulo(nombre_modulo)
+
 
 # -----------------------------------------------------------------
 # Funciones auxiliares (fachada global) para usar desde cualquier
@@ -338,19 +380,59 @@ def notificar(id_usuario, modulo, titulo, mensaje, enlace=None, creado_por=None,
     return NotificacionModel().crear(id_usuario, modulo, titulo, mensaje, enlace, creado_por, creado_por_id, creado_por_avatar)
 
 
-def notificar_a_rol(rol, modulo, titulo, mensaje, enlace=None, creado_por=None, creado_por_id=None, creado_por_avatar=None):
+def _es_excluido(uid, excluir_id):
+    if excluir_id is None:
+        return False
+    try:
+        return int(uid) == int(excluir_id)
+    except (TypeError, ValueError):
+        return False
+
+
+def notificar_a_rol(rol, modulo, titulo, mensaje, enlace=None, creado_por=None, creado_por_id=None, creado_por_avatar=None, excluir_id=None):
     """Crea una notificación para todos los usuarios con el rol indicado."""
     modelo = NotificacionModel()
+    creadas = 0
+    vistos = set()
     for uid in modelo.ids_por_rol(rol):
-        modelo.crear(uid, modulo, titulo, mensaje, enlace, creado_por, creado_por_id, creado_por_avatar)
+        if uid in vistos or _es_excluido(uid, excluir_id):
+            continue
+        vistos.add(uid)
+        if modelo.crear(uid, modulo, titulo, mensaje, enlace, creado_por, creado_por_id, creado_por_avatar):
+            creadas += 1
+    return creadas
 
 
 def notificar_a_roles(roles, modulo, titulo, mensaje, enlace=None, creado_por=None, creado_por_id=None, creado_por_avatar=None, excluir_id=None):
     """Crea una notificación para todos los usuarios de varios roles.
     Si se indica excluir_id, omite a ese usuario (p. ej. el autor de la acción)."""
     modelo = NotificacionModel()
-    for rol in roles:
+    creadas = 0
+    vistos = set()
+    for rol in roles or []:
         for uid in modelo.ids_por_rol(rol):
-            if excluir_id is not None and int(uid) == int(excluir_id):
+            if uid in vistos or _es_excluido(uid, excluir_id):
                 continue
-            modelo.crear(uid, modulo, titulo, mensaje, enlace, creado_por, creado_por_id, creado_por_avatar)
+            vistos.add(uid)
+            if modelo.crear(uid, modulo, titulo, mensaje, enlace, creado_por, creado_por_id, creado_por_avatar):
+                creadas += 1
+    return creadas
+
+
+def notificar_a_modulo(nombre_modulo, modulo, titulo, mensaje, enlace=None, creado_por=None, creado_por_id=None, creado_por_avatar=None, excluir_id=None):
+    """Notifica a los usuarios con permiso efectivo en `nombre_modulo`.
+
+    Es la vía del flujo entre módulos (p. ej. al crearse una solicitud se
+    notifica a quienes pueden actuar en Proyectos), respetando los permisos
+    configurados en roles_permisos/usuarios_permisos. Devuelve el conteo.
+    """
+    modelo = NotificacionModel()
+    creadas = 0
+    vistos = set()
+    for uid in modelo.ids_por_modulo(nombre_modulo):
+        if uid in vistos or _es_excluido(uid, excluir_id):
+            continue
+        vistos.add(uid)
+        if modelo.crear(uid, modulo, titulo, mensaje, enlace, creado_por, creado_por_id, creado_por_avatar):
+            creadas += 1
+    return creadas

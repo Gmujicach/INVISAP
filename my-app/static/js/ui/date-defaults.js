@@ -6,6 +6,8 @@
     }
 
     function defaultDateInput(input) {
+        if (input.closest('[data-invisap-no-auto-date]')) return;
+
         const autoDate = input.dataset.invisapAutoDate;
         if (autoDate) {
             if (input.value === autoDate) {

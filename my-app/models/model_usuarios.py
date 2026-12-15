@@ -6,6 +6,7 @@ Implementa encapsulamiento, validaciones Regex, hash de contraseñas, borrado l�
 import re
 from werkzeug.security import generate_password_hash, check_password_hash
 from models.base_model import BaseModel
+from services.cedula_service import normalizar_cedula
 
 DEFAULT_AVATAR = 'assets/img/avatars/1.png'
 
@@ -17,7 +18,6 @@ class UsuarioModel(BaseModel):
 
     _RE_NOMBRE = re.compile(r'^[\w\s\.\-áéíóúÁÉÍÓÚñÑ]{3,50}$', re.UNICODE)
     _RE_CORREO = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-    _RE_CEDULA = re.compile(r'^[VEJPGvejpg]-\d{7,8}-\d$')
     _RE_AVATAR = re.compile(r'^[\w\/\.\-]{1,100}$')
 
     def __init__(self, id_usuarios=None, nombre=None, correo=None, contrasena=None,
@@ -62,7 +62,7 @@ class UsuarioModel(BaseModel):
         return self.__cedula
 
     def set_cedula(self, valor):
-        self.__cedula = str(valor).strip().upper() if valor else None
+        self.__cedula = normalizar_cedula(valor)
 
     def get_rol(self):
         return self.__rol
@@ -101,13 +101,19 @@ class UsuarioModel(BaseModel):
         return bool(self._RE_CORREO.match(str(valor or '').strip()))
 
     def _validar_cedula(self, valor):
-        return bool(self._RE_CEDULA.match(str(valor or '').strip()))
+        try:
+            normalizar_cedula(valor)
+            return True
+        except ValueError:
+            return False
 
     def _validar_para_registro(self):
         if not self._validar_nombre(self.__nombre):
             raise ValueError("Nombre inválido.")
         if not self._validar_correo(self.__correo):
             raise ValueError("Correo inválido.")
+        if not self._validar_cedula(self.__cedula):
+            raise ValueError("Cédula inválida. Debe tener 7 u 8 dígitos.")
         if not self.__contrasena:
             raise ValueError("La contraseña es obligatoria para nuevos usuarios.")
         if self.__rol not in _ROLES_VALIDOS:
@@ -118,6 +124,8 @@ class UsuarioModel(BaseModel):
             raise ValueError("Nombre inválido.")
         if not self._validar_correo(self.__correo):
             raise ValueError("Correo inválido.")
+        if not self._validar_cedula(self.__cedula):
+            raise ValueError("Cédula inválida. Debe tener 7 u 8 dígitos.")
         if self.__rol not in _ROLES_VALIDOS:
             raise ValueError("Rol inválido.")
 

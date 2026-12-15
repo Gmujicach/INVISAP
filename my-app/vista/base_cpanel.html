@@ -1198,10 +1198,19 @@
       <!-- Tours base: 'home' para el dashboard y 'default' como respaldo universal -->
       <script src="{{ url_for('static', filename='js/tour/home/tour.js') }}"></script>
       <script src="{{ url_for('static', filename='js/tour/default/tour.js') }}"></script>
-      <script src="{{ url_for('static', filename='js/ui/date-defaults.js') }}"></script>
+      <script src="{{ url_for('static', filename='js/ui/date-defaults.js', v='2') }}"></script>
       <script src="{{ url_for('static', filename='js/validaciones_comunes.js') }}"></script>
+      <script src="{{ url_for('static', filename='js/cedula_mask.js') }}"></script>
       <script src="{{ url_for('static', filename='js/validaciones_regex.js') }}"></script>
+      <script>
+        window.INVISAP_RBAC = {{ {
+          'module': modulo_actual,
+          'permissions': permisos_acciones_usuario,
+          'routes': politicas_rutas_rbac
+        }|tojson }};
+      </script>
       {% block customJS %} {% endblock %}
+      <script src="{{ url_for('static', filename='js/rbac_controls.js') }}"></script>
       <!-- Notificaciones: carga, render y acciones -->
       <script src="{{ url_for('static', filename='js/cpanel-utility.js') }}"></script>
       <script src="{{ url_for('static', filename='js/cpanel-notifications.js') }}"></script>

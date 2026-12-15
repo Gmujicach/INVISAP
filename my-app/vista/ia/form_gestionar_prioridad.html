@@ -21,10 +21,10 @@
         </p>
       </div>
       <div class="d-flex gap-2 flex-wrap">
-        <button class="btn btn-ia-clasificar" id="btnClasificarTodo" onclick="clasificarTodo()">
+        <button class="btn btn-ia-clasificar" id="btnClasificarTodo" data-rbac-module="prioridad" data-rbac-action="editar" onclick="clasificarTodo()">
           <i class="bi bi-stars me-1"></i> Clasificar Todo
         </button>
-        <button class="btn btn-ia-actualizar" id="btnActualizarPendientes" onclick="actualizarPendientes()">
+        <button class="btn btn-ia-actualizar" id="btnActualizarPendientes" data-rbac-module="prioridad" data-rbac-action="editar" onclick="actualizarPendientes()">
           <i class="bi bi-arrow-clockwise me-1"></i> Actualizar Pendientes
         </button>
       </div>
@@ -443,7 +443,7 @@
             <a class="btn btn-sm btn-accion btn-accion-editar" href="/prioridad/editar/${r.id_gestion_prioridad}" title="Editar prioridad" aria-label="Editar prioridad">
               <i class="bi bi-pencil-square"></i>
             </a>
-            <button class="btn btn-sm btn-accion btn-accion-detalle" onclick="clasificarNueva(${r.solicitud_id})" ${r.solicitud_id ? '' : 'disabled'} title="Re-clasificar con IA" aria-label="Re-clasificar con IA">
+            <button class="btn btn-sm btn-accion btn-accion-detalle" data-rbac-module="prioridad" data-rbac-action="editar" onclick="clasificarNueva(${r.solicitud_id})" ${r.solicitud_id ? '' : 'disabled'} title="Re-clasificar con IA" aria-label="Re-clasificar con IA">
               <i class="bi bi-cpu"></i>
             </button>
             <button class="btn btn-sm btn-accion btn-accion-eliminar" onclick="eliminarPrioridad(${r.id_gestion_prioridad})" title="Eliminar" aria-label="Eliminar prioridad">

@@ -154,7 +154,7 @@
             <div class="modal-body" id="cuerpoDetalleEmpleado"></div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                <button type="button" class="btn btn-primary" id="btnEditarDesdeDetalleEmpleado">
+                <button type="button" class="btn btn-primary" id="btnEditarDesdeDetalleEmpleado" data-rbac-module="empleados" data-rbac-action="editar">
                     <i class="bi bi-pencil-square me-1"></i> Editar empleado
                 </button>
             </div>
@@ -192,7 +192,7 @@
             '</div>' +
             '<div class="list-group list-group-flush">' +
               '<div class="list-group-item d-flex justify-content-between"><span class="text-muted">Identificador</span><strong>#' + (empleado.id_empleados || '—') + '</strong></div>' +
-              '<div class="list-group-item d-flex justify-content-between"><span class="text-muted">Cédula</span><strong>' + (empleado.cedula_persona || '—') + '</strong></div>' +
+              '<div class="list-group-item d-flex justify-content-between"><span class="text-muted">Cédula</span><strong>' + (window.INVISAPCedula ? window.INVISAPCedula.format(empleado.cedula_persona) : (empleado.cedula_persona || '—')) + '</strong></div>' +
               '<div class="list-group-item d-flex justify-content-between"><span class="text-muted">Gerencia</span><strong>' + (empleado.gerencia_asignada || '—') + '</strong></div>' +
               '<div class="list-group-item d-flex justify-content-between"><span class="text-muted">Fecha de ingreso</span><strong>' + (empleado.fecha_ingreso || '—') + '</strong></div>' +
               '<div class="list-group-item d-flex justify-content-between"><span class="text-muted">Estado</span>' +

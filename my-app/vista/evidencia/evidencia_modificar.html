@@ -16,7 +16,7 @@
                     <h5 class="mb-0 text-warning">Modificar Evidencia</h5>
                 </div>
                 <div class="card-body pt-4">
-                    <form id="formEvidenciasUpdate" onsubmit="actualizarEvidenciasFetch(event)" enctype="multipart/form-data">
+                    <form id="formEvidenciasUpdate" onsubmit="actualizarEvidenciasFetch(event)" enctype="multipart/form-data" data-rbac-module="evidencias" data-rbac-action="editar">
                         <input type="hidden" id="idEvidencia" name="id_evidencia" value="{{ evidencia.id_evidencia }}">
                         <div id="dropZone" class="file-drop-zone">
                             <i class="bi bi-cloud-arrow-up-fill fs-1 text-warning"></i>

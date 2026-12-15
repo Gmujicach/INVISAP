@@ -2,7 +2,9 @@ from flask import render_template, request, flash, redirect, url_for, session, B
 from models.model_usuarios import UsuarioModel
 from werkzeug.security import generate_password_hash, check_password_hash
 from services.bitacora_service import BitacoraService
+from services.cedula_service import normalizar_cedula
 import re
+import logging
 
 # Blueprint for user management
 user_bp = Blueprint('user_bp', __name__, template_folder='../vista/usuarios')
@@ -10,6 +12,12 @@ user_bp = Blueprint('user_bp', __name__, template_folder='../vista/usuarios')
 # instantiate model
 user_model = UsuarioModel()
 PASSWORD_REGEX = re.compile(r'^(?=.*[A-Za-zÁÉÍÓÚáéíóúÑñ])(?=.*[^A-Za-z0-9ÁÉÍÓÚáéíóúÑñ]).{8,12}$')
+
+
+def _es_autorizador_cambio_clave():
+    rol = (session.get('rol') or '').strip().casefold()
+    return rol in {'administrador', 'super usuario'}
+
 
 # ============================================
 # Sistema de Roles y Permisos
@@ -67,6 +75,63 @@ def verificar_permiso_accion(modulo, accion):
     except Exception as e:
         print(f"[UserController] Error verificando permiso de acción: {e}")
         return False
+
+
+def _validar_rol_asignable(nombre_rol):
+    """Impide asignar un rol inactivo, inexistente o más privilegiado que el actor."""
+    nombre_rol = (nombre_rol or '').strip()
+    if not nombre_rol:
+        return None, 'Debe seleccionar un rol activo.', 400
+
+    try:
+        from models.model_seguridad import ModuloModel, RolModel, RolPermisoModel
+
+        rol_objetivo = next(
+            (
+                rol for rol in RolModel().consultar_activos()
+                if (rol.get('nombre') or '').strip().casefold() == nombre_rol.casefold()
+            ),
+            None,
+        )
+        if not rol_objetivo:
+            return None, 'El rol seleccionado no existe o está inactivo.', 400
+
+        nombre_canonico = rol_objetivo.get('nombre')
+        if nombre_canonico.strip().casefold() == 'super usuario':
+            return None, 'No está permitido asignar el rol Super Usuario.', 400
+
+        rol_actor = (session.get('rol') or '').strip()
+        if rol_actor.casefold() == 'super usuario':
+            return nombre_canonico, None, None
+
+        usuario_id = session.get('id') or session.get('id_usuarios')
+        if not usuario_id:
+            return None, 'No se pudo identificar al usuario que asigna el rol.', 403
+
+        permisos = RolPermisoModel()
+        acciones = ('puede_ver', 'puede_crear', 'puede_editar', 'puede_eliminar')
+        for modulo in ModuloModel().consultar_activos():
+            nombre_modulo = modulo.get('nombre')
+            permiso_objetivo = permisos.obtener_permiso(
+                nombre_canonico, None, nombre_modulo
+            ) or {}
+            permiso_actor = permisos.obtener_permiso(
+                rol_actor, usuario_id, nombre_modulo
+            ) or {}
+            if any(
+                bool(permiso_objetivo.get(accion))
+                and not bool(permiso_actor.get(accion))
+                for accion in acciones
+            ):
+                return None, 'No puedes asignar un rol con más permisos que los tuyos.', 403
+
+        return nombre_canonico, None, None
+    except Exception:
+        logging.getLogger('invisap.users').exception(
+            'No se pudo validar el nivel de permisos del rol solicitado.'
+        )
+        return None, 'No se pudo validar el rol. Inténtalo más tarde.', 503
+
 
 def requerir_permiso(modulo):
     """Decorador para requerir permiso de módulo."""
@@ -141,12 +206,27 @@ def register_user():
         flash('Todos los campos son obligatorios.', 'error')
         return render_template('usuarios/form_user.html')
 
+    try:
+        cedula = normalizar_cedula(cedula)
+    except ValueError as ve:
+        if is_async:
+            return jsonify({'success': False, 'message': str(ve)}), 400
+        flash(str(ve), 'error')
+        return render_template('usuarios/form_user.html', nombre=name_surname), 400
+
     # No permitir registrar Super Usuario
     if rol.strip().lower() == 'super usuario':
         if is_async:
             return jsonify({'success': False, 'message': 'No está permitido registrar usuarios con el rol Super Usuario.'}), 400
         flash('🔒 No está permitido registrar usuarios con el rol Super Usuario.', 'error')
         return render_template('usuarios/form_user.html', nombre=name_surname)
+
+    rol, error_rol, codigo_error_rol = _validar_rol_asignable(rol)
+    if error_rol:
+        if is_async:
+            return jsonify({'success': False, 'message': error_rol}), codigo_error_rol
+        flash(error_rol, 'error')
+        return render_template('usuarios/form_user.html', nombre=name_surname), codigo_error_rol
 
     # Validar si ya existe el correo o cédula
     if user_model.validar_duplicados(email_user, cedula):
@@ -218,11 +298,17 @@ def verify_password():
         data = request.get_json(silent=True) or {}
         password = data.get('password')
 
-        if password is None:
+        if not isinstance(password, str) or not password:
             return jsonify({'success': False, 'message': 'Datos incompletos.'}), 400
 
-        if session.get('rol', '').strip().lower() != 'super usuario':
-            return jsonify({'success': False, 'message': 'No tienes permisos para cambiar contraseñas.'}), 403
+        if 'conectado' not in session:
+            return jsonify({'success': False, 'message': 'Sesión no válida.'}), 401
+        if (
+            not _es_autorizador_cambio_clave()
+            or not verificar_permiso('usuarios')
+            or not verificar_permiso_accion('usuarios', 'editar')
+        ):
+            return jsonify({'success': False, 'message': 'No tienes permisos para autorizar cambios de contraseña.'}), 403
 
         try:
             user = user_model.buscar_por_id_con_contrasena(session.get('id'))
@@ -268,13 +354,24 @@ def update_user():
         flash('No tienes permiso para modificar usuarios.', 'error')
         return redirect(url_for('user_bp.list_users'))
 
-    user_id = request.form.get('id_user')
+    try:
+        user_id = int(request.form.get('id_user', ''))
+        if user_id <= 0:
+            raise ValueError
+    except (TypeError, ValueError):
+        mensaje = 'ID de usuario debe ser un entero positivo.'
+        if is_async:
+            return jsonify({'success': False, 'message': mensaje}), 400
+        flash(mensaje, 'error')
+        return redirect(url_for('user_bp.list_users'))
+
     nombre = request.form.get('nombre')
     correo = request.form.get('correo')
     cedula = request.form.get('cedula_usuario')
     rol = request.form.get('rol')
     new_password = request.form.get('pass_user')
     current_password = request.form.get('password_actual')
+    usar_privilegios_elevados = request.form.get('restablecimiento_privilegiado') == '1'
 
     user_to_update = user_model.buscar_por_id(user_id)
     if user_to_update and user_to_update['rol'] == 'Super Usuario':
@@ -292,18 +389,47 @@ def update_user():
 
     if user_to_update and user_to_update['rol'] == 'Super Usuario':
         rol = user_to_update['rol']
+    elif rol:
+        rol, error_rol, codigo_error_rol = _validar_rol_asignable(rol)
+        if error_rol:
+            if is_async:
+                return jsonify({'success': False, 'message': error_rol}), codigo_error_rol
+            flash(error_rol, 'error')
+            return redirect(url_for('user_bp.list_users')), codigo_error_rol
+
+    if usar_privilegios_elevados and not new_password:
+        mensaje = 'Ingresa la nueva contraseña para usar la autorización con privilegios elevados.'
+        if is_async:
+            return jsonify({'success': False, 'message': mensaje}), 400
+        flash(mensaje, 'error')
+        return redirect(url_for('user_bp.list_users'))
 
     if new_password:
-        if session.get('rol', '').strip().lower() != 'super usuario':
+        rol_sesion = (session.get('rol') or '').strip().casefold()
+        if usar_privilegios_elevados:
+            if not _es_autorizador_cambio_clave():
+                mensaje = 'Solo un Administrador o Super Usuario puede autorizar este cambio.'
+                if is_async:
+                    return jsonify({'success': False, 'message': mensaje}), 403
+                flash(mensaje, 'error')
+                return redirect(url_for('user_bp.list_users'))
+        elif rol_sesion != 'super usuario':
+            mensaje = (
+                'Selecciona "Usar contraseña con privilegios elevados" para que un Administrador '
+                'autorice el cambio.'
+                if rol_sesion == 'administrador'
+                else 'Solo un Administrador o Super Usuario puede autorizar cambios de contraseña.'
+            )
             if is_async:
-                return jsonify({'success': False, 'message': 'No tienes permisos para cambiar contraseñas. Solo el Super Usuario puede realizar esta acción.'}), 403
-            flash('No tienes permisos para cambiar contraseñas. Solo el Super Usuario puede realizar esta acción.', 'error')
+                return jsonify({'success': False, 'message': mensaje}), 403
+            flash(mensaje, 'error')
             return redirect(url_for('user_bp.list_users'))
 
         if not current_password:
+            mensaje = 'Debes confirmar tu contraseña actual para autorizar el cambio.'
             if is_async:
-                return jsonify({'success': False, 'message': 'Debes ingresar la contraseña actual para cambiarla.'}), 400
-            flash('Debes ingresar la contraseña actual para cambiarla.', 'error')
+                return jsonify({'success': False, 'message': mensaje}), 400
+            flash(mensaje, 'error')
             return redirect(url_for('user_bp.list_users'))
 
         logged_user = user_model.buscar_por_id_con_contrasena(session.get('id'))
@@ -322,11 +448,18 @@ def update_user():
 
     try:
         if user_model.actualizar(user_id, nombre, correo, cedula, rol, new_password if new_password else None):
+            detalle_accion = (
+                f'Restableció la contraseña con autorización privilegiada para el usuario ID: {user_id}'
+                if usar_privilegios_elevados
+                else f'Actualizó el usuario ID: {user_id}'
+            )
             BitacoraService.registrar_accion(
                 session, 'Usuarios', 'EDITAR',
-                f'Actualizó el usuario ID: {user_id}'
+                detalle_accion
             )
-            if new_password and user_to_update and user_to_update['rol'] == 'Super Usuario':
+            if usar_privilegios_elevados:
+                msg = 'Contraseña restablecida y usuario actualizado correctamente.'
+            elif new_password and user_to_update and user_to_update['rol'] == 'Super Usuario':
                 msg = 'La contraseña del Super Usuario se modificó correctamente.'
             else:
                 msg = 'Usuario actualizado correctamente.'
@@ -334,7 +467,9 @@ def update_user():
             if is_async:
                 return jsonify({'success': True, 'message': msg, 'redirect': url_for('user_bp.list_users')}), 200
             
-            if new_password and user_to_update and user_to_update['rol'] == 'Super Usuario':
+            if usar_privilegios_elevados:
+                flash('Contraseña restablecida y usuario actualizado correctamente.', 'success')
+            elif new_password and user_to_update and user_to_update['rol'] == 'Super Usuario':
                 flash('La contraseña del Super Usuario se modificó correctamente.', 'success')
             else:
                 flash('Usuario actualizado correctamente.', 'success')

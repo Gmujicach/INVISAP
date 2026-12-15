@@ -34,26 +34,45 @@ def _model_without_constructor(**kwargs):
 
 
 def test_constructor_getters_y_setters():
-    usuario = UsuarioModel(3, 'Ana', 'ana@example.test', 'hash', '123', 'Admin', 'foto.png')
+    usuario = UsuarioModel(3, 'Ana', 'ana@example.test', 'hash', '12345678', 'Admin', 'foto.png')
     assert (usuario.get_id(), usuario.get_nombre(), usuario.get_correo()) == (
         3, 'Ana', 'ana@example.test',
     )
     assert (usuario.get_contrasena(), usuario.get_cedula(), usuario.get_rol(), usuario.get_avatar()) == (
-        'hash', '123', 'Admin', 'foto.png',
+        'hash', '12345678', 'Admin', 'foto.png',
     )
 
     usuario.set_nombre('Eva')
     usuario.set_correo('eva@example.test')
     usuario.set_contrasena('nuevo-hash')
-    usuario.set_cedula('456')
+    usuario.set_cedula('12.345.678')
     usuario.set_rol('Usuario')
     usuario.set_avatar('nuevo.png')
     assert (usuario.get_nombre(), usuario.get_correo(), usuario.get_contrasena()) == (
         'Eva', 'eva@example.test', 'nuevo-hash',
     )
     assert (usuario.get_cedula(), usuario.get_rol(), usuario.get_avatar()) == (
-        '456', 'Usuario', 'nuevo.png',
+        '12345678', 'Usuario', 'nuevo.png',
     )
+
+
+@pytest.mark.parametrize(
+    ('cedula', 'expected'),
+    [
+        ('12345678', True),
+        ('1234567', True),
+        ('123456', False),
+        ('123456789', False),
+        ('12.345.678', True),
+        ('1.234.567', True),
+        ('12.34.567', False),
+        ('V-12345678-1', False),
+    ],
+)
+def test_validar_cedula_usuario_acepta_siete_u_ocho_digitos_raw_o_formateados(cedula, expected):
+    usuario = UsuarioModel.__new__(UsuarioModel)
+
+    assert usuario._validar_cedula(cedula) is expected
 
 
 @pytest.mark.parametrize(
@@ -147,20 +166,22 @@ def test_incluir_guarda_datos_con_hash_y_usa_rol_por_defecto(monkeypatch):
     with patch('models.model_usuarios.generate_password_hash', return_value='hashed') as hash_password, \
             patch.object(usuario, '_UsuarioModel__registrar_db', return_value=True) as registrar:
         assert usuario.incluir({
-            'nombre': 'Ana', 'correo': 'ana@example.test', 'cedula_usuario': '10',
+            'nombre': 'Ana', 'correo': 'ana@example.test', 'cedula_usuario': '12.345.678',
             'pass_user': 'secreto',
         }) is True
 
     hash_password.assert_called_once_with('secreto')
     registrar.assert_called_once_with()
     assert (usuario.get_nombre(), usuario.get_correo(), usuario.get_cedula(), usuario.get_rol()) == (
-        'Ana', 'ana@example.test', '10', 'Usuario',
+        'Ana', 'ana@example.test', '12345678', 'Usuario',
     )
     assert usuario.get_contrasena() == 'hashed'
 
     usuario = _model_without_constructor()
     with patch.object(usuario, '_UsuarioModel__registrar_db', return_value=False) as registrar:
-        assert usuario.incluir({'nombre': 'Beto', 'rol': None}) is False
+        assert usuario.incluir({
+            'nombre': 'Beto', 'cedula_usuario': '1234567', 'rol': None,
+        }) is False
     registrar.assert_called_once_with()
     assert usuario.get_contrasena() is None
     assert usuario.get_rol() is None
@@ -170,26 +191,26 @@ def test_actualizar_hashes_password_opcional_y_actualiza_campos(monkeypatch):
     usuario = _model_without_constructor()
     with patch('models.model_usuarios.generate_password_hash', return_value='hashed') as hash_password, \
             patch.object(usuario, '_UsuarioModel__actualizar_db', return_value=True) as actualizar_db:
-        assert usuario.actualizar(4, 'Ana', 'ana@example.test', '11', 'Admin', password='plain') is True
+        assert usuario.actualizar(4, 'Ana', 'ana@example.test', '12.345.678', 'Admin', password='plain') is True
 
     hash_password.assert_called_once_with('plain')
     actualizar_db.assert_called_once_with()
     assert usuario.get_id() == 4
     assert (usuario.get_nombre(), usuario.get_correo(), usuario.get_cedula(), usuario.get_rol()) == (
-        'Ana', 'ana@example.test', '11', 'Admin',
+        'Ana', 'ana@example.test', '12345678', 'Admin',
     )
     assert usuario.get_contrasena() == 'hashed'
 
     with patch.object(usuario, '_UsuarioModel__actualizar_db', return_value=False):
-        assert usuario.actualizar(5, 'Eva', 'e@example.test', '12', 'Usuario') is False
+        assert usuario.actualizar(5, 'Eva', 'e@example.test', '1234567', 'Usuario') is False
     assert usuario.get_contrasena() is None
 
 
 @pytest.mark.parametrize(
     ('method', 'sql_part', 'values', 'rowcount', 'expected'),
     [
-        ('_UsuarioModel__registrar_db', 'INSERT INTO usuarios', ('Ana', 'a@b.test', 'hash', '9', 'Admin'), 1, True),
-        ('_UsuarioModel__actualizar_db', 'UPDATE usuarios SET', ('Ana', 'a@b.test', '9', 'Admin', 'hash', 6), 1, True),
+        ('_UsuarioModel__registrar_db', 'INSERT INTO usuarios', ('Ana', 'a@b.test', 'hash', '12345678', 'Admin'), 1, True),
+        ('_UsuarioModel__actualizar_db', 'UPDATE usuarios SET', ('Ana', 'a@b.test', '12345678', 'Admin', 'hash', 6), 1, True),
     ],
 )
 def test_db_insert_y_update_ejecutan_sql_commit_y_limpieza(
@@ -200,7 +221,7 @@ def test_db_insert_y_update_ejecutan_sql_commit_y_limpieza(
     usuario = _model_without_constructor(
         id_usuarios=6 if method == '_UsuarioModel__actualizar_db' else None,
         nombre='Ana', correo='a@b.test',
-        contrasena='hash', cedula='9', rol='Admin',
+        contrasena='hash', cedula='12345678', rol='Admin',
     )
     monkeypatch.setattr(usuario, 'obtener_conexion_seguridad', lambda: connection)
 
@@ -219,14 +240,14 @@ def test_update_sin_password_omite_columna_y_devuelve_false_si_no_hay_cambios(mo
     cursor.rowcount = 0
     usuario = _model_without_constructor(
         id_usuarios=6, nombre='Ana', correo='a@b.test',
-        cedula='9', rol='Admin',
+        cedula='12345678', rol='Admin',
     )
     monkeypatch.setattr(usuario, 'obtener_conexion_seguridad', lambda: connection)
 
     assert usuario._UsuarioModel__actualizar_db() is False
     sql, params = cursor.execute.call_args.args
     assert 'contrasena' not in sql
-    assert params == ('Ana', 'a@b.test', '9', 'Admin', 6)
+    assert params == ('Ana', 'a@b.test', '12345678', 'Admin', 6)
     connection.commit.assert_called_once_with()
 
 

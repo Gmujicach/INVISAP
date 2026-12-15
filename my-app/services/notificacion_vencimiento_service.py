@@ -64,9 +64,9 @@ def notificar_obras_por_vencer(dias_ventana: int = 7, roles=None) -> int:
         dias = item['dias']
         titulo = obra.get('titulo_obra') or f"Obra #{obra.get('id_obra')}"
         if dias == 0:
-            mensaje = f"¡La obra '{titulo}' culmina hoy ({item['fecha_fin']})!"
+            mensaje = f"¡Atención! La obra '{titulo}' culmina hoy ({item['fecha_fin']}). Registra su inspección final o su publicación."
         else:
-            mensaje = f"La obra '{titulo}' culmina en {dias} día(s) ({item['fecha_fin']})."
+            mensaje = f"La obra '{titulo}' culmina en {dias} día(s) ({item['fecha_fin']}). Planifica su inspección y publicación antes de esa fecha."
         try:
             ok = notificar_a_roles(
                 roles, 'Obras',
@@ -75,8 +75,7 @@ def notificar_obras_por_vencer(dias_ventana: int = 7, roles=None) -> int:
                 enlace='/gestionar-obras',
                 creado_por='Sistema'
             )
-            if ok is not False:
-                creadas += 1
+            creadas += ok if isinstance(ok, int) else 1
         except Exception as e:
             print(f"[vencimiento] Error al notificar obra: {e}")
     return creadas

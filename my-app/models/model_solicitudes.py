@@ -5,16 +5,16 @@ Refactorizado con encapsulamiento, getters/setters y validaciones Regex.
 import re
 from datetime import datetime
 from models.base_model import BaseModel
+from services.cedula_service import normalizar_cedula
 
 
 class SolicitudModel(BaseModel):
     """Repositorio y entidad de solicitudes."""
 
-    __RE_CEDULA = re.compile(r'^\d{7,10}$')
     __RE_TELEFONO = re.compile(r'^(0414|0424|0412|0416|0426|0251)-?\d{7}$')
     __RE_CORREO = re.compile(r'^[\w._%+\-]+@[\w.\-]+\.[a-zA-Z]{2,}$')
     __RE_TEXTO = re.compile(r'^[\w\s\.,\-áéíóúÁÉÍÓÚñÑ]{2,100}$', re.UNICODE)
-    __RE_PROBLEMATICA = re.compile(r'^[\w\s\.,\!\?\-áéíóúÁÉÍÓÚñÑ]{15,500}$', re.UNICODE)
+    __RE_PROBLEMATICA = re.compile(r'^[\w\s\.,\!\?\-\[\]\(\)áéíóúÁÉÍÓÚñÑ]{15,500}$', re.UNICODE)
 
     TIPOS_SOLICITANTE_VALIDOS = {'Comunidad', 'Institucion', 'Particular'}
     ESTATUS_VALIDOS = {'Pendiente', 'En Proceso', 'Completada', 'Procesada', 'PENDIENTE'}
@@ -125,8 +125,7 @@ class SolicitudModel(BaseModel):
         else:
             raise ValueError("Tipo de solicitud desconocido.")
 
-        if not self.__RE_CEDULA.match(str(cedula)):
-            raise ValueError("Cédula inválida. Debe tener entre 7 y 10 dígitos numéricos sin puntos ni guiones.")
+        cedula = normalizar_cedula(cedula)
             
         if not self.__RE_CORREO.match(correo):
             raise ValueError("Formato de correo electrónico inválido.")
@@ -211,7 +210,7 @@ class SolicitudModel(BaseModel):
                 INSERT INTO persona (id_persona, cedula_persona, direccion, parroquia, municipio, telefono, correo)
                 VALUES (%s, %s, %s, %s, %s, %s, %s)
             """
-            cedula = int(''.join(filter(str.isdigit, str(datos['cedula_persona']))) or 0)
+            cedula = normalizar_cedula(datos['cedula_persona'])
             try:
                 cursor.execute(sql, (
                     siguiente_id, cedula, datos['direccion'], datos['parroquia'],

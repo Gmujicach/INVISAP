@@ -30,7 +30,7 @@
         <h5 class="mb-0 text-primary fw-bold">GESTIÓN DE PROYECTOS</h5>
       </div>
       <div class="col-md-6 text-end">
-        <button class="btn btn-primary btn-sm px-3" type="button" data-bs-toggle="modal" data-bs-target="#modalRegistrarProyecto">
+        <button class="btn btn-primary btn-sm px-3" type="button" data-bs-toggle="modal" data-bs-target="#modalRegistrarProyecto" data-rbac-module="proyectos" data-rbac-action="crear">
           <i class="bx bx-plus"></i> Registrar Proyectos
         </button>
       </div>
@@ -273,7 +273,7 @@
         </div>
 
         <div class="modal-footer bg-light text-center d-flex justify-content-center">
-          <button type="button" id="btnGuardarProyecto" class="btn rounded-pill btn-primary px-5">
+          <button type="button" id="btnGuardarProyecto" class="btn rounded-pill btn-primary px-5" data-rbac-module="proyectos" data-rbac-action="crear">
     Registrar <i class="bx bx-save ms-1"></i>
 </button>
           <button type="button" class="btn rounded-pill btn-outline-secondary px-4" data-bs-dismiss="modal">

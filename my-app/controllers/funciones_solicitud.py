@@ -6,6 +6,7 @@ from models.model_solicitudes import SolicitudModel
 from services.bitacora_service import BitacoraService
 from services.ia_prioridad_service import priorizar_solicitud_async
 from models.model_notificacion import notificar_a_roles
+from services.notificacion_flujo_service import notificar_solicitud_creada, notificar_solicitud_actualizada
 from flask import session
 
 
@@ -53,6 +54,8 @@ def crear_solicitud(datos_formulario: dict, session: dict | None = None) -> dict
                 'Solicitud creada desde el sistema'
             )
             priorizar_solicitud_async(nuevo_id, datos_formulario.get('tipo_solicitud'))
+            # Flujo: la solicitud nueva se avisa a Proyectos (módulo siguiente)
+            notificar_solicitud_creada(nuevo_id, datos_formulario, session)
             return {'success': True, 'id': nuevo_id, 'message': 'Solicitud registrada. Priorización en proceso.'}
         return {'success': False, 'message': 'Error en la base de datos al guardar.'}
     except ValueError as e:
@@ -84,25 +87,20 @@ def actualizar_solicitud(id_solicitud, datos_formulario: dict, session: dict | N
             )
             estatus = datos_formulario.get('estatus') or datos_formulario.get('estatus_solicitud') or 'Actualizada'
             try:
-                notificar_a_roles(
-                    ['Gerente'],
-                    'Solicitudes',
-                    'Cambio de estado de solicitud',
-                    f'La solicitud #{id_solicitud} cambió a estado: {estatus}',
-                    enlace='/lista-de-solicitudes',
-                    creado_por=session.get('name_surname') or session.get('nombre') or '',
-                    creado_por_id=session.get('id')
-                )
-                # Culminación de la solicitud: al llegar a un estatus final
+                # Flujo: el cambio de estado lo atiende el módulo siguiente (Proyectos)
+                notificar_solicitud_actualizada(id_solicitud, estatus, session)
+                # Culminación de la solicitud: al llegar a un estatus final se
+                # avisa además a la supervisión (Super Usuario/Admin/Gerente)
                 if str(estatus).strip().lower() in ('completada', 'procesada'):
                     notificar_a_roles(
                         ['Super Usuario', 'Administrador', 'Gerente'],
                         'Solicitudes',
                         'Solicitud culminada',
-                        f'La solicitud #{id_solicitud} fue culminada (estado: {estatus}).',
+                        f'La solicitud #{id_solicitud} fue culminada (estado: {estatus}). El flujo Solicitud → Proyecto → Contratación → Obra → Inspección → Publicación quedó cerrado para este registro.',
                         enlace='/lista-de-solicitudes',
                         creado_por=session.get('name_surname') or session.get('nombre') or '',
-                        creado_por_id=session.get('id')
+                        creado_por_id=session.get('id'),
+                        excluir_id=session.get('id')
                     )
             except Exception as e:
                 print(f"[actualizar_solicitud] Error al notificar: {e}")

@@ -5,15 +5,29 @@ import pytest
 from models.model_reportesPDF import ReportePDFModel
 
 
-def test_filtro_pdf_usa_parametro_y_no_interpola_valor():
+def test_filtro_pdf_normaliza_cedula_formateada():
     where, params = [], []
 
     ReportePDFModel()._ReportePDFModel__aplicar_filtros(
-        where, params, {'cedula': "123' OR 1=1 --"}, {'cedula': 'p.cedula_persona'}
+        where, params, {'cedula': '12.345.678'}, {'cedula': 'p.cedula_persona'}
     )
 
     assert where == ['p.cedula_persona LIKE %s']
-    assert params == ["%123' OR 1=1 --%"]
+    assert params == ['%12345678%']
+
+
+def test_filtro_pdf_rechaza_caracteres_no_numericos_en_cedula():
+    where, params = [], []
+
+    with pytest.raises(ValueError, match='filtro de cédula'):
+        ReportePDFModel()._ReportePDFModel__aplicar_filtros(
+            where, params,
+            {'cedula': "123' OR 1=1 --"},
+            {'cedula': 'p.cedula_persona'},
+        )
+
+    assert where == []
+    assert params == []
 
 
 @pytest.mark.parametrize(
@@ -109,3 +123,16 @@ def test_ejecutar_query_libera_recursos_si_consulta_falla():
             modelo._ReportePDFModel__ejecutar_query('SELECT 1')
     cursor.close.assert_called_once_with()
     conexion.close.assert_called_once_with()
+
+
+def test_obras_pdf_enlaza_gravedad_por_solicitud_y_prioridad():
+    modelo = ReportePDFModel()
+    with patch.object(modelo, '_ReportePDFModel__ejecutar_query', return_value=[]) as ejecutar:
+        modelo.obtener_obras()
+
+    query = ejecutar.call_args.args[0]
+    assert 'phs.proyecto_codigo_proyecto = o.gestionar_proyectos_codigo_proyecto' in query
+    assert 'sol.id_solicitudes = phs.solicitudes_id_solicitudes' in query
+    assert 'ghp.prioridad_id_gestion_prioridad = sol.prioridad_id_gestion_prioridad' in query
+    assert 'g.id_gravedad = ghp.gravedad_obra_id_gravedad' in query
+    assert 'g.obra_id_obra' not in query

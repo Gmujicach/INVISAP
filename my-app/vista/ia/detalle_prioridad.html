@@ -183,7 +183,7 @@
                 <li><span class="info-label"><i class="bi bi-hash me-1"></i>ID Solicitud</span><span class="info-value">#{{ detalle.solicitud_id }}</span></li>
                 <li><span class="info-label"><i class="bi bi-person me-1"></i>Solicitante</span><span class="info-value">{{ detalle.nombre_solicitante or 'N/A' }}</span></li>
                 <li><span class="info-label"><i class="bi bi-card-text me-1"></i>Tipo</span><span class="info-value">{{ detalle.tipo_solicitud or 'N/A' }}</span></li>
-                <li><span class="info-label"><i class="bi bi-credit-card me-1"></i>Cédula</span><span class="info-value">{{ detalle.cedula_persona or 'N/A' }}</span></li>
+                <li><span class="info-label"><i class="bi bi-credit-card me-1"></i>Cédula</span><span class="info-value">{{ detalle.cedula_persona|cedula or 'N/A' }}</span></li>
                 <li><span class="info-label"><i class="bi bi-telephone me-1"></i>Teléfono</span><span class="info-value">{{ detalle.telefono or 'N/A' }}</span></li>
                 <li><span class="info-label"><i class="bi bi-envelope me-1"></i>Correo</span><span class="info-value">{{ detalle.correo or 'N/A' }}</span></li>
                 <li><span class="info-label"><i class="bi bi-geo-alt me-1"></i>Dirección</span><span class="info-value">{{ detalle.direccion or 'N/A' }}</span></li>

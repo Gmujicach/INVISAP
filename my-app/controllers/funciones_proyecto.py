@@ -1,5 +1,6 @@
 from models.model_proyecto import ProyectoModel
 from services.bitacora_service import BitacoraService
+from services.notificacion_flujo_service import notificar_proyecto_creado
 from flask import request
 
 
@@ -34,6 +35,17 @@ def registrar_proyecto_controller(datos, session_flask):
                 session_flask, 'Proyectos', 'CREAR',
                 f'Registró un nuevo proyecto con código: {codigo_proy}'
             )
+            # Flujo: el proyecto nuevo se avisa a Contrataciones (siguiente paso)
+            datos_notificacion = dict(datos)
+            try:
+                proyecto_db = modelo.obtener_por_id(codigo_proy) or {}
+                datos_notificacion.update({
+                    k: v for k, v in proyecto_db.items()
+                    if k in ('nombre_proyectista', 'ids_solicitudes', 'estimacion_costo', 'codigo_proyecto')
+                })
+            except Exception:
+                pass
+            notificar_proyecto_creado(datos_notificacion, session_flask)
             return {'success': True, 'message': 'Proyecto registrado correctamente'}
         return {'success': False, 'message': 'Error al registrar el proyecto'}
     except Exception as e:

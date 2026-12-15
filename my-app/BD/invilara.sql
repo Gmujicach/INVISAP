@@ -616,7 +616,7 @@ INSERT INTO `particular` (`id_particular`, `nombre`, `apellido`, `persona_id_per
 
 CREATE TABLE `persona` (
   `id_persona` int NOT NULL,
-  `cedula_persona` bigint NOT NULL,
+  `cedula_persona` varchar(10) NOT NULL,
   `direccion` varchar(200) NOT NULL,
   `parroquia` varchar(45) NOT NULL,
   `municipio` varchar(45) NOT NULL,

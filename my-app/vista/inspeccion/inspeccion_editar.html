@@ -16,7 +16,7 @@
                     <h5 class="mb-0 text-warning">Modificar Inspeccion #{{ inspeccion.id_inspeccion }}</h5>
                 </div>
                 <div class="card-body pt-4">
-                    <form id="formInspeccionUpdate" onsubmit="actualizarInspeccionFetch(event)" class="needs-validation" novalidate>
+                    <form id="formInspeccionUpdate" onsubmit="actualizarInspeccionFetch(event)" class="needs-validation" novalidate data-rbac-module="inspecciones" data-rbac-action="editar">
                         <input type="hidden" name="id_inspeccion" value="{{ inspeccion.id_inspeccion }}">
 
                         <p class="text-uppercase text-xs font-weight-bolder opacity-7 mb-3">

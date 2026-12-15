@@ -236,6 +236,11 @@ def test_estadisticas_obras_agregan_fechas_estado_avance_y_filtro(
     assert len(cursor.execute.call_args_list) == 6
     assert sql_fragment in cursor.execute.call_args_list[0].args[0]
     assert 'o.porcentaje_avance_obra >= %s' in cursor.execute.call_args_list[0].args[0]
+    query = cursor.execute.call_args_list[0].args[0]
+    assert 'phs.proyecto_codigo_proyecto = o.gestionar_proyectos_codigo_proyecto' in query
+    assert 'ghp.prioridad_id_gestion_prioridad = sol.prioridad_id_gestion_prioridad' in query
+    assert 'g.obra_id_obra' not in query
+    assert 'COUNT(DISTINCT o.id_obra)' in query
     assert all(call.args[1] == [40] for call in cursor.execute.call_args_list)
 
 

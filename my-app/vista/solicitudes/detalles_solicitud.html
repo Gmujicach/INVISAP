@@ -23,7 +23,7 @@
               <ul class="list-group list-group-flush">
                 <li class="list-group-item"><strong>Nombre/Comunidad:</strong> {{ detalle_solicitud.nombre_solicitante or 'N/A' }}</li>
                 <li class="list-group-item"><strong>Tipo de Solicitante:</strong> {{ detalle_solicitud.tipo_solicitud or 'N/A' }}</li>
-                <li class="list-group-item"><strong>Cédula:</strong> {{ detalle_solicitud.cedula_persona or 'N/A' }}</li>
+                <li class="list-group-item"><strong>Cédula:</strong> {{ detalle_solicitud.cedula_persona|cedula or 'N/A' }}</li>
                 <li class="list-group-item"><strong>Teléfono:</strong> {{ detalle_solicitud.telefono_solicitante or 'N/A' }}</li>
                 <li class="list-group-item"><strong>Correo:</strong> {{ detalle_solicitud.correo or 'N/A' }}</li>
               </ul>

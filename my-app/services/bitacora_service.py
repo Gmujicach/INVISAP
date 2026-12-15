@@ -28,6 +28,16 @@ class BitacoraService:
         'Informes de Avance', 'Roles y Permisos'
     }
 
+    # Módulos del flujo Solicitud→Proyecto→Contratación→Obra→Inspección→
+    # Publicación: sus acciones ya generan notificaciones informativas
+    # dirigidas al módulo siguiente (notificacion_flujo_service), por lo que
+    # aquí NO se emite la notificación genérica a administradores para
+    # evitar duplicados poco informativos en la pestaña de notificaciones.
+    MODULOS_FLUJO = {
+        'Solicitudes', 'Proyectos', 'Contrataciones', 'Obras',
+        'Inspecciones', 'Informes de Avance', 'Publicaciones',
+    }
+
     # Mapeo de blueprints a nombre legible de módulo
     _BLUEPRINT_A_MODULO = {
         'login_bp': 'Login',
@@ -154,8 +164,9 @@ class BitacoraService:
 
             # Conectar la bitácora con el sistema de notificaciones:
             # las acciones relevantes (no solo lectura) generan una
-            # notificación para los administradores.
-            if resultado and accion != 'VER':
+            # notificación para los administradores, EXCEPTO en los módulos
+            # del flujo, que ya notifican al responsable del siguiente paso.
+            if resultado and accion != 'VER' and modulo not in BitacoraService.MODULOS_FLUJO:
                 try:
                     from models.model_notificacion import notificar_a_roles
                     accion_amigable = {

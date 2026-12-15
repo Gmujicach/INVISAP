@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, request, flash, redirect, url_for, session, jsonify
 from models.model_contratacion import ContratacionModel
+from services.notificacion_flujo_service import notificar_contratacion_creada
 
 contrataciones_bp = Blueprint('contrataciones_bp', __name__)
 
@@ -76,7 +77,11 @@ def procesar_registro():
     
     modelo = ContratacionModel()
     exito, mensaje = modelo.registrar(request.form)
-    
+
+    if exito:
+        # Flujo: la contratación nueva se avisa a Obras (siguiente paso)
+        notificar_contratacion_creada(request.form, session)
+
     if is_async:
         if exito:
             return jsonify({

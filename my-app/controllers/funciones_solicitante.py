@@ -1,5 +1,6 @@
 from conexion.conexionBD import ConexionBD
 from services.bitacora_service import BitacoraService
+from services.cedula_service import normalizar_cedula
 from flask import session
 
 
@@ -9,6 +10,7 @@ class _SolicitanteDatabase(ConexionBD):
 
 def crear_solicitante(datos):
     try:
+        cedula = normalizar_cedula(datos.get('cedula_persona'))
         conexion = _SolicitanteDatabase.obtener_conexion()
         if not conexion: return 0
         cursor = conexion.cursor()
@@ -20,7 +22,7 @@ def crear_solicitante(datos):
             fila = cursor.fetchone()
             siguiente_id = fila[0] if fila else 1
 
-            valores = (siguiente_id, datos.get('cedula_persona'), datos.get('direccion'), datos.get('parroquia'), 
+            valores = (siguiente_id, cedula, datos.get('direccion'), datos.get('parroquia'),
                        datos.get('municipio'), datos.get('telefono'), datos.get('correo'))
 
             cursor.execute(sql, valores)
@@ -28,7 +30,7 @@ def crear_solicitante(datos):
             if cursor.rowcount:
                 BitacoraService.registrar_accion(
                     session, 'Solicitantes', 'CREAR',
-                    f'Registró un solicitante con cédula: {datos.get("cedula_persona")}'
+                    f'Registró un solicitante con cédula: {cedula}'
                 )
             return cursor.rowcount
         finally:
@@ -79,6 +81,7 @@ def obtener_solicitante_por_id(id_persona):
 
 def actualizar_solicitante(datos):
     try:
+        cedula = normalizar_cedula(datos.get('cedula_persona'))
         conexion = _SolicitanteDatabase.obtener_conexion()
         if not conexion: return 0
         cursor = conexion.cursor()
@@ -87,7 +90,7 @@ def actualizar_solicitante(datos):
                      municipio = %s, telefono = %s, correo = %s 
                      WHERE id_persona = %s"""
 
-            valores = (datos.get('cedula_persona'), datos.get('direccion'), datos.get('parroquia'), 
+            valores = (cedula, datos.get('direccion'), datos.get('parroquia'),
                        datos.get('municipio'), datos.get('telefono'), datos.get('correo'), datos.get('id_persona'))
             cursor.execute(sql, valores)
             conexion.commit()

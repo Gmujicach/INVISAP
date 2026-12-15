@@ -55,7 +55,7 @@ def test_cp_ac_sol_02_crear_datos_invalidos_devuelve_400(api_client, authenticat
     datos = {
         'com_nombre': 'Ana',
         'com_apellido': 'Gómez',
-        'com_cedula': '123',          # inválido: debe tener 7-10 dígitos
+        'com_cedula': '123',          # inválido: debe tener exactamente 7 u 8 dígitos
         'com_telefono': '04141234567',
         'com_correo': 'ana@test.com',
         'problematica': 'Calle sin iluminación en zona residencial',

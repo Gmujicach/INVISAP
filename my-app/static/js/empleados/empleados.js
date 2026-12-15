@@ -28,7 +28,7 @@ function renderFilasEmpleados(empleados) {
                         </div>
                         <div>
                             <strong>${e.nombre_empleado}</strong>
-                            ${e.cedula_persona ? `<br><small class="text-muted">CI: ${e.cedula_persona}</small>` : ''}
+                            ${e.cedula_persona ? `<br><small class="text-muted">CI: ${window.INVISAPCedula ? window.INVISAPCedula.format(e.cedula_persona) : e.cedula_persona}</small>` : ''}
                         </div>
                     </div>
                 </td>
@@ -44,13 +44,13 @@ function renderFilasEmpleados(empleados) {
                                 aria-label="Ver empleado">
                             <i class="bi bi-eye"></i>
                         </button>
-                        <button type="button" class="btn btn-sm btn-accion btn-accion-editar"
+                        <button type="button" class="btn btn-sm btn-accion btn-accion-editar" data-rbac-module="empleados" data-rbac-action="editar"
                                 onclick="editarEmpleadoModal(${e.id_empleados})"
                                 title="Editar"
                                 aria-label="Editar empleado">
                             <i class="bi bi-pencil-square"></i>
                         </button>
-                        <button type="button" class="btn btn-sm btn-accion btn-accion-eliminar"
+                        <button type="button" class="btn btn-sm btn-accion btn-accion-eliminar" data-rbac-module="empleados" data-rbac-action="eliminar"
                                 onclick="eliminarEmpleadoJS(${e.id_empleados})"
                                 title="Desactivar"
                                 aria-label="Desactivar empleado">
@@ -90,7 +90,7 @@ async function refrescarListadoEmpleados() {
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         });
         const data = await response.json();
-        if (!data || data.status !== 'success') {
+        if (!data || data.success !== true) {
             throw new Error((data && data.message) || 'Respuesta inválida');
         }
 
@@ -138,7 +138,7 @@ function triggerEmpleadosDashboard() {
               <h5 class="mb-0"><i class="bi bi-person-plus-fill me-2"></i>Registro Rápido de Empleado</h5>
             </div>
             <div class="card-body">
-              <form id="formEmpleadoDashboard" onsubmit="registrarEmpleadoFetchDashboard(event)" class="needs-validation" novalidate>
+              <form id="formEmpleadoDashboard" onsubmit="registrarEmpleadoFetchDashboard(event)" class="needs-validation" novalidate data-rbac-module="empleados" data-rbac-action="crear">
                 
                 <!-- Datos Laborales -->
                 <div class="row g-3">
@@ -195,13 +195,13 @@ function triggerEmpleadosDashboard() {
                     </label>
                     <input type="text" name="cedula_empleado" class="form-control" 
                            placeholder="Ej: 12345678" required 
-                           pattern="^\\d{7,8}$" minlength="7" maxlength="8">
-                    <div class="invalid-feedback">Cédula inválida (7-8 dígitos).</div>
+                           pattern="(?:[0-9]{7,8}|[0-9]{1,2}[.][0-9]{3}[.][0-9]{3})" minlength="7" maxlength="10" inputmode="numeric">
+                    <div class="invalid-feedback">Ingresa 7 u 8 dígitos; los puntos se agregan automáticamente.</div>
                   </div>
                 </div>
                 
                 <div class="mt-4 d-grid">
-                  <button type="submit" class="btn btn-primary" id="btnGuardarDashboard">
+                  <button type="submit" class="btn btn-primary" id="btnGuardarDashboard" data-rbac-module="empleados" data-rbac-action="crear">
                     <i class="bi bi-check-circle me-1"></i>Registrar Empleado
                   </button>
                 </div>

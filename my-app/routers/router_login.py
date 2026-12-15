@@ -38,11 +38,47 @@ def sobre_nosotros():
 @login_bp.route('/', methods=['GET'])
 def inicio():
     if 'conectado' in session:
-        stats = obtener_dashboard_datos()
-        return render_template('home/dashboard.html', 
-                               dataLogin=dataLoginSesion(),
-                               stats=stats,
-                               solicitudes_priorizadas=stats.get('pendientes_priorizadas', []))
+        from controllers.UserController import verificar_permiso
+
+        if verificar_permiso('reportes') and verificar_permiso('solicitudes'):
+            stats = obtener_dashboard_datos()
+            puede_ver_prioridad = verificar_permiso('prioridad')
+            solicitudes_priorizadas = (
+                stats.get('pendientes_priorizadas', []) if puede_ver_prioridad else []
+            )
+            return render_template(
+                'home/dashboard.html',
+                dataLogin=dataLoginSesion(),
+                stats=stats,
+                solicitudes_priorizadas=solicitudes_priorizadas,
+                puede_ver_prioridad=puede_ver_prioridad,
+            )
+
+        destinos_modulos = (
+            ('solicitudes', 'lista_solicitudes'),
+            ('proyectos', 'home_bp.viewFormProyectos'),
+            ('obras', 'obra_bp.vista_gestionar_obras'),
+            ('publicaciones', 'home_bp.lista_publicaciones'),
+            ('contrataciones', 'contrataciones_bp.gestionar_contrataciones'),
+            ('empresas', 'lista_empresas'),
+            ('empleados', 'empleado_bp.list_empleados'),
+            ('inspecciones', 'inspeccion_bp.list_inspecciones'),
+            ('evidencias', 'evidencia_bp.show_listar_evidencias'),
+            ('informes', 'home_bp.viewFormInforme_avan_obras'),
+            ('reportes', 'home_bp.viewFormReportesEstadisticos'),
+            ('gravedad', 'home_bp.viewFormGravedad'),
+            ('prioridad', 'home_bp.viewFormPrioridad'),
+            ('maquinaria', 'home_bp.viewFormMaquinaria'),
+            ('usuarios', 'user_bp.list_users'),
+            ('roles_permisos', 'home_bp.viewFormPermisos'),
+            ('respaldos', 'home_bp.viewFormRespaldos'),
+            ('bitacora', 'home_bp.viewBitacora'),
+            ('manual', 'manual_sistema'),
+        )
+        for modulo, endpoint in destinos_modulos:
+            if verificar_permiso(modulo):
+                return redirect(url_for(endpoint))
+        return 'Tu cuenta no tiene módulos autorizados. Contacta al administrador.', 403
     else:
         return render_template('landing.html')
 

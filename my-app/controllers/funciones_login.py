@@ -27,6 +27,7 @@ from claveApi import RECAPTCHA_SECRET_KEY, RECAPTCHA_VERIFY_URL
 SKIP_RECAPTCHA = os.getenv('SKIP_RECAPTCHA', 'false').lower() == 'true'
 
 from services.bitacora_service import BitacoraService
+from services.cedula_service import normalizar_cedula
 
 # Regex de correo
 EMAIL_REGEX = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
@@ -91,6 +92,11 @@ def recibeInsertRegisterUser(nombre, correo, pass_user, cedula, rol='Usuario'):
     if not re.match(PASSWORD_REGEX, pass_user):
         flash('La contraseña no cumple con el formato requerido (8-12 caracteres, letras y símbolos).', 'error')
         return False
+    try:
+        cedula = normalizar_cedula(cedula)
+    except ValueError as error:
+        flash(str(error), 'error')
+        return False
 
     respuestaValidar = validarDataRegisterLogin(nombre, correo, pass_user, cedula)
     if (respuestaValidar):
@@ -122,6 +128,11 @@ def recibeInsertRegisterUser(nombre, correo, pass_user, cedula, rol='Usuario'):
 
 # Validando la data del Registros para el login
 def validarDataRegisterLogin(nombre, correo, pass_user, cedula):
+    try:
+        cedula = normalizar_cedula(cedula)
+    except ValueError as error:
+        flash(str(error), 'error')
+        return False
     try:
         conexion_MySQLdb = _LoginDatabase.obtener_conexion_seguridad()
         cursor = conexion_MySQLdb.cursor(dictionary=True)

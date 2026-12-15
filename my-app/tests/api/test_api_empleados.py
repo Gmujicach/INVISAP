@@ -17,7 +17,7 @@ def test_api_empleados_lista_paginada_y_exige_sesion(client, api_client, monkeyp
 
     assert respuesta.status_code == 200
     assert respuesta.get_json() == {
-        'status': 'success',
+        'success': True,
         'empleados': [{'id_empleado': 8, 'nombre': 'Ana'}],
         'page': 3,
         'per_page': 5,

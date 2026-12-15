@@ -302,6 +302,25 @@ def test_rol_permiso_consultas_retorna_datos_y_aplica_override_usuario(monkeypat
     assert connection.close.call_count == 3
 
 
+def test_rol_permiso_consulta_permisos_efectivos_de_todos_los_modulos(monkeypatch):
+    connection, cursor = _mock_database()
+    rows = [{
+        'nombre': 'solicitudes',
+        'puede_ver': 1,
+        'puede_crear': 0,
+        'puede_editar': 1,
+        'puede_eliminar': 0,
+    }]
+    cursor.fetchall.return_value = rows
+    model = RolPermisoModel()
+    _connect(monkeypatch, model, connection)
+
+    assert model.obtener_permisos_efectivos('Operador', 5) == rows
+    assert cursor.execute.call_args.args[1] == ('Operador', 5)
+    cursor.close.assert_called_once_with()
+    connection.close.assert_called_once_with()
+
+
 def test_rol_permiso_sin_fila_y_permisos_directos(monkeypatch):
     connection, cursor = _mock_database()
     model = RolPermisoModel()

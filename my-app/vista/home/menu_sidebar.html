@@ -32,12 +32,14 @@
         <div data-i18n="Requests">Solicitudes</div>
       </a>
       <ul class="menu-sub">
+        {% if tiene_permiso_accion('solicitudes', 'crear') %}
         <li class="menu-item {% if request.path == '/registrar-solicitud' %} active {% endif %}">
           <a href="{{ url_for('home_bp.viewFormSolicitud') }}" class="menu-link" data-tooltip="Registrar Solicitud">
             <i class="menu-icon bi bi-person-bounding-box"></i>
             <div data-i18n="Basic">Registrar Solicitud</div>
           </a>
         </li>
+        {% endif %}
         <li class="menu-item {% if request.path == '/lista-de-solicitudes' %} active {% endif %}">
           <a href="{{ url_for('lista_solicitudes') }}" class="menu-link" data-tooltip="Lista de Solicitudes">
             <i class="menu-icon bi bi-list-task"></i>
@@ -105,12 +107,14 @@
         <div data-i18n="Companies">Empresas</div>
       </a>
       <ul class="menu-sub">
+        {% if tiene_permiso_accion('empresas', 'crear') %}
         <li class="menu-item {% if request.path == '/registrar-empresas' %} active {% endif %}">
           <a href="{{ url_for('home_bp.viewFormEmpresa') }}" class="menu-link" data-tooltip="Registrar Empresas">
             <i class="menu-icon bi bi-plus-circle"></i>
             <div data-i18n="Basic">Registrar Empresas</div>
           </a>
         </li>
+        {% endif %}
         <li class="menu-item {% if request.path == '/lista-empresas' %} active {% endif %}">
           <a href="{{ url_for('lista_empresas') }}" class="menu-link" data-tooltip="Listar Empresas">
             <i class="menu-icon bi bi-list-ul"></i>
@@ -137,12 +141,14 @@
         <div data-i18n="Employees">Empleados</div>
       </a>
       <ul class="menu-sub">
+        {% if tiene_permiso_accion('empleados', 'crear') %}
         <li class="menu-item {% if request.path == '/empleados/create' %} active {% endif %}">
           <a href="{{ url_for('empleado_bp.viewFormEmpleado') }}" class="menu-link" data-tooltip="Registrar Empleados">
             <i class="menu-icon bi bi-person-plus"></i>
             <div data-i18n="Register Employees">Registrar Empleados</div>
           </a>
         </li>
+        {% endif %}
         <li class="menu-item {% if request.path == '/empleados' %} active {% endif %}">
           <a href="{{ url_for('empleado_bp.list_empleados') }}" class="menu-link" data-tooltip="Listar Empleados">
             <i class="menu-icon bi bi-people"></i>
@@ -160,12 +166,14 @@
         <div data-i18n="Inspections">Inspecciones</div>
       </a>
       <ul class="menu-sub">
+        {% if tiene_permiso_accion('inspecciones', 'crear') %}
         <li class="menu-item {% if request.path == '/inspecciones/crear' %} active {% endif %}">
           <a href="{{ url_for('inspeccion_bp.view_form_inspeccion') }}" class="menu-link" data-tooltip="Registrar Inspeccion">
             <i class="menu-icon bi bi-clipboard-plus"></i>
             <div data-i18n="Register Inspection">Registrar Inspeccion</div>
           </a>
         </li>
+        {% endif %}
         <li class="menu-item {% if '/inspecciones/' in request.path and '/editar' not in request.path %} active {% endif %}">
           <a href="{{ url_for('inspeccion_bp.list_inspecciones') }}" class="menu-link" data-tooltip="Listar Inspecciones">
             <i class="menu-icon bi bi-list-ul"></i>
@@ -183,12 +191,14 @@
         <div data-i18n="Evidences">Evidencias</div>
       </a>
       <ul class="menu-sub">
+        {% if tiene_permiso_accion('evidencias', 'crear') %}
         <li class="menu-item {% if request.path == '/evidencias/registrar' %} active {% endif %}">
           <a href="{{ url_for('evidencia_bp.show_registrar_evidencia') }}" class="menu-link" data-tooltip="Registrar Evidencias">
             <i class="menu-icon bi bi-upload"></i>
             <div data-i18n="Register Evidences">Registrar Evidencias</div>
           </a>
         </li>
+        {% endif %}
         <li class="menu-item {% if request.path == '/evidencias/listar' %} active {% endif %}">
           <a href="{{ url_for('evidencia_bp.show_listar_evidencias') }}" class="menu-link" data-tooltip="Listar Evidencias">
             <i class="menu-icon bi bi-folder2-open"></i>
@@ -220,12 +230,14 @@
         <div data-i18n="Basic">Publicaciones</div>
       </a>
       <ul class="menu-sub">
+        {% if tiene_permiso_accion('publicaciones', 'crear') %}
         <li class="menu-item {% if request.path == '/registrar-publicaciones' %} active {% endif %}">
           <a href="{{ url_for('home_bp.viewFormPublicaciones') }}" class="menu-link" data-tooltip="Registrar Publicaciones">
             <i class="menu-icon bi bi-plus-circle"></i>
             <div data-i18n="Basic">Registrar Publicaciones</div>
           </a>
         </li>
+        {% endif %}
         <li class="menu-item {% if request.path == '/lista-publicaciones' %} active {% endif %}">
           <a href="{{ url_for('home_bp.lista_publicaciones') }}" class="menu-link" data-tooltip="Listar Publicaciones">
             <i class="menu-icon bi bi-list-ul"></i>
@@ -276,12 +288,14 @@
         <div data-i18n="Users">Usuarios</div>
       </a>
       <ul class="menu-sub">
+        {% if tiene_permiso_accion('usuarios', 'crear') %}
         <li class="menu-item {% if request.path == '/users/register' %} active {% endif %}">
           <a href="{{ url_for('user_bp.show_register_form') }}" class="menu-link" data-tooltip="Registrar Usuarios">
             <i class="menu-icon bi bi-person-plus"></i>
             <div data-i18n="Register Users">Registrar Usuarios</div>
           </a>
         </li>
+        {% endif %}
         <li class="menu-item {% if request.path == '/users' %} active {% endif %}">
           <a href="{{ url_for('user_bp.list_users') }}" class="menu-link" data-tooltip="Listar Usuarios">
             <i class="menu-icon bi bi-people"></i>

@@ -28,7 +28,7 @@
     // --- Empleados (model_empleados.py) ---
     empleado_nombre: /^[A-ZñÑa-záéíóúÁÉÍÓÚ\s]{3,45}$/,
     empleado_gerencia: /^[A-ZñÑa-záéíóúÁÉÍÓÚ\s]{5,45}$/,
-    empleado_cedula: /^\d{7,8}$/,
+    empleado_cedula: /^(?:\d{7,8}|\d{1,2}\.\d{3}\.\d{3})$/,
     empleado_telefono: /^\d{10,11}$/,
     empleado_correo: /^[\w._%+\-]+@[\w.\-]+\.[a-zA-Z]{2,}$/,
     empleado_fecha: /^\d{4}-\d{2}-\d{2}$/,
@@ -36,15 +36,15 @@
     // --- Usuarios (model_usuarios.py) ---
     usuario_nombre: /^[\w\s\.\-áéíóúÁÉÍÓÚñÑ]{3,50}$/,
     usuario_correo: /^[^@\s]+@[^@\s]+\.[^@\s]+$/,
-    usuario_cedula: /^[VEJPGvejpg]-\d{7,8}-\d$/,
+    usuario_cedula: /^(?:\d{7,8}|\d{1,2}\.\d{3}\.\d{3})$/,
     usuario_password: /^(?=.*[A-Za-zÁÉÍÓÚáéíóúÑñ])(?=.*[^A-Za-z0-9ÁÉÍÓÚáéíóúÑñ]).{8,12}$/,
 
     // --- Solicitudes (model_solicitudes.py) ---
-    solicitud_cedula: /^\d{7,10}$/,
+    solicitud_cedula: /^(?:\d{7,8}|\d{1,2}\.\d{3}\.\d{3})$/,
     solicitud_telefono: /^(0414|0424|0412|0416|0426|0251)-?\d{7}$/,
     solicitud_correo: /^[\w._%+\-]+@[\w.\-]+\.[a-zA-Z]{2,}$/,
     solicitud_texto: /^[\w\s\.,\-áéíóúÁÉÍÓÚñÑ]{2,100}$/,
-    solicitud_problematica: /^[\w\s\.,\!\?\-áéíóúÁÉÍÓÚñÑ]{15,500}$/,
+    solicitud_problematica: /^[\w\s\.,\!\?\-\[\]\(\)áéíóúÁÉÍÓÚñÑ]{15,500}$/,
 
     // --- Empresas (model_empresas.py) ---
     empresa_rif: /^[A-Za-z0-9\-]{1,12}$/,
@@ -97,7 +97,7 @@
     email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/,
     telefono_ve: /^(0414|0424|0412|0416|0426|0251|0422)-?\d{7}$/,
     rif_ve: /^[JVEGjveg]-\d{8,9}-\d$/,
-    cedula_ve: /^\d{7,10}$/
+    cedula_ve: /^(?:[0-9]{7,8}|[0-9]{1,2}\.[0-9]{3}\.[0-9]{3})$/
   };
 
   // ============================================================
@@ -107,7 +107,7 @@
     // Empleados
     empleado_nombre: 'Solo letras y espacios, mínimo 3, máximo 45 caracteres.',
     empleado_gerencia: 'Solo letras y espacios, mínimo 5, máximo 45 caracteres.',
-    empleado_cedula: '7 a 8 dígitos numéricos (ej: 12345678).',
+    empleado_cedula: 'Ingresa 7 u 8 dígitos; los puntos se agregan automáticamente.',
     empleado_telefono: '10 u 11 dígitos (ej: 04141234567).',
     empleado_correo: 'Formato: usuario@dominio.com',
     empleado_fecha: 'Formato: YYYY-MM-DD.',
@@ -115,15 +115,15 @@
     // Usuarios
     usuario_nombre: '3-50 caracteres (letras, números, espacios, . - _).',
     usuario_correo: 'Correo electrónico válido (ej: user@invilara.gob.ve).',
-    usuario_cedula: 'Formato: V-12345678-9 o E-12345678-1.',
+    usuario_cedula: 'Ingresa 7 u 8 dígitos; los puntos se agregan automáticamente.',
     usuario_password: 'Mín. 8, máx. 12 chars. Una letra y un símbolo obligatorios.',
 
     // Solicitudes
-    solicitud_cedula: '7 a 10 dígitos sin puntos ni guiones.',
+    solicitud_cedula: 'Ingresa 7 u 8 dígitos; los puntos se agregan automáticamente.',
     solicitud_telefono: 'Formato: 04121234567 o 0412-1234567.',
     solicitud_correo: 'Correo electrónico válido.',
     solicitud_texto: '2-100 caracteres (letras, números, espacios, . , -).',
-    solicitud_problematica: 'Mínimo 15 caracteres. Evite caracteres especiales.',
+    solicitud_problematica: 'Entre 15 y 500 caracteres; se permiten corchetes y paréntesis.',
 
     // Empresas
     empresa_rif: 'RIF válido (ej: J-12345678-9). Máx 12 caracteres.',
